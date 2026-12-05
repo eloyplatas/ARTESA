@@ -36,7 +36,6 @@ libardour_sources = [
         'automation_control.cc',
         'automation_list.cc',
         'automation_watch.cc',
-        # 'beatbox.cc',
         'broadcast_info.cc',
         'buffer.cc',
         'buffer_manager.cc',
@@ -101,7 +100,6 @@ libardour_sources = [
         'iec1ppmdsp.cc',
         'iec2ppmdsp.cc',
         'import.cc',
-        'import_pt.cc',
         'instrument_info.cc',
         'internal_return.cc',
         'internal_send.cc',
@@ -113,11 +111,11 @@ libardour_sources = [
         'ladspa_plugin.cc',
         'latent.cc',
         'legatize.cc',
-        'library.cc',
         'location.cc',
         'ltc_file_reader.cc',
         'ltc_slave.cc',
         'lua_api.cc',
+        'jsfx_plugin.cc',
         'luaproc.cc',
         'luascripting.cc',
         'lufs_meter.cc',
@@ -246,14 +244,12 @@ libardour_sources = [
         'solo_isolate_control.cc',
         'solo_mute_release.cc',
         'solo_safe_control.cc',
-        'soundcloud_upload.cc',
         'source.cc',
         'source_factory.cc',
         'sp_stretch.cc',
         'speakers.cc',
         'srcfilesource.cc',
         'stripable.cc',
-        # 'step_sequencer.cc',
         'strip_silence.cc',
         'strum.cc',
         'surround_pannable.cc',
@@ -413,10 +409,10 @@ def build(bld):
                         'libaudiographer',
                         'libtemporal',
                         'liblua',
-                        'libptformat',
                         'staffpad',
                         'zita-resampler',
                         'zita-convolver',
+                        'libysfx',
                         ]
     if bld.env['build_target'] not in ['mingw', 'msvc']:
         obj.uselib += ['DL']
@@ -429,7 +425,7 @@ def build(bld):
     if bld.is_defined('USE_EXTERNAL_LIBS'):
         obj.uselib.extend(['VAMPSDK', 'LIBLTC', 'LIBFLUIDSYNTH'])
     else:
-        obj.use.extend(['librubberband', 'libltc_includes', 'libltc', 'libfluidsynth_includes', 'libfluidsynth', 'libptformat'])
+        obj.use.extend(['librubberband', 'libltc_includes', 'libltc', 'libfluidsynth_includes', 'libfluidsynth'])
 
     obj.vnum         = LIBARDOUR_LIB_VERSION
     obj.install_path = bld.env['LIBDIR']

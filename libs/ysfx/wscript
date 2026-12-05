@@ -1,0 +1,62 @@
+#!/usr/bin/env python
+# Artesa: ysfx (JSFX host library, Apache-2.0) built as a static,
+# position-independent library that libardour links against.
+# Upstream: https://github.com/JoepVanlier/ysfx (commit 5c3452f)
+
+from waflib.extras import autowaf as autowaf
+import os
+
+def options(opt):
+    pass
+
+def configure(conf):
+    conf.load('gas')
+    autowaf.check_pkg(conf, 'freetype2', uselib_store='FREETYPE', mandatory=True)
+    autowaf.check_pkg(conf, 'fontconfig', uselib_store='FONTCONFIG', mandatory=True)
+    conf.check_cc(fragment = "#include <sys/types.h>\n#include <fts.h>\nint main() { fts_close((FTS *)0); return 0; }\n",
+                  define_name = 'YSFX_HAVE_FTS', mandatory = False, msg = 'Checking for fts')
+
+WDL = 'thirdparty/WDL/source/WDL/'
+
+def build(bld):
+    defines = [
+        'WDL_FFT_REALSIZE=8',
+        'WDL_LINEPARSE_ATOF=ysfx_wdl_atof',
+        '_FILE_OFFSET_BITS=64',
+        'SWELL_LICE_GDI',
+        'SWELL_FREETYPE',
+        'SWELL_FONTCONFIG',
+    ]
+    if not bld.is_defined('YSFX_HAVE_FTS'):
+        defines.append('YSFX_NO_FTS')
+
+    includes = ['include', 'sources', 'thirdparty/WDL/source', 'thirdparty/dr_libs', 'thirdparty/stb']
+    flags = ['-fPIC', '-fvisibility=hidden', '-fsigned-char', '-O2', '-fno-fast-math', '-w']
+
+    eel_src = [ WDL + 'eel2/nseel-' + x + '.c' for x in ['caltab', 'cfunc', 'compiler', 'eval', 'lextab', 'ram', 'yylex'] ]
+    lice_src = [ WDL + 'lice/lice' + x + '.cpp' for x in ['', '_arc', '_colorspace', '_image', '_line', '_palette', '_texgen', '_text', '_textnew'] ]
+    lice_src += [ 'sources/lice_stb/lice_stb_' + x + '.cpp' for x in ['loaders', 'bmp', 'gif', 'jpg', 'png', 'write'] ]
+    swell_src = [ WDL + 'swell/swell' + x + '.cpp' for x in [
+        '-ini', '', '-appstub-generic', '-dlg-generic', '-gdi-generic', '-gdi-lice',
+        '-generic-headless', '-kb-generic', '-menu-generic', '-misc-generic',
+        '-miscdlg-generic', '-modstub-generic', '-wnd-generic'] ]
+    ysfx_src = [ 'sources/ysfx' + x + '.cpp' for x in [
+        '', '_config', '_midi', '_reader', '_parse', '_parse_menu', '_preset',
+        '_audio_wav', '_audio_flac', '_utils', '_utils_fts', '_api_eel', '_gmem',
+        '_api_reaper', '_api_file', '_api_gfx', '_eel_utils', '_preprocess'] ]
+
+    c_sources = eel_src + [ WDL + 'fft.c' ]
+    asm_sources = [ 'sources/eel2-gas/sources/asm-nseel-x64-sse.S' ]
+
+    obj = bld(features = 'c cxx cstlib cxxstlib asm')
+    obj.source   = c_sources + lice_src + swell_src + ysfx_src + asm_sources
+    obj.name     = 'libysfx'
+    obj.target   = 'ysfx'
+    obj.defines  = defines + ['NSEEL_ATOF=ysfx_wdl_atof']
+    obj.includes = includes
+    obj.export_includes = ['include']
+    obj.cflags   = flags
+    obj.cxxflags = flags + ['-std=gnu++17', '-fvisibility-inlines-hidden']
+    obj.asflags  = ['-fPIC']
+    obj.uselib   = 'FREETYPE FONTCONFIG DL'
+    obj.install_path = None

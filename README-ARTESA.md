@@ -1,0 +1,92 @@
+# Artesa
+
+Artesa es una versión personal del DAW **Ardour** (GPL-2.0-or-later), pensada para Linux:
+grabación de bandas y solistas, mezcla, mastering y producción electrónica, con soporte
+nativo de **JSFX** (efectos JS de REAPER) y un **servidor MCP** para controlarla con IA (Claude).
+
+Base: Ardour `master` (commit `c3ad6ad`, posterior a 9.11). Todos los cambios están en la rama `artesa`.
+
+## Compilar
+
+Dependencias en Ubuntu/Debian:
+
+```sh
+sudo apt-get build-dep ardour
+sudo apt-get install librubberband-dev libwebsockets-dev libjack-jackd2-dev \
+                     libfreetype-dev libfontconfig-dev libjpeg-dev itstool
+```
+
+Compilación (las opciones de Artesa ya vienen por defecto: nombre `Artesa`, backends `alsa,jack`):
+
+```sh
+./waf configure --program-name=Artesa --with-backends=alsa,jack \
+                --no-lrdf --no-nls --no-phone-home --freedesktop --optimize \
+                --prefix=/opt/artesa
+./waf build -j$(nproc)
+./gtk2_ardour/ardev            # ejecutar desde el árbol de compilación
+sudo ./waf install             # o instalar en el prefijo
+```
+
+Nota: el número de versión sale de `git describe`. En un clon superficial (sin etiquetas)
+crea una etiqueta local antes de configurar, p. ej. `git tag -a 9.11 <commit-base> -m base`.
+
+Los nombres quedan separados de Ardour: ejecutable `artesa-9.x`, lanzador `artesa9`,
+`artesa9.desktop`, carpeta de configuración `~/.config/artesa9`.
+
+## Qué se ha quitado
+
+- **Superficies de control**: todas (Mackie, OSC, Generic MIDI, Push 2, Launchpad, FaderPort,
+  Console1, US-2400, websockets…), salvo el servidor MCP.
+- **Vídeo**: línea de tiempo de vídeo, monitor (xjadeo), servidor (harvid), importar/exportar
+  vídeo, bloqueo de regiones a vídeo y sus preferencias. Se mantiene el *pull-up* de timecode
+  y la exportación MP3 por ffmpeg.
+- **Windows y macOS**: backends PortAudio y CoreAudio, VST de Windows (FST/vstwin),
+  interfaz HWND de VST3, proyectos MSVC, scripts de empaquetado de Windows.
+  `libs/fst` se conserva solo por los escáneres de VST2/VST3 de **Linux** (necesarios para yabridge).
+- **SoundCloud** (subida al exportar) y **Freesound** (búsqueda/descarga en el navegador de ficheros).
+- **Avisos y actualizaciones**: anuncios, pingback, pantalla «nag» al exportar.
+- **Descargas**: descarga de librerías y de sesiones demo.
+- **Importar sesiones de Pro Tools** (`libs/ptformat`).
+- **Página de clips/triggers** estilo Ableton: pestaña «Cue», rejilla de triggers en el mezclador,
+  panel de clips del editor, propiedades de slots, botones de Cue en la barra, preferencias de Triggering.
+  El motor de triggers sigue en libardour para no romper la compatibilidad de las sesiones.
+- **Beatbox**, ventanas de prueba/depuración (canvas test, toolbar test, curvetest, evtest, idle-o-meter).
+- **Utilidades sin interfaz**: `headless/`, `luasession/`, `session_utils/`.
+
+## Qué se ha añadido o mantenido
+
+- **Host JSFX con ysfx** (`libs/ysfx`, Apache-2.0, commit `5c3452f` de JoepVanlier/ysfx):
+  - Nuevo tipo de plugin `JSFX` (`libs/ardour/jsfx_plugin.{h,cc}`), al mismo nivel que LV2/VST3/Lua.
+  - Escaneo rápido de solo cabeceras, sin caché ni proceso externo. Por defecto busca en
+    `~/.config/artesa9/jsfx` y en **`~/.config/REAPER/Effects`**, así que los JSFX que ya
+    usas en REAPER aparecen sin configurar nada. La ruta se puede cambiar en
+    *Preferencias → Plugins → JSFX*.
+  - Sliders como parámetros automatizables (los ocultos `-slider` no se muestran), enums como
+    desplegables, MIDI de entrada/salida, tempo/compás/transporte, latencia (PDC).
+  - Estado completo guardado en la sesión (todos los sliders y los datos de `@serialize`).
+    El identificador es la ruta relativa, como en REAPER, así que las sesiones son portables.
+  - Presets: los de fábrica (`.rpl` junto al JSFX) y los de usuario (`.rpl` en
+    `~/.config/artesa9/presets/jsfx/`).
+  - Interfaz `@gfx` (`gtk2_ardour/jsfx_plugin_ui.{h,cc}`): render LICE, ratón, rueda, teclado
+    y menús `gfx_showmenu`. Los JSFX sin `@gfx` usan los controles genéricos.
+  - Filtro «JSFX» en el selector de plugins, en el selector de instrumentos y en la barra del mezclador.
+- **Servidor MCP para IA** (`libs/surfaces/mcp_http`): única superficie de control. Se activa en
+  *Preferencias → Superficies de control → MCP HTTP Server*. Punto de acceso:
+  `http://127.0.0.1:4820/mcp`. Admite el tipo `jsfx` para listar e insertar plugins.
+- **Analizador en tiempo real** (RTA), **time-stretch StaffPad**, **Rubber Band** y
+  **efectos por región**: forman parte del núcleo de Ardour y se mantienen activos.
+- Identidad propia: nombre, icono, pantalla de bienvenida y temas `*-artesa.colors`.
+
+## Conectar Claude (MCP)
+
+Con la superficie activada, añade el servidor a tu cliente MCP como servidor HTTP
+(streamable) en `http://127.0.0.1:4820/mcp`. Ejemplo con Claude Code:
+
+```sh
+claude mcp add --transport http artesa http://127.0.0.1:4820/mcp
+```
+
+## Licencias
+
+Artesa es GPL-2.0-or-later, como Ardour. ysfx y WDL tienen licencias permisivas
+(Apache-2.0 / zlib), compatibles. Si distribuyes binarios, debes ofrecer también el código fuente.

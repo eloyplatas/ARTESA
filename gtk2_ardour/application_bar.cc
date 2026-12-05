@@ -86,8 +86,6 @@
 #include "splash.h"
 #include "time_info_box.h"
 #include "timers.h"
-#include "trigger_page.h"
-#include "triggerbox_ui.h"
 #include "utils.h"
 
 #include "pbd/i18n.h"
@@ -571,7 +569,7 @@ ApplicationBar::repack_transport_hbox ()
 		_latency_spacer.hide ();
 	}
 
-	bool show_cue = UIConfiguration::instance().get_show_toolbar_cuectrl ();
+	bool show_cue = false; /* Artesa: no cues */
 	if (show_cue) {
 		_cue_rec_enable.show ();
 		_cue_play_enable.show ();

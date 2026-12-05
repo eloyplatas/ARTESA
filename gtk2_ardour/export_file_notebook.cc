@@ -90,29 +90,7 @@ ExportFileNotebook::sync_with_manager ()
 	}
 
 	set_current_page (0);
-	update_soundcloud_upload ();
 	CriticalSelectionChanged ();
-}
-
-void
-ExportFileNotebook::update_soundcloud_upload ()
-{
-	int i;
-	bool show_credentials_entry = false;
-	ExportProfileManager::FormatStateList const & formats = profile_manager->get_formats ();
-	ExportProfileManager::FormatStateList::const_iterator format_it;
-
-	for (i = 0, format_it = formats.begin(); format_it != formats.end(); ++i, ++format_it) {
-		FilePage * page;
-		if ((page = dynamic_cast<FilePage *> (get_nth_page (i)))) {
-			bool this_soundcloud_upload = page->get_soundcloud_upload ();
-			(*format_it)->format->set_soundcloud_upload (this_soundcloud_upload);
-			if (this_soundcloud_upload) {
-				show_credentials_entry  = true;
-			}
-		}
-	}
-	soundcloud_export_selector->set_visible (show_credentials_entry);
 }
 
 void
@@ -208,7 +186,6 @@ ExportFileNotebook::handle_page_change (GtkNotebookPage*, uint32_t page)
 	} else {
 		last_visible_page = page;
 	}
-	update_soundcloud_upload ();
 }
 
 ExportFileNotebook::FilePage::FilePage (Session * s, ManagerPtr profile_manager, ExportFileNotebook * parent, uint32_t number,
@@ -220,7 +197,6 @@ ExportFileNotebook::FilePage::FilePage (Session * s, ManagerPtr profile_manager,
 
 	format_label (_("Format"), Gtk::ALIGN_START),
 	filename_label (_("Location"), Gtk::ALIGN_START),
-	soundcloud_upload_button (_("Upload to Soundcloud")),
 	analysis_button (_("Analyze Exported Audio")),
 	reimport_button (_("Re-Import Exported Audio")),
 	tab_number (number)
@@ -234,9 +210,6 @@ ExportFileNotebook::FilePage::FilePage (Session * s, ManagerPtr profile_manager,
 
 	Gtk::HBox *hbox = Gtk::manage (new Gtk::HBox());
 	hbox->set_spacing (6);
-#ifndef NDEBUG // SoundCloud upload is currently b0rked, needs debugging
-	hbox->pack_start (soundcloud_upload_button, false, false, 0);
-#endif
 	hbox->pack_start (analysis_button, false, false, 0);
 	hbox->pack_start (reimport_button, false, false, 0);
 	pack_start (*hbox, false, false, 0);
@@ -260,7 +233,6 @@ ExportFileNotebook::FilePage::FilePage (Session * s, ManagerPtr profile_manager,
 	filename_selector.set_state (filename_state, s);
 	analysis_button.set_active (format_state->format->analyse());
 	reimport_button.set_active (format_state->format->reimport());
-	soundcloud_upload_button.set_active (format_state->format->soundcloud_upload());
 
 	/* Signals */
 
@@ -278,8 +250,6 @@ ExportFileNotebook::FilePage::FilePage (Session * s, ManagerPtr profile_manager,
 	filename_selector.CriticalSelectionChanged.connect (
 		sigc::mem_fun (*this, &ExportFileNotebook::FilePage::critical_selection_changed));
 
-	soundcloud_upload_button.signal_toggled().connect (sigc::mem_fun (*parent, &ExportFileNotebook::update_soundcloud_upload));
-	soundcloud_button_connection = soundcloud_upload_button.signal_toggled().connect (sigc::mem_fun (*this, &ExportFileNotebook::FilePage::soundcloud_upload_changed));
 	analysis_button_connection = analysis_button.signal_toggled().connect (sigc::mem_fun (*this, &ExportFileNotebook::FilePage::analysis_changed));
 	reimport_button_connection = reimport_button.signal_toggled().connect (sigc::mem_fun (*this, &ExportFileNotebook::FilePage::reimport_changed));
 	/* Tab widget */
@@ -316,27 +286,6 @@ ExportFileNotebook::FilePage::get_format_name () const
 		return format_state->format->name();
 	}
 	return _("No format!");
-}
-
-bool
-ExportFileNotebook::FilePage::get_soundcloud_upload () const
-{
-#ifdef NDEBUG // SoundCloud upload is currently b0rked, needs debugging
-	return false;
-#endif
-	return soundcloud_upload_button.get_active ();
-}
-
-void
-ExportFileNotebook::FilePage::soundcloud_upload_changed ()
-{
-	profile_manager->save_format_to_disk (format_state->format);
-}
-
-void
-ExportFileNotebook::FilePage::update_soundcloud_upload_button ()
-{
-	soundcloud_upload_button.set_active (format_state->format->soundcloud_upload());
 }
 
 void
@@ -386,17 +335,14 @@ ExportFileNotebook::FilePage::critical_selection_changed ()
 	 * in response to CriticalSelectionChanged
 	 */
 
-	soundcloud_button_connection.block ();
 	analysis_button_connection.block ();
 	reimport_button_connection.block ();
 
 	update_analysis_button();
 	update_reimport_button();
-	update_soundcloud_upload_button();
 
 	reimport_button_connection.unblock ();
 	analysis_button_connection.unblock ();
-	soundcloud_button_connection.unblock ();
 
 	CriticalSelectionChanged();
 }

@@ -128,7 +128,6 @@
 #include "timers.h"
 #include "transpose_dialog.h"
 #include "transform_dialog.h"
-#include "triggerbox_ui.h"
 #include "ui_config.h"
 #include "utils.h"
 #include "vca_time_axis.h"
@@ -914,12 +913,6 @@ Editor::build_region_boundary_cache ()
 				break;
 			}
 		}
-	}
-
-	/* allow regions to snap to the video start (if any) as if it were a "region" */
-	if (ARDOUR_UI::instance()->video_timeline) {
-		timepos_t vo = timepos_t (ARDOUR_UI::instance()->video_timeline->get_video_start_offset ());
-		region_boundary_cache.insert (vo);
 	}
 
 	std::pair<timepos_t, timepos_t> ext = session_gui_extents (false);
@@ -6291,30 +6284,6 @@ Editor::toggle_region_lock ()
 }
 
 void
-Editor::toggle_region_video_lock ()
-{
-	if (_ignore_region_action) {
-		return;
-	}
-
-	RegionSelection rs = get_regions_from_selection_and_entered ();
-
-	if (!_session || rs.empty()) {
-		return;
-	}
-
-	begin_reversible_command (_("Toggle Video Lock"));
-
-	for (RegionSelection::iterator i = rs.begin(); i != rs.end(); ++i) {
-		(*i)->region()->clear_changes ();
-		(*i)->region()->set_video_locked (!(*i)->region()->video_locked());
-		_session->add_command (new StatefulDiffCommand ((*i)->region()));
-	}
-
-	commit_reversible_command ();
-}
-
-void
 Editor::toggle_opaque_region ()
 {
 	if (_ignore_region_action) {
@@ -6400,16 +6369,6 @@ Editor::play_solo_selection (bool restart)
 		_session->request_cancel_play_range();
 		transition_to_rolling (true);
 
-	} else if (! selection->triggers.empty()) {  //a Trigger is selected, so we solo its parent Stripable
-		TriggerSelection ts = selection->triggers;
-		TriggerEntry* entry = *ts.begin();
-		TriggerPtr slot = entry->trigger();
-		ARDOUR::SessionObject *obj = slot->box().owner();
-		std::shared_ptr<Stripable> shared_strip = _session->stripable_by_id(obj->id());
-		StripableList sl;  sl.push_back(std::shared_ptr<Stripable>(shared_strip));
-		_session->solo_selection (sl, true);
-		_session->request_cancel_play_range();
-		slot->bang();  //ToDo:  how will this work with Gate+Repeat ?
 	} else if (! selection->regions.empty()) {  //solo any tracks with selected regions, and roll
 		StripableList sl = tracklist_to_stripables (get_tracks_for_range_action());
 		_session->solo_selection (sl, true);

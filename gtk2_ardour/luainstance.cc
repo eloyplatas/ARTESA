@@ -62,7 +62,6 @@
 #include "script_selector.h"
 #include "timers.h"
 #include "ui_config.h"
-#include "utils_videotl.h"
 
 #include "pbd/i18n.h"
 
@@ -1074,10 +1073,6 @@ LuaInstance::register_classes (lua_State* L, bool sandbox)
 
 		.addFunction ("get_paste_offset", &PublicEditor::get_paste_offset)
 
-		.addFunction ("toggle_ruler_video", &PublicEditor::toggle_ruler_video)
-		.addFunction ("toggle_xjadeo_proc", &PublicEditor::toggle_xjadeo_proc)
-		.addFunction ("get_videotl_bar_height", &PublicEditor::get_videotl_bar_height)
-		.addFunction ("set_video_timeline_height", &PublicEditor::set_video_timeline_height)
 
 #if 0
 		.addFunction ("get_equivalent_regions", &PublicEditor::get_equivalent_regions)

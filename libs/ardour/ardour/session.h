@@ -103,7 +103,6 @@ class XMLNode;
 struct _AEffect;
 typedef struct _AEffect AEffect;
 
-class PTFFormat;
 
 namespace MIDI {
 class Port;
@@ -1389,8 +1388,6 @@ public:
 	bool   transport_master_no_external_or_using_engine() const;
 	std::shared_ptr<TransportMaster> transport_master() const;
 
-	void import_pt_sources (PTFFormat& ptf, ImportStatus& status);
-	void import_pt_rest (PTFFormat& ptf);
 	bool import_sndfile_as_region (std::string path, SrcQuality quality, timepos_t& pos, SourceList& sources, ImportStatus& status, uint32_t current, uint32_t total);
 
 	struct RecordInfo {

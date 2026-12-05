@@ -70,7 +70,6 @@
 #include "missing_file_dialog.h"
 #include "nsm.h"
 #include "opts.h"
-#include "pingback.h"
 #include "plugin_scan_dialog.h"
 #include "public_editor.h"
 #include "splash.h"
@@ -340,24 +339,6 @@ ARDOUR_UI::recorder_settings () const
 }
 
 XMLNode*
-ARDOUR_UI::trigger_page_settings () const
-{
-	XMLNode* node = 0;
-
-	if (_session) {
-		node = _session->instant_xml(X_("TriggerPage"));
-	} else {
-		node = Config->instant_xml(X_("TriggerPage"));
-	}
-
-	if (!node) {
-		node = new XMLNode (X_("TriggerPage"));
-	}
-
-	return node;
-}
-
-XMLNode*
 ARDOUR_UI::clock_mode_settings () const
 {
 	XMLNode* node = 0;
@@ -397,36 +378,7 @@ ARDOUR_UI::hide_splash ()
 void
 ARDOUR_UI::check_announcements ()
 {
-#ifdef PHONE_HOME
-	string _annc_filename;
-
-#ifdef __APPLE__
-	_annc_filename = PROGRAM_NAME "_announcements_osx_";
-#elif defined PLATFORM_WINDOWS
-	_annc_filename = PROGRAM_NAME "_announcements_windows_";
-#else
-	_annc_filename = PROGRAM_NAME "_announcements_linux_";
-#endif
-	_annc_filename.append (VERSIONSTRING);
-
-	_announce_string = "";
-
-	std::string path = Glib::build_filename (user_config_directory(), _annc_filename);
-	FILE* fin = g_fopen (path.c_str(), "rb");
-	if (fin) {
-		while (!feof (fin)) {
-			char tmp[1024];
-			size_t len;
-			if ((len = fread (tmp, sizeof(char), 1024, fin)) == 0 || ferror (fin)) {
-				break;
-			}
-			_announce_string.append (tmp, len);
-		}
-		fclose (fin);
-	}
-
-	pingback (VERSIONSTRING, path);
-#endif
+	/* Artesa: no announcements / update checks / phone home */
 }
 
 int

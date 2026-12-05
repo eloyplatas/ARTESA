@@ -11,8 +11,9 @@ def options(opt):
     pass
 
 def configure(conf):
-    if conf.env['WINDOWS_VST_SUPPORT'] == True:
-        conf.check(compiler='cxx', lib='gdi32', mandatory=True, uselib_store='GDI32')
+    # Artesa: Linux only. This directory only builds the VST2/VST3
+    # plugin scanners (needed for Linux VST and VST3, incl. yabridge).
+    pass
 
 def build(bld):
     if bld.is_defined('VST3_SUPPORT'):
@@ -54,13 +55,8 @@ def build(bld):
         obj.source = ( 'vst2-scanner.cc' )
         obj.target = 'ardour-vst-scanner'
         obj.linkflags= [ bld.env['compiler_flags_dict']['execstack'] ]
-        if bld.is_defined('WINDOWS_VST_SUPPORT'):
-            bld (features = 'c', name='vstwin', source='vstwin.c', uselib = 'GIOMM', includes  = [ '../pbd/', '../ardour/', '.' ])
-            obj.uselib = ['GLIBMM', 'GIOMM', 'DL', 'GDI32', 'ARCHIVE', 'CURL', 'XML']
-            obj.use = [ 'libpbd', 'libtemporal', 'libevoral', 'vstwin' ]
-        else:
-            obj.uselib = ['GLIBMM', 'GIOMM', 'DL', 'OSX', 'ARCHIVE', 'CURL', 'XML' ]
-            obj.use = [ 'libpbd', 'libtemporal', 'libevoral' ]
+        obj.uselib = ['GLIBMM', 'GIOMM', 'DL', 'OSX', 'ARCHIVE', 'CURL', 'XML' ]
+        obj.use = [ 'libpbd', 'libtemporal', 'libevoral' ]
 
         if bld.is_defined('HAVE_USB'):
             obj.uselib += ['USB']

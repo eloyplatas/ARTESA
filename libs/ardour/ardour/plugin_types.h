@@ -29,6 +29,7 @@ namespace ARDOUR {
 		MacVST,
 		Lua,
 		VST3,
+		JSFX, /* Artesa: REAPER JS effects via ysfx */
 	};
 
 }

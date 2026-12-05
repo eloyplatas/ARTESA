@@ -353,7 +353,6 @@ children = [
         'libs/fluidsynth',
         'libs/hidapi',
         'libs/libltc',
-        'libs/ptformat',
         'libs/qm-dsp',
         'libs/vamp-plugins',
         'libs/vamp-pyin',
@@ -391,23 +390,17 @@ children = [
         'libs/plugins/a-eq.lv2',
         'libs/plugins/a-reverb.lv2',
         'libs/plugins/a-fluidsynth.lv2',
+        # Artesa: JSFX host library
+        'libs/ysfx',
         #'libs/plugins/a-vapor.lv2',
         # arch independent data
         'share/export',
         'share/media',
-        'share/midi_maps',
-        'share/mcp',
-        'share/osc',
         'share/patchfiles',
         'share/plugin_metadata',
         'share/scripts',
-        'share/us2400',
-        'share/web_surfaces',
         # frontends
         'gtk2_ardour',
-        'headless',
-        'luasession',
-        'session_utils',
         # shared helper binaries (plugin-scanner, exec-wrapper)
         'libs/fst',
         'libs/vfork',
@@ -845,11 +838,11 @@ def options(opt):
     opt.load('compiler_c')
     opt.load('compiler_cxx')
     autowaf.set_options(opt, debug_by_default=True)
-    opt.add_option('--program-name', type='string', action='store', default='Ardour', dest='program_name',
+    opt.add_option('--program-name', type='string', action='store', default='Artesa', dest='program_name',
                     help='The user-visible name of the program being built')
     opt.add_option('--arch', type='string', action='store', dest='arch',
                     help='Architecture-specific compiler FLAGS')
-    opt.add_option('--with-backends', type='string', action='store', default='', dest='with_backends',
+    opt.add_option('--with-backends', type='string', action='store', default='alsa,jack', dest='with_backends',
                     help='Specify which backend modules are to be included(jack,alsa,portaudio,coreaudio,pulseaudio)')
     opt.add_option('--backtrace', action='store_true', default=False, dest='backtrace',
                     help='Compile with -rdynamic -- allow obtaining backtraces from within Ardour')
@@ -892,10 +885,6 @@ def options(opt):
                     help='Do not ignore CFLAGS/CXXFLAGS environment vars')
     opt.add_option('--luadoc', action='store_true', default=False, dest='luadoc',
                     help='Compile Tool to dump LuaBindings (needs C++11)')
-    opt.add_option('--canvasui', action='store_true', default=False, dest='canvasui',
-                    help='Compile libcanvas test GUI')
-    opt.add_option('--beatbox', action='store_true', default=False, dest='beatbox',
-                    help='Compile beatbox test app')
     opt.add_option('--lv2dir', type='string', help="install destination for builtin LV2 bundles [Default: LIBDIR/lv2]")
     opt.add_option('--no-lxvst', action='store_true', default=False, dest='no_lxvst',
                     help='Compile without support for linuxVST plugins')
@@ -919,8 +908,6 @@ def options(opt):
                     help="Run tests after build")
     opt.add_option('--single-tests', action='store_true', default=False, dest='single_tests',
                     help="Build a single executable for each unit test")
-    opt.add_option('--maschine', action='store_true', default=False, dest='maschine',
-                    help='Compile with support for NI-Maschine')
     opt.add_option('--generic', action='store_true', default=False, dest='generic',
                     help='Compile with -arch i386 (OS X ONLY)')
     opt.add_option('--ppc', action='store_true', default=False, dest='ppc',
@@ -929,8 +916,6 @@ def options(opt):
                     help='Compile with -arch arm64 (macOS ONLY)')
     opt.add_option('--versioned', action='store_true', default=False, dest='versioned',
                     help='Add revision information to executable name inside the build directory')
-    opt.add_option('--no-windows-vst', action='store_true', default=False, dest='no_windows_vst',
-                    help='Compile without support for Windows VST (Windows ONLY)')
     opt.add_option('--windows-key', type='string', action='store', dest='windows_key', default='Mod4><Super',
                     help='X Modifier(s) (Mod1,Mod2, etc) for the Windows key (X11 builds only). ' +
                     'Multiple modifiers must be separated by \'><\'')
@@ -950,8 +935,6 @@ def options(opt):
                     help='Turn on AddressSanitizer (requires GCC >= 4.8 or clang >= 3.1)')
     opt.add_option('--thread-sanitizer', action='store_true', default=False, dest='tsan',
                     help='Turn on ThreadSanitizer (requires GCC >= 4.8 or clang, and 64bit CPU)')
-    opt.add_option('--ptformat', action='store_true', default=False, dest='ptformat',
-                    help='Enable support to import PTS/PTF/PTX sessions')
     opt.add_option('--no-threaded-waveviews', action='store_true', default=False, dest='no_threaded_waveviews',
                     help='Disable threaded waveview rendering')
     opt.add_option('--no-execstack', action='store_true', default=False, dest='no_execstack',
@@ -1069,7 +1052,7 @@ def configure(conf):
     if Options.options.lv2dir:
         conf.env['LV2DIR'] = Options.options.lv2dir
     else:
-        conf.env['LV2DIR'] = os.path.join(conf.env['LIBDIR'], 'ardour' + conf.env['MAJOR'], 'LV2')
+        conf.env['LV2DIR'] = os.path.join(conf.env['LIBDIR'], conf.env['PROGRAM_NAME'].lower() + conf.env['MAJOR'], 'LV2')
 
     conf.env['LV2DIR'] = os.path.normpath(conf.env['LV2DIR'])
 
@@ -1124,14 +1107,6 @@ def configure(conf):
             conf.env.append_value('LINKFLAGS_AUDIOUNITS', ['-framework', 'Carbon'])
         else:
             print ('No Carbon support available for this build\n')
-
-    if Options.options.canvasui:
-        conf.env['CANVASTESTUI'] = True
-        conf.define ('CANVASTESTUI', 1)
-
-    if Options.options.beatbox:
-        conf.env['BEATBOX'] = True
-        conf.define ('BEATBOX', 1)
 
     if Options.options.luadoc:
         conf.env['LUABINDINGDOC'] = True
@@ -1369,12 +1344,7 @@ int main () { __int128 x = 0; return 0; }
         conf.env['RUN_TESTS'] = opts.run_tests
     if opts.single_tests:
         conf.env['SINGLE_TESTS'] = opts.single_tests
-    if not opts.no_windows_vst:
-        if Options.options.dist_target == 'mingw' or Options.options.dist_target == 'msvc':
-            conf.define('WINDOWS_VST_SUPPORT', 1)
-            conf.env['WINDOWS_VST_SUPPORT'] = True
-        else:
-            conf.env['WINDOWS_VST_SUPPORT'] = False
+    conf.env['WINDOWS_VST_SUPPORT'] = False # Artesa: no Windows plugin formats
     if not opts.no_lxvst:
         if sys.platform == 'darwin':
             conf.env['LXVST_SUPPORT'] = False
@@ -1395,9 +1365,6 @@ int main () { __int128 x = 0; return 0; }
         conf.env['DEBUG_DENORMAL_EXCEPTION'] = True
     if opts.build_tests:
         autowaf.check_pkg(conf, 'cppunit', uselib_store='CPPUNIT', atleast_version='1.12.0', mandatory=True)
-    if opts.ptformat:
-        conf.define('PTFORMAT', 1)
-        conf.env['PTFORMAT'] = True
     if opts.no_threaded_waveviews:
         conf.define('NO_THREADED_WAVEVIEWS', 1)
         conf.env['NO_THREADED_WAVEVIEWS'] = True
@@ -1542,8 +1509,6 @@ const char* const ardour_config_info = "\\n\\
     write_config_text('Aubio',                 conf.is_defined('HAVE_AUBIO'))
     write_config_text('AudioUnits',            conf.is_defined('AUDIOUNIT_SUPPORT'))
     write_config_text('Build target',          conf.env['build_target'])
-    write_config_text('Canvas Test UI',        conf.is_defined('CANVASTESTUI'))
-    write_config_text('Beatbox test app',      conf.is_defined('BEATBOX'))
     write_config_text('CoreAudio',             conf.is_defined('HAVE_COREAUDIO'))
     write_config_text('Debug RT allocations',  conf.is_defined('DEBUG_RT_ALLOC'))
     write_config_text('Debug Symbols',         conf.is_defined('debug_symbols') or conf.env['DEBUG'])
@@ -1567,12 +1532,10 @@ const char* const ardour_config_info = "\\n\\
     write_config_text('LXVST support',         conf.is_defined('LXVST_SUPPORT'))
     write_config_text('Mac VST support',       conf.is_defined('MACVST_SUPPORT'))
     write_config_text('MinGW Native TLS',      conf.is_defined('MINGW_NATIVE_TLS'))
-    write_config_text('NI-Maschine',           opts.maschine)
     write_config_text('OGG',                   conf.is_defined('HAVE_OGG'))
     write_config_text('Phone home',            conf.is_defined('PHONE_HOME'))
     write_config_text('Program name',          opts.program_name)
     write_config_text('Samplerate',            conf.is_defined('HAVE_SAMPLERATE'))
-    write_config_text('PT format',             conf.is_defined('PTFORMAT'))
     write_config_text('PTW32 Semaphore',       conf.is_defined('USE_PTW32_SEMAPHORE'))
 #    write_config_text('Soundtouch',            conf.is_defined('HAVE_SOUNDTOUCH'))
     write_config_text('Threaded WaveViews',    not opts.no_threaded_waveviews)
@@ -1627,7 +1590,8 @@ def build(bld):
     bld.path.find_dir ('libs/pbd/pbd')
 
     # set up target directories
-    lwrcase_dirname = 'ardour' + bld.env['MAJOR']
+    # Artesa: install/launcher/desktop names follow the program name (artesa9)
+    lwrcase_dirname = bld.env['PROGRAM_NAME'].lower() + bld.env['MAJOR']
 
     # configuration files go here
     bld.env['CONFDIR'] = os.path.join(bld.env['SYSCONFDIR'], lwrcase_dirname)
@@ -1669,8 +1633,6 @@ def build(bld):
             else:
                 tgen.features += ' gendef'
 
-    if bld.is_defined ('BEATBOX'):
-        bld.recurse('tools/bb')
 
     bld.install_files (bld.env['CONFDIR'], 'system_config')
 

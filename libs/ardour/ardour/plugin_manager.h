@@ -82,6 +82,7 @@ public:
 	const ARDOUR::PluginInfoList& au_plugin_info ();
 	const ARDOUR::PluginInfoList& lua_plugin_info ();
 	const ARDOUR::PluginInfoList& vst3_plugin_info ();
+	const ARDOUR::PluginInfoList& jsfx_plugin_info ();
 
 	void refresh (bool cache_only = false);
 
@@ -287,6 +288,7 @@ private:
 	ARDOUR::PluginInfoList* _lv2_plugin_info;
 	ARDOUR::PluginInfoList* _au_plugin_info;
 	ARDOUR::PluginInfoList* _lua_plugin_info;
+	ARDOUR::PluginInfoList* _jsfx_plugin_info;
 
 	std::map<uint32_t, std::string> rdf_type;
 
@@ -323,6 +325,7 @@ private:
 
 	void ladspa_refresh ();
 	void lua_refresh ();
+	void jsfx_refresh ();
 	void lua_refresh_cb ();
 	void windows_vst_refresh (bool cache_only);
 	void mac_vst_refresh (bool cache_only);

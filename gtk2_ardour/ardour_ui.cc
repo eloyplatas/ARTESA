@@ -144,16 +144,13 @@
 #include "duplicate_routes_dialog.h"
 #include "debug.h"
 #include "engine_dialog.h"
-#include "export_video_dialog.h"
 #include "global_port_matrix.h"
 #include "gui_object.h"
 #include "gui_thread.h"
-#include "idleometer.h"
 #include "instrument_selector.h"
 #include "io_plugin_window.h"
 #include "keyboard.h"
 #include "keyeditor.h"
-#include "library_download_dialog.h"
 #include "location_ui.h"
 #include "lua_script_manager.h"
 #include "luawindow.h"
@@ -186,11 +183,8 @@
 #include "time_axis_view_item.h"
 #include "timers.h"
 #include "transport_masters_dialog.h"
-#include "trigger_page.h"
-#include "triggerbox_ui.h"
 #include "utils.h"
 #include "virtual_keyboard_window.h"
-#include "add_video_dialog.h"
 #include "plugin_selector.h"
 
 #include "pbd/i18n.h"
@@ -287,13 +281,11 @@ ARDOUR_UI::ARDOUR_UI (int *argcp, char **argvp[], const char* localedir)
 	, primary_clock   (new MainClock (X_("primary"),   X_("transport"), MainClock::PrimaryClock))
 	, secondary_clock (new MainClock (X_("secondary"), X_("secondary"), MainClock::SecondaryClock))
 	, big_clock (new AudioClock (X_("bigclock"), false, "big", true, true, false, false))
-	, video_timeline(0)
 	, ignore_dual_punch (false)
 	, main_window_visibility (0)
 	, editor (0)
 	, mixer (0)
 	, recorder (0)
-	, trigger_page (0)
 	, nsm (0)
 	, _was_dirty (false)
 	, _mixer_on_top (false)
@@ -313,27 +305,22 @@ ARDOUR_UI::ARDOUR_UI (int *argcp, char **argvp[], const char* localedir)
 	, location_ui (X_("locations"), S_("Ranges|Locations"))
 	, route_params (X_("inspector"), _("Tracks and Busses"))
 	, audio_midi_setup (X_("audio-midi-setup"), _("Audio/MIDI Setup"))
-	, export_video_dialog (X_("video-export"), _("Video Export Dialog"))
 	, lua_script_window (X_("script-manager"), _("Script Manager"))
-	, idleometer (X_("idle-o-meter"), _("Idle'o'Meter"))
 	, io_plugin_window (X_("io-plugins"), _("I/O Plugins"))
 	, plugin_manager_ui (X_("plugin-manager"), _("Plugin Manager"))
 	, plugin_dsp_load_window (X_("plugin-dsp-load"), _("Plugin DSP Load"))
 	, dsp_statistics_window (X_("dsp-statistics"), _("Performance Meters"))
 	, transport_masters_window (X_("transport-masters"), _("Transport Masters"))
 	, session_option_editor (X_("session-options-editor"), _("Properties"), std::bind (&ARDOUR_UI::create_session_option_editor, this))
-	, add_video_dialog (X_("add-video"), _("Add Video"), std::bind (&ARDOUR_UI::create_add_video_dialog, this))
 	, bundle_manager (X_("bundle-manager"), _("Bundle Manager"), std::bind (&ARDOUR_UI::create_bundle_manager, this))
 	, big_clock_window (X_("big-clock"), _("Big Clock"), std::bind (&ARDOUR_UI::create_big_clock_window, this))
 	, big_transport_window (X_("big-transport"), _("Transport Controls"), std::bind (&ARDOUR_UI::create_big_transport_window, this))
 	, virtual_keyboard_window (X_("virtual-keyboard"), _("Virtual Keyboard"), std::bind (&ARDOUR_UI::create_virtual_keyboard_window, this))
-	, library_download_window (X_("library-downloader"), _("Library Downloader"), std::bind (&ARDOUR_UI::create_library_download_window, this))
 	, audio_port_matrix (X_("audio-connection-manager"), _("Audio Connections"), std::bind (&ARDOUR_UI::create_global_port_matrix, this, ARDOUR::DataType::AUDIO))
 	, midi_port_matrix (X_("midi-connection-manager"), _("MIDI Connections"), std::bind (&ARDOUR_UI::create_global_port_matrix, this, ARDOUR::DataType::MIDI))
 	, key_editor (X_("key-editor"), _("Keyboard Shortcuts"), std::bind (&ARDOUR_UI::create_key_editor, this))
 	, luawindow (X_("luawindow"), S_("Window|Scripting"), std::bind (&ARDOUR_UI::create_luawindow, this))
 	, rtawindow (X_("rtawindow"), S_("Window|Realtime Analyzer"), std::bind (&ARDOUR_UI::create_rtawindow, this))
-	, video_server_process (0)
 	, have_configure_timeout (false)
 	, last_configure_time (0)
 	, last_peak_grab (0)
@@ -346,7 +333,6 @@ ARDOUR_UI::ARDOUR_UI (int *argcp, char **argvp[], const char* localedir)
 	, mixer_visibility_button (S_("Window|Mix"))
 	, prefs_visibility_button (S_("Window|Prefs"))
 	, recorder_visibility_button (S_("Window|Rec"))
-	, trigger_page_visibility_button (S_("Window|Cue"))
 	, nsm_first_session_opened (false)
 	, _loading_session (false)
 {
@@ -484,7 +470,6 @@ ARDOUR_UI::ARDOUR_UI (int *argcp, char **argvp[], const char* localedir)
 		speaker_config_window.set_state (*ui_xml, 0);
 		about.set_state (*ui_xml, 0);
 		add_route_dialog.set_state (*ui_xml, 0);
-		add_video_dialog.set_state (*ui_xml, 0);
 		route_params.set_state (*ui_xml, 0);
 		bundle_manager.set_state (*ui_xml, 0);
 		location_ui.set_state (*ui_xml, 0);
@@ -495,9 +480,7 @@ ARDOUR_UI::ARDOUR_UI (int *argcp, char **argvp[], const char* localedir)
 		midi_port_matrix.set_state (*ui_xml, 0);
 		luawindow.set_state (*ui_xml, 0);
 		rtawindow.set_state (*ui_xml, 0);
-		export_video_dialog.set_state (*ui_xml, 0);
 		lua_script_window.set_state (*ui_xml, 0);
-		idleometer.set_state (*ui_xml, 0);
 		io_plugin_window.set_state (*ui_xml, 0);
 		plugin_manager_ui.set_state (*ui_xml, 0);
 		plugin_dsp_load_window.set_state (*ui_xml, 0);
@@ -515,22 +498,18 @@ ARDOUR_UI::ARDOUR_UI (int *argcp, char **argvp[], const char* localedir)
 	WM::Manager::instance().register_window (&speaker_config_window);
 	WM::Manager::instance().register_window (&about);
 	WM::Manager::instance().register_window (&add_route_dialog);
-	WM::Manager::instance().register_window (&add_video_dialog);
 	WM::Manager::instance().register_window (&route_params);
 	WM::Manager::instance().register_window (&audio_midi_setup);
-	WM::Manager::instance().register_window (&export_video_dialog);
 	WM::Manager::instance().register_window (&lua_script_window);
 	WM::Manager::instance().register_window (&bundle_manager);
 	WM::Manager::instance().register_window (&location_ui);
 	WM::Manager::instance().register_window (&big_clock_window);
 	WM::Manager::instance().register_window (&big_transport_window);
 	WM::Manager::instance().register_window (&virtual_keyboard_window);
-	WM::Manager::instance().register_window (&library_download_window);
 	WM::Manager::instance().register_window (&audio_port_matrix);
 	WM::Manager::instance().register_window (&midi_port_matrix);
 	WM::Manager::instance().register_window (&luawindow);
 	WM::Manager::instance().register_window (&rtawindow);
-	WM::Manager::instance().register_window (&idleometer);
 	WM::Manager::instance().register_window (&io_plugin_window);
 	WM::Manager::instance().register_window (&plugin_manager_ui);
 	WM::Manager::instance().register_window (&plugin_dsp_load_window);
@@ -841,8 +820,6 @@ ARDOUR_UI::~ARDOUR_UI ()
 
 	ARDOUR_UI_UTILS::inhibit_screensaver (false);
 
-	stop_video_server();
-
 	/* unsubscribe from AudioEngine::Stopped */
 	if (recorder) {
 		recorder->cleanup ();
@@ -859,7 +836,6 @@ ARDOUR_UI::~ARDOUR_UI ()
 		delete meterbridge; meterbridge = 0;
 		delete save_as_dialog; save_as_dialog = 0;
 		delete duplicate_routes_dialog; duplicate_routes_dialog = 0;
-		delete trigger_page; trigger_page = 0;
 		delete recorder; recorder = 0;
 		delete editor; editor = 0;
 		delete mixer; mixer = 0;
@@ -1009,8 +985,6 @@ ARDOUR_UI::finish()
 	if (_session) {
 		const bool unnamed = _session->unnamed();
 
-		ARDOUR_UI::instance()->video_timeline->sync_session_state();
-
 		if (_session->dirty() || unnamed) {
 			vector<string> actions;
 			actions.push_back (_("Don't quit"));
@@ -1087,10 +1061,6 @@ If you still wish to quit, please use the\n\n\
 		_session = 0;
 
 	}
-
-	delete ARDOUR_UI::instance()->video_timeline;
-	ARDOUR_UI::instance()->video_timeline = NULL;
-	stop_video_server();
 
 	halt_connection.disconnect ();
 	AudioEngine::instance()->stop ();
@@ -2244,10 +2214,6 @@ ARDOUR_UI::save_state (const string & name, bool switch_to_it)
 
 	_session->add_extra_xml (*node);
 
-	if (export_video_dialog) {
-		_session->add_extra_xml (export_video_dialog->get_state());
-	}
-
 	save_state_canfail (name, switch_to_it);
 }
 
@@ -2855,7 +2821,7 @@ ARDOUR_UI::add_route_dialog_response (int r)
 	std::shared_ptr<RouteGroup> route_group = add_route_dialog->route_group ();
 	AutoConnectOption oac = Config->get_output_auto_connect();
 	bool strict_io = add_route_dialog->use_strict_io ();
-	bool trigger_visibility = add_route_dialog->show_on_cue_page ();
+	bool trigger_visibility = false; /* Artesa: no cue page */
 
 	AddRouteDialog::TypeWanted type = add_route_dialog->type_wanted ();
 
@@ -3123,34 +3089,4 @@ ARDOUR_UI::setup_toplevel_window (Gtk::Window& window, const string& name, void*
 	window.signal_key_release_event().connect (sigc::bind (sigc::mem_fun (*this, &ARDOUR_UI::key_event_handler), &window), false);
 }
 
-void
-ARDOUR_UI::trigger_slot (int c, int r)
-{
-	if (!_basic_ui) {
-		return;
-	}
 
-	_basic_ui->bang_trigger_at (c, r);
-}
-
-void
-ARDOUR_UI::trigger_cue_row (int r)
-{
-	if (!_basic_ui) {
-		return;
-	}
-
-	_basic_ui->trigger_cue_row (r);
-}
-
-void
-ARDOUR_UI::stop_all_cues (bool immediately)
-{
-	_basic_ui->trigger_stop_all (immediately);
-}
-
-void
-ARDOUR_UI::stop_cues (int col, bool immediately)
-{
-	_basic_ui->trigger_stop_col (col, immediately);
-}

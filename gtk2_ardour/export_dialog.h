@@ -39,7 +39,6 @@
 #include "export_file_notebook.h"
 #include "export_preset_selector.h"
 #include "ardour_dialog.h"
-#include "soundcloud_export_selector.h"
 
 namespace ARDOUR {
 	class ExportStatus;
@@ -91,7 +90,6 @@ protected:
 	std::unique_ptr<ExportChannelSelector>  channel_selector;
 	std::unique_ptr<ExportFileNotebook>     file_notebook;
 
-	std::shared_ptr<SoundcloudExportSelector> soundcloud_selector;
 
 	Gtk::VBox                                 warning_widget;
 	Gtk::VBox                                 progress_widget;
@@ -152,7 +150,6 @@ private:
 	bool _initialized;
 	bool _analysis_only;
 
-	void soundcloud_upload_progress(double total, double now, std::string title);
 
 	/* Buttons */
 

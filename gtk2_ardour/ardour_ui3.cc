@@ -186,10 +186,6 @@ ARDOUR_UI::update_transport_clocks (samplepos_t p)
 	if (big_clock_window) {
 		big_clock->set (pos);
 	}
-
-	if (!editor->preview_video_drag_active ()) {
-		ARDOUR_UI::instance()->video_timeline->manual_seek_video_monitor(p);
-	}
 }
 
 

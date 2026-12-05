@@ -37,7 +37,6 @@
 
 #include "export_format_selector.h"
 #include "export_filename_selector.h"
-#include "soundcloud_export_selector.h"
 
 class ExportFileNotebook : public Gtk::Notebook, public ARDOUR::SessionHandlePtr
 {
@@ -49,7 +48,6 @@ public:
 	void sync_with_manager ();
 	void update_example_filenames();
 
-	std::shared_ptr<SoundcloudExportSelector> soundcloud_export_selector;
 
 	sigc::signal<void> CriticalSelectionChanged;
 
@@ -66,7 +64,6 @@ private:
 	void add_file_page (ARDOUR::ExportProfileManager::FormatStatePtr format_state, ARDOUR::ExportProfileManager::FilenameStatePtr filename_state);
 	void remove_file_page (FilePage * page);
 	void update_remove_file_page_sensitivity ();
-	void update_soundcloud_upload ();
 
 	sigc::connection page_change_connection;
 	void handle_page_change (GtkNotebookPage*, uint32_t page);
@@ -90,13 +87,11 @@ private:
 		Gtk::Widget & get_tab_widget () { return tab_widget; }
 		void set_remove_sensitive (bool value);
 		std::string get_format_name () const;
-		bool get_soundcloud_upload () const;
 
 		void update_example_filename();
 
 		void update_analysis_button ();
 		void update_reimport_button ();
-		void update_soundcloud_upload_button ();
 
 		ARDOUR::ExportProfileManager::FormatStatePtr   get_format_state () const { return format_state; }
 		ARDOUR::ExportProfileManager::FilenameStatePtr get_filename_state () const { return filename_state; }
@@ -109,7 +104,6 @@ private:
 		void critical_selection_changed ();
 		void analysis_changed ();
 		void reimport_changed ();
-		void soundcloud_upload_changed ();
 
 		ARDOUR::ExportProfileManager::FormatStatePtr   format_state;
 		ARDOUR::ExportProfileManager::FilenameStatePtr filename_state;
@@ -126,7 +120,6 @@ private:
 		Gtk::Alignment          filename_align;
 		ExportFilenameSelector  filename_selector;
 
-		Gtk::CheckButton        soundcloud_upload_button;
 		Gtk::CheckButton        analysis_button;
 		Gtk::CheckButton        reimport_button;
 		Gtk::HBox               tab_widget;
@@ -136,7 +129,6 @@ private:
 
 		uint32_t                tab_number;
 
-		sigc::connection        soundcloud_button_connection;
 		sigc::connection        analysis_button_connection;
 		sigc::connection        reimport_button_connection;
 	};

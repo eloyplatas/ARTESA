@@ -34,7 +34,7 @@
 #include "ardour/session.h"
 #include "ardour/tempo.h"
 #include "ardour/plug_insert_base.h"
-#include "ardour/windows_vst_plugin.h"
+#include "ardour/vst_plugin.h"
 #include "ardour/vestige/vestige.h"
 #include "ardour/vst_types.h"
 #ifdef WINDOWS_VST_SUPPORT

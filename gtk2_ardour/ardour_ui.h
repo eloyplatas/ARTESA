@@ -65,10 +65,15 @@
 #include "ardour/types.h"
 #include "ardour/utils.h"
 #include "ardour/plugin.h"
+#include "ardour/presentation_info.h"
+#include "ardour/session.h"
+#include "ardour/template_utils.h"
+#include "ardour/export_status.h"
+#include "ardour/rc_configuration.h"
+#include "ardour/location.h"
 #include "ardour/session_handle.h"
 #include "ardour/system_exec.h"
 
-#include "video_timeline.h"
 
 #include "widgets/ardour_button.h"
 #include "widgets/ardour_dropdown.h"
@@ -89,15 +94,12 @@
 
 #ifdef COMPILER_MSVC
 #include "about.h"
-#include "add_video_dialog.h"
 #include "big_clock_window.h"
 #include "big_transport_window.h"
 #include "bundle_manager.h"
 #include "dsp_stats_window.h"
 #include "engine_dialog.h"
-#include "export_video_dialog.h"
 #include "global_port_matrix.h"
-#include "idleometer.h"
 #include "io_plugin_window.h"
 #include "keyeditor.h"
 #include "location_ui.h"
@@ -113,16 +115,13 @@
 #include "speaker_dialog.h"
 #include "transport_masters_dialog.h"
 #include "virtual_keyboard_window.h"
-#include "library_download_dialog.h"
 #else
 class About;
 class AddRouteDialog;
-class AddVideoDialog;
 class BigClockWindow;
 class BigTransportWindow;
 class BundleManager;
 class EngineControl;
-class ExportVideoDialog;
 class KeyEditor;
 class LocationUIWindow;
 class LuaScriptManager;
@@ -132,7 +131,6 @@ class RouteParams_UI;
 class SessionOptionEditor;
 class SpeakerDialog;
 class GlobalPortMatrixWindow;
-class IdleOMeter;
 class IOPluginWindow;
 class PluginDSPLoadWindow;
 class PluginManagerUI;
@@ -140,10 +138,8 @@ class RTAWindow;
 class DspStatisticsWindow;
 class TransportMastersWindow;
 class VirtualKeyboardWindow;
-class LibraryDownloadDialog;
 #endif
 
-class VideoTimeLine;
 class ArdourKeyboard;
 class AudioClock;
 class ConnectionEditor;
@@ -152,7 +148,6 @@ class MainClock;
 class Mixer_UI;
 class PublicEditor;
 class RecorderUI;
-class TriggerPage;
 class SaveAsDialog;
 class SaveTemplateDialog;
 class SessionDialog;
@@ -272,7 +267,6 @@ public:
 
 	PublicEditor&	  the_editor() { return *editor;}
 	Mixer_UI* the_mixer() { return mixer; }
-	TriggerPage* the_trigger_page() { return trigger_page; }
 
 	Gtk::Menu* shared_popup_menu ();
 
@@ -301,16 +295,11 @@ public:
 	XMLNode* editor_settings() const;
 	XMLNode* preferences_settings() const;
 	XMLNode* mixer_settings () const;
-	XMLNode* trigger_page_settings () const;
 	XMLNode* recorder_settings () const;
 	XMLNode* keyboard_settings () const;
 	XMLNode* clock_mode_settings () const;
 	XMLNode* tearoff_settings (const char*) const;
 
-	void trigger_slot (int c, int r);
-	void trigger_cue_row (int r);
-	void stop_all_cues (bool immediately);
-	void stop_cues (int c, bool immediately);
 
 	void save_ardour_state ();
 	gboolean configure_handler (GdkEventConfigure* conf);
@@ -329,8 +318,6 @@ public:
 
 	void focus_on_clock ();
 
-	VideoTimeLine *video_timeline;
-
 	void reset_main_clocks ();
 
 	void synchronize_sync_source_and_video_pullup ();
@@ -342,14 +329,6 @@ public:
 	void add_routes_thread ();
 
 	void start_duplicate_routes ();
-
-	void add_video (Gtk::Window* float_window);
-	void remove_video ();
-	void start_video_server_menu (Gtk::Window* float_window);
-	bool start_video_server (Gtk::Window* float_window, bool popup_msg);
-	void stop_video_server (bool ask_confirm=false);
-	void flush_videotimeline_cache (bool localcacheonly=false);
-	void export_video (bool range = false);
 
 	void session_add_audio_route (bool, int32_t, int32_t, ARDOUR::TrackMode, std::shared_ptr<ARDOUR::RouteGroup>,
 	                              uint32_t, std::string const &, bool, ARDOUR::PresentationInfo::order_t order, bool trigger_visibility);
@@ -383,8 +362,6 @@ public:
 
 	void get_process_buffers ();
 	void drop_process_buffers ();
-
-	void show_library_download_window();
 
 	const std::string& announce_string() const { return _announce_string; }
 
@@ -453,7 +430,6 @@ private:
 	PublicEditor*  editor;
 	Mixer_UI*      mixer;
 	RecorderUI*    recorder;
-	TriggerPage*   trigger_page;
 	Gtk::Tooltips _tooltips;
 	NSM_Client*    nsm;
 	bool          _was_dirty;
@@ -536,7 +512,6 @@ private:
 
 	void toggle_external_sync ();
 	void toggle_time_master ();
-	void toggle_video_sync ();
 
 	ArdourWidgets::ArdourButton error_alert_button;
 
@@ -669,7 +644,6 @@ private:
 	int         create_meterbridge ();
 	int         create_masters ();
 	int         create_recorder ();
-	int         create_trigger_page ();
 
 	Meterbridge  *meterbridge;
 
@@ -684,9 +658,7 @@ private:
 	WM::Proxy<LocationUIWindow> location_ui;
 	WM::Proxy<RouteParams_UI> route_params;
 	WM::Proxy<EngineControl> audio_midi_setup;
-	WM::Proxy<ExportVideoDialog> export_video_dialog;
 	WM::Proxy<LuaScriptManager> lua_script_window;
-	WM::Proxy<IdleOMeter> idleometer;
 	WM::Proxy<IOPluginWindow> io_plugin_window;
 	WM::Proxy<PluginManagerUI> plugin_manager_ui;
 	WM::Proxy<PluginDSPLoadWindow> plugin_dsp_load_window;
@@ -696,12 +668,10 @@ private:
 	/* Windows/Dialogs that require a creator method */
 
 	WM::ProxyWithConstructor<SessionOptionEditor> session_option_editor;
-	WM::ProxyWithConstructor<AddVideoDialog> add_video_dialog;
 	WM::ProxyWithConstructor<BundleManager> bundle_manager;
 	WM::ProxyWithConstructor<BigClockWindow> big_clock_window;
 	WM::ProxyWithConstructor<BigTransportWindow> big_transport_window;
 	WM::ProxyWithConstructor<VirtualKeyboardWindow> virtual_keyboard_window;
-	WM::ProxyWithConstructor<LibraryDownloadDialog> library_download_window;
 	WM::ProxyWithConstructor<GlobalPortMatrixWindow> audio_port_matrix;
 	WM::ProxyWithConstructor<GlobalPortMatrixWindow> midi_port_matrix;
 	WM::ProxyWithConstructor<KeyEditor> key_editor;
@@ -712,17 +682,13 @@ private:
 
 	SessionOptionEditor*    create_session_option_editor ();
 	BundleManager*          create_bundle_manager ();
-	AddVideoDialog*         create_add_video_dialog ();
 	BigClockWindow*         create_big_clock_window();
 	BigTransportWindow*     create_big_transport_window();
 	VirtualKeyboardWindow*  create_virtual_keyboard_window();
-	LibraryDownloadDialog*  create_library_download_window();
 	GlobalPortMatrixWindow* create_global_port_matrix (ARDOUR::DataType);
 	KeyEditor*              create_key_editor ();
 	LuaWindow*              create_luawindow ();
 	RTAWindow*              create_rtawindow ();
-
-	ARDOUR::SystemExec *video_server_process;
 
 	void handle_locations_change (ARDOUR::Location*);
 
@@ -852,7 +818,6 @@ private:
 	ArdourWidgets::ArdourButton mixer_visibility_button;
 	ArdourWidgets::ArdourButton prefs_visibility_button;
 	ArdourWidgets::ArdourButton recorder_visibility_button;
-	ArdourWidgets::ArdourButton trigger_page_visibility_button;
 
 	bool key_press_focus_accelerator_handler (Gtk::Window& window, GdkEventKey* ev, Gtkmm2ext::BindingSet*);
 	bool try_gtk_accel_binding (GtkWindow* win, GdkEventKey* ev, bool translate, GdkModifierType modifier);

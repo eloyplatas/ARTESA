@@ -1427,8 +1427,6 @@ Editor::sensitize_the_right_region_actions (bool because_canvas_crossing)
 	bool have_midi = false;
 	bool have_locked = false;
 	bool have_unlocked = false;
-	bool have_video_locked = false;
-	bool have_video_unlocked = false;
 	bool have_muted = false;
 	bool have_unmuted = false;
 	bool have_opaque = false;
@@ -1470,12 +1468,6 @@ Editor::sensitize_the_right_region_actions (bool because_canvas_crossing)
 			have_locked = true;
 		} else {
 			have_unlocked = true;
-		}
-
-		if (r->video_locked()) {
-			have_video_locked = true;
-		} else {
-			have_video_unlocked = true;
 		}
 
 		if (r->muted()) {
@@ -1609,12 +1601,6 @@ Editor::sensitize_the_right_region_actions (bool because_canvas_crossing)
 	Glib::RefPtr<ToggleAction> a = Glib::RefPtr<ToggleAction>::cast_dynamic (_region_actions->get_action("toggle-region-lock"));
 	a->set_active (have_locked && !have_unlocked);
 	if (have_locked && have_unlocked) {
-		// a->set_inconsistent ();
-	}
-
-	a = Glib::RefPtr<ToggleAction>::cast_dynamic (_region_actions->get_action("toggle-region-video-lock"));
-	a->set_active (have_video_locked && !have_video_unlocked);
-	if (have_video_locked && have_video_unlocked) {
 		// a->set_inconsistent ();
 	}
 

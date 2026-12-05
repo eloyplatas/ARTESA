@@ -186,7 +186,6 @@ Editor::initialize_rulers ()
 	lab_children.push_back (Element(_ruler_box_range, PACK_SHRINK, PACK_START));
 	lab_children.push_back (Element(_ruler_box_marker, PACK_SHRINK, PACK_START));
 	lab_children.push_back (Element(_ruler_box_section, PACK_SHRINK, PACK_START));
-	lab_children.push_back (Element(_ruler_box_videotl, PACK_SHRINK, PACK_START));
 
 	/* 1 event handler to bind them all ... */
 
@@ -262,46 +261,6 @@ Editor::popup_ruler_menu (timepos_t const & where, ItemType t)
 
 	case MeterBarItem:
 		ruler_items.push_back (MenuElem (_("New Time Signature"), sigc::bind (sigc::mem_fun(*this, &Editor::mouse_add_new_meter_event), where)));
-		break;
-
-	case VideoBarItem:
-		/* proper headings would be nice
-		 * but AFAICT the only way to get them will be to define a
-		 * special GTK style for insensitive Elements or subclass MenuItem
-		 */
-		//ruler_items.push_back (MenuElem (_("Timeline height"))); // heading
-		//static_cast<MenuItem*>(&ruler_items.back())->set_sensitive(false);
-		ruler_items.push_back (CheckMenuElem (_("Large"),  sigc::bind (sigc::mem_fun(*this, &Editor::set_video_timeline_height), 6, false)));
-		if (videotl_bar_height == 6) { static_cast<Gtk::CheckMenuItem*>(&ruler_items.back())->set_active(true);}
-		ruler_items.push_back (CheckMenuElem (_("Normal"), sigc::bind (sigc::mem_fun(*this, &Editor::set_video_timeline_height), 4, false)));
-		if (videotl_bar_height == 4) { static_cast<Gtk::CheckMenuItem*>(&ruler_items.back())->set_active(true);}
-		ruler_items.push_back (CheckMenuElem (_("Small"),  sigc::bind (sigc::mem_fun(*this, &Editor::set_video_timeline_height), 3, false)));
-		if (videotl_bar_height == 3) { static_cast<Gtk::CheckMenuItem*>(&ruler_items.back())->set_active(true);}
-
-		ruler_items.push_back (SeparatorElem ());
-
-		//ruler_items.push_back (MenuElem (_("Align Video Track"))); // heading
-		//static_cast<MenuItem*>(&ruler_items.back())->set_sensitive(false);
-		ruler_items.push_back (CheckMenuElem (_("Lock")));
-		{
-			Gtk::CheckMenuItem* vtl_lock = static_cast<Gtk::CheckMenuItem*>(&ruler_items.back());
-			vtl_lock->set_active(is_video_timeline_locked());
-			vtl_lock->signal_activate().connect (sigc::mem_fun(*this, &Editor::toggle_video_timeline_locked));
-		}
-
-		ruler_items.push_back (SeparatorElem ());
-
-		//ruler_items.push_back (MenuElem (_("Video Monitor"))); // heading
-		//static_cast<MenuItem*>(&ruler_items.back())->set_sensitive(false);
-		ruler_items.push_back (CheckMenuElem (_("Video Monitor")));
-		{
-			Gtk::CheckMenuItem* xjadeo_toggle = static_cast<Gtk::CheckMenuItem*>(&ruler_items.back());
-			if (!ARDOUR_UI::instance()->video_timeline->found_xjadeo()) {
-				xjadeo_toggle->set_sensitive(false);
-			}
-			xjadeo_toggle->set_active(xjadeo_proc_action->get_active());
-			xjadeo_toggle->signal_activate().connect (sigc::bind(sigc::mem_fun(*this, &Editor::toggle_xjadeo_proc), -1));
-		}
 		break;
 
 	case BBTRulerItem:
@@ -409,7 +368,6 @@ Editor::store_ruler_visibility ()
 	node->set_property (X_("rangemarker"), ruler_range_action->get_active());
 	node->set_property (X_("marker"), ruler_marker_action->get_active());
 	node->set_property (X_("arrangement"), ruler_section_action->get_active());
-	node->set_property (X_("videotl"), ruler_video_action->get_active());
 
 	_session->add_extra_xml (*node);
 }
@@ -451,10 +409,6 @@ Editor::restore_ruler_visibility ()
 			ruler_section_action->set_active (yn);
 		} else {
 			ruler_section_action->set_active (true);
-		}
-
-		if (node->get_property ("videotl", yn)) {
-			ruler_video_action->set_active (yn);
 		}
 
 	} else {
@@ -502,7 +456,6 @@ Editor::update_ruler_visibility ()
 	_ruler_box_range.hide();
 	_ruler_box_marker.hide();
 	_ruler_box_section.hide();
-	_ruler_box_videotl.hide();
 #endif
 
 	if (ruler_minsec_action->get_active()) {
@@ -645,22 +598,6 @@ Editor::update_ruler_visibility ()
 		section_marker_group->hide();
 		_ruler_box_section.hide();
 		update_marker_display();
-	}
-
-	if (ruler_video_action->get_active()) {
-		old_unit_pos = videotl_group->position().y;
-		if (tbpos != old_unit_pos) {
-			videotl_group->move (ArdourCanvas::Duple (0.0, tbpos - old_unit_pos));
-		}
-		videotl_group->show();
-		_ruler_box_videotl.show();
-		tbpos += timebar_height * videotl_bar_height;
-		visible_timebars+=videotl_bar_height;
-		queue_visual_videotimeline_update();
-	} else {
-		videotl_group->hide();
-		_ruler_box_videotl.hide();
-		update_video_timeline(true);
 	}
 
 	if (have_timebar && UIConfiguration::instance().get_show_selection_marker ()) {

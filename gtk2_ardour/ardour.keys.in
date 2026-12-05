@@ -241,7 +241,6 @@ This mode provides many different operations on both regions and control points,
 @edit|Editor/cut-paste-section|                 <@PRIMARY@><@TERTIARY@>x|cut \& paste section
 @mmode|Editing/set-mouse-mode-cut|                                      c|cut mode
 @editing|Editing/editor-copy|                                <@PRIMARY@>c|copy
-@wvis|Common/show-trigger|                                <@SECONDARY@>c|show cues page
 @edit|Editor/editor-crop|                      <@PRIMARY@><@SECONDARY@>c|crop range
 @edit|Editor/copy-paste-section|                <@PRIMARY@><@TERTIARY@>c|copy \& paste section
 @edit|Editor/delete-section|               <@PRIMARY@><@TERTIARY@>Delete|delete section
@@ -249,7 +248,6 @@ This mode provides many different operations on both regions and control points,
 @edit|Editor/editor-consolidate|              <@SECONDARY@><@TERTIARY@>c|consolidate range
 @rop|Region/set-region-sync-position|                                  v|set region sync point
 @editing|Editing/editor-paste|                               <@PRIMARY@>v|paste
-@edit|Editor/ToggleJadeo|                                 <@SECONDARY@>v|video window
 @edit|Editor/ToggleVerticalSummary|                        <@TERTIARY@>v|toggle vertical summary
 @wvis|Common/toggle-meterbridge|                          <@SECONDARY@>b|show meter bridge
 @edtrk|Editor/track-record-enable-toggle|                  <@TERTIARY@>b|toggle track rec-enable 

@@ -81,6 +81,7 @@
 #include "ardour/ladspa_plugin.h"
 #include "ardour/luascripting.h"
 #include "ardour/luaproc.h"
+#include "ardour/jsfx_plugin.h"
 #include "ardour/lv2_plugin.h"
 #include "ardour/plugin.h"
 #include "ardour/plugin_manager.h"
@@ -190,6 +191,7 @@ PluginManager::PluginManager ()
 	, _lv2_plugin_info(0)
 	, _au_plugin_info(0)
 	, _lua_plugin_info(0)
+	, _jsfx_plugin_info(0)
 	, _cancel_scan_one (false)
 	, _cancel_scan_all (false)
 	, _cancel_scan_timeout_one (false)
@@ -347,6 +349,7 @@ PluginManager::~PluginManager()
 		delete _lv2_plugin_info;
 		delete _au_plugin_info;
 		delete _lua_plugin_info;
+		delete _jsfx_plugin_info;
 	}
 
 	/* do drop VST3 Info in order to release any loaded modules */
@@ -475,6 +478,8 @@ PluginManager::refresh (bool cache_only)
 	ladspa_refresh ();
 	BootMessage (_("Scanning Lua DSP Processors"));
 	lua_refresh ();
+	BootMessage (_("Scanning JSFX Plugins"));
+	jsfx_refresh ();
 
 	BootMessage (_("Scanning LV2 Plugins"));
 	lv2_refresh ();
@@ -638,6 +643,9 @@ PluginManager::get_all_plugins (PluginInfoList& all_plugs) const
 	if (_lua_plugin_info) {
 		all_plugs.insert(all_plugs.end(), _lua_plugin_info->begin(), _lua_plugin_info->end());
 	}
+	if (_jsfx_plugin_info) {
+		all_plugs.insert(all_plugs.end(), _jsfx_plugin_info->begin(), _jsfx_plugin_info->end());
+	}
 }
 
 void
@@ -651,6 +659,7 @@ PluginManager::detect_ambiguities ()
 	detect_name_ambiguities (_lv2_plugin_info);
 	detect_name_ambiguities (_lua_plugin_info);
 	detect_name_ambiguities (_vst3_plugin_info);
+	detect_name_ambiguities (_jsfx_plugin_info);
 
 	PluginInfoList all_plugs;
 	get_all_plugins (all_plugs);
@@ -773,6 +782,56 @@ PluginManager::lua_refresh ()
 		_lua_plugin_info->push_back (lpi);
 		set_tags (lpi->type, lpi->unique_id, lpi->category, lpi->name, FromPlug);
 	}
+}
+
+static bool
+jsfx_filter (const string& str, void* /*arg*/)
+{
+	/* cheap pre-filter, JSFXPluginInfo::scan () does the real check */
+	const string base = Glib::path_get_basename (str);
+	if (base.empty () || base[0] == '.') {
+		return false;
+	}
+	return str.find ("/Data/") == string::npos;
+}
+
+/* Artesa: JSFX discovery. JSFX are plain text files, scanning
+ * is a fast header-only parse, so it is done on every refresh
+ * (no cache, no external scanner process). */
+void
+PluginManager::jsfx_refresh ()
+{
+	if (_jsfx_plugin_info) {
+		_jsfx_plugin_info->clear ();
+	} else {
+		_jsfx_plugin_info = new ARDOUR::PluginInfoList ();
+	}
+
+	if (!Config->get_use_jsfx ()) {
+		return;
+	}
+
+	std::set<std::string> ids;
+	Searchpath sp (JSFXPluginInfo::search_path ());
+
+	for (Searchpath::const_iterator d = sp.begin (); d != sp.end (); ++d) {
+		if (!Glib::file_test (*d, Glib::FILE_TEST_IS_DIR)) {
+			continue;
+		}
+		std::vector<std::string> files;
+		find_files_matching_filter (files, *d, jsfx_filter, 0, true, true, true);
+
+		for (std::vector<std::string>::const_iterator f = files.begin (); f != files.end (); ++f) {
+			JSFXPluginInfoPtr info = JSFXPluginInfo::scan (*f, *d);
+			if (!info || ids.find (info->unique_id) != ids.end ()) {
+				continue;
+			}
+			ids.insert (info->unique_id);
+			_jsfx_plugin_info->push_back (info);
+			set_tags (info->type, info->unique_id, info->category, info->name, FromPlug);
+		}
+	}
+	DEBUG_TRACE (DEBUG::PluginManager, string_compose ("JSFX: found %1 effects\n", _jsfx_plugin_info->size ()));
 }
 
 void
@@ -2374,6 +2433,9 @@ PluginManager::save_statuses ()
 		case Lua:
 			ofs << "Lua";
 			break;
+		case JSFX:
+			ofs << "JSFX";
+			break;
 		}
 
 		ofs << ' ';
@@ -3061,6 +3123,15 @@ PluginManager::vst3_plugin_info ()
 	}
 #endif
 	return _empty_plugin_info;
+}
+
+const ARDOUR::PluginInfoList&
+PluginManager::jsfx_plugin_info ()
+{
+	if (!_jsfx_plugin_info) {
+		jsfx_refresh ();
+	}
+	return *_jsfx_plugin_info;
 }
 
 const ARDOUR::PluginInfoList&

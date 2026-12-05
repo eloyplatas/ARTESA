@@ -3355,6 +3355,7 @@ Mixer_UI::refill_favorite_plugins ()
 	refiller (plugs, mgr.ladspa_plugin_info ());
 	refiller (plugs, mgr.lv2_plugin_info ());
 	refiller (plugs, mgr.lua_plugin_info ());
+	refiller (plugs, mgr.jsfx_plugin_info ());
 
 	switch (plugin_list_mode) {
 		default:

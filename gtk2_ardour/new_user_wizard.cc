@@ -141,8 +141,8 @@ NewUserWizard::setup_new_user_page ()
 	foomatic->set_markup (string_compose (_("\
 <span size=\"larger\">%1 is a digital audio workstation. \
 \n\n\
-You can use %1 to record an orchestra, create with audio/midi loops, edit the perfect vocal take, \
-mix a live show with effects, dub a video, and master your tracks for digital distribution. \
+You can use %1 to record bands and soloists, produce electronic music, mix and master, \
+and run your REAPER JSFX effects natively. %1 is based on Ardour. \
 \n\n\
 There are a few things that need to be configured before you start \
 using the program.</span> \

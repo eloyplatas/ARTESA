@@ -306,15 +306,6 @@ public:
 	virtual void add_to_idle_resize (TimeAxisView*, int32_t) = 0;
 	virtual Temporal::timecnt_t get_paste_offset (Temporal::timepos_t const & pos, unsigned paste_count, Temporal::timecnt_t const & duration) = 0;
 
-	virtual void queue_visual_videotimeline_update () = 0;
-	virtual void set_close_video_sensitive (bool) = 0;
-	virtual void toggle_ruler_video (bool) = 0;
-	virtual void toggle_xjadeo_proc (int) = 0;
-	virtual void toggle_xjadeo_viewoption (int, int) = 0;
-	virtual void set_xjadeo_sensitive (bool onoff) = 0;
-	virtual int  get_videotl_bar_height () const = 0;
-	virtual void set_video_timeline_height (const int h, bool force = false) = 0;
-	virtual void embed_audio_from_video (std::string, samplepos_t n = 0, bool lock_position_to_video = true) = 0;
 
 	virtual void trigger_script_by_name (const std::string script_name, const std::string args = "") = 0;
 
@@ -370,7 +361,6 @@ public:
 	virtual bool canvas_feature_line_event (GdkEvent* event, ArdourCanvas::Item*, RegionView*) = 0;
 	virtual bool canvas_stream_view_event (GdkEvent* event, ArdourCanvas::Item*, RouteTimeAxisView*) = 0;
 	virtual bool canvas_marker_event (GdkEvent* event, ArdourCanvas::Item*, ArdourMarker*) = 0;
-	virtual bool canvas_videotl_bar_event (GdkEvent* event, ArdourCanvas::Item*) = 0;
 	virtual bool canvas_selection_marker_event (GdkEvent* event, ArdourCanvas::Item*) = 0;
 	virtual bool canvas_tempo_marker_event (GdkEvent* event, ArdourCanvas::Item*, TempoMarker*) = 0;
 	virtual bool canvas_tempo_curve_event (GdkEvent* event, ArdourCanvas::Item*, TempoCurve*) = 0;

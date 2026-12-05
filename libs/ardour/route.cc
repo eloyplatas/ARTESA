@@ -3239,6 +3239,7 @@ Route::import_state (const XMLNode& node, bool use_pbd_ids, bool processor_only)
 			    prop->value() == "mac-vst" ||
 			    prop->value() == "lxvst" ||
 			    prop->value() == "luaproc" ||
+			    prop->value() == "jsfx" ||
 			    prop->value() == "vst3" ||
 			    prop->value() == "audiounit") {
 
@@ -3660,6 +3661,7 @@ Route::set_processor_state (XMLNode const& node, int version, XMLProperty const*
 		           prop->value() == "mac-vst" ||
 		           prop->value() == "lxvst" ||
 		           prop->value() == "luaproc" ||
+		           prop->value() == "jsfx" ||
 		           prop->value() == "vst3" ||
 		           prop->value() == "audiounit") {
 

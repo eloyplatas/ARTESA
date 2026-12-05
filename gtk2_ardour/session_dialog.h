@@ -294,7 +294,6 @@ private:
 	void demo_name_changed ();
 	void demo_name_activated ();
 	void demo_row_activated (const Gtk::TreePath& path, Gtk::TreeViewColumn* col);
-	void add_demo_session (ARDOUR::RemoteResourceInfo const &);
 	bool demo_button_press (GdkEventButton*);
 	bool demo_dl_timer_callback (PBD::Downloader*, Gtk::TreePath);
 	bool deploy_demo_session ();

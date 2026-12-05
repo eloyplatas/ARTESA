@@ -240,6 +240,7 @@ PluginSelector::PluginSelector (PluginManager& mgr)
 #endif
 	_fil_type_combo.append_text_item (X_("LV2"));
 	_fil_type_combo.append_text_item (X_("Lua"));
+	_fil_type_combo.append_text_item (X_("JSFX"));
 	_fil_type_combo.append_text_item (X_("LADSPA"));
 	_fil_type_combo.set_text (_("Show All Formats"));
 
@@ -478,6 +479,10 @@ PluginSelector::show_this_plugin (const PluginInfoPtr& info, const std::string& 
 		return false;
 	}
 
+	if (_fil_type_combo.get_text() == X_("JSFX") && info->type != JSFX) {
+		return false;
+	}
+
 	if (_fil_type_combo.get_text() == X_("Lua") && info->type != Lua) {
 		return false;
 	}
@@ -558,6 +563,7 @@ PluginSelector::refill ()
 	mac_vst_refiller (searchstr);
 	au_refiller (searchstr);
 	lua_refiller (searchstr);
+	refiller (manager.jsfx_plugin_info(), searchstr, "JSFX");
 	vst3_refiller (searchstr);
 
 	in_row_change = false;
@@ -976,6 +982,7 @@ PluginSelector::build_plugin_menu ()
 
 	all_plugs.insert (all_plugs.end(), manager.ladspa_plugin_info().begin(), manager.ladspa_plugin_info().end());
 	all_plugs.insert (all_plugs.end(), manager.lua_plugin_info().begin(), manager.lua_plugin_info().end());
+	all_plugs.insert (all_plugs.end(), manager.jsfx_plugin_info().begin(), manager.jsfx_plugin_info().end());
 	all_plugs.insert (all_plugs.end(), manager.lv2_plugin_info().begin(), manager.lv2_plugin_info().end());
 #ifdef WINDOWS_VST_SUPPORT
 	all_plugs.insert (all_plugs.end(), manager.windows_vst_plugin_info().begin(), manager.windows_vst_plugin_info().end());

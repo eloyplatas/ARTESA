@@ -39,13 +39,10 @@ gtk2_ardour_sources = [
         'ardour_ui_options.cc',
         'ardour_ui_session.cc',
         'ardour_ui_startup.cc',
-        'ardour_ui_video.cc',
         'ardour_window.cc',
         'audio_clock.cc',
-        'audio_clip_editor.cc',
         'audio_region_editor.cc',
         'audio_region_view.cc',
-        'audio_trigger_properties_box.cc',
         'audio_streamview.cc',
         'audio_time_axis.cc',
         'automation_controller.cc',
@@ -55,7 +52,6 @@ gtk2_ardour_sources = [
         'automation_text_entry.cc',
         'automation_time_axis.cc',
         'axis_view.cc',
-        # 'beatbox_gui.cc',
         'bbt_marker_dialog.cc',
         'big_clock_window.cc',
         'big_transport_window.cc',
@@ -72,9 +68,7 @@ gtk2_ardour_sources = [
         'control_point_dialog.cc',
         'control_slave_ui.cc',
         'cross_cursor.cc',
-        'cuebox_ui.cc',
         'cue_editor.cc',
-        'curvetest.cc',
         'debug.cc',
         'dsp_stats_ui.cc',
         'dsp_stats_window.cc',
@@ -86,7 +80,6 @@ gtk2_ardour_sources = [
         'editor_actions.cc',
         'editor_automation_line.cc',
         'editor_audio_import.cc',
-        'editor_pt_import.cc',
         'editor_audiotrack.cc',
         'editor_canvas.cc',
         'editor_canvas_events.cc',
@@ -132,7 +125,6 @@ gtk2_ardour_sources = [
         'fft_result.cc',
         'floating_text_entry.cc',
         'foldback_strip.cc',
-        'sfdb_freesound_mootcher.cc',
         'gain_meter.cc',
         'generic_pluginui.cc',
         'ghost_event.cc',
@@ -140,7 +132,6 @@ gtk2_ardour_sources = [
         'global_port_matrix.cc',
         'group_tabs.cc',
         'gui_object.cc',
-        'idleometer.cc',
         'input_port_monitor.cc',
         'insert_remove_time_dialog.cc',
         'instrument_selector.cc',
@@ -153,7 +144,6 @@ gtk2_ardour_sources = [
         'keyeditor.cc',
         'led.cc',
         'level_meter.cc',
-        'library_download_dialog.cc',
         'location_ui.cc',
         'loudness_dialog.cc',
         'loudness_settings.cc',
@@ -173,7 +163,6 @@ gtk2_ardour_sources = [
         'midi_inspector.cc',
         'midi_list_editor.cc',
         'midi_region_view.cc',
-        'midi_trigger_properties_box.cc',
         'midi_selection.cc',
         'midi_streamview.cc',
         'midi_time_axis.cc',
@@ -196,7 +185,6 @@ gtk2_ardour_sources = [
         'mono_panner.cc',
         'mono_panner_editor.cc',
         'mouse_cursors.cc',
-        'nag.cc',
         'new_plugin_preset_dialog.cc',
         'new_user_wizard.cc',
         'normalize_dialog.cc',
@@ -223,7 +211,6 @@ gtk2_ardour_sources = [
         'pianoroll_velocity.cc',
         'pianoroll_midi_view.cc',
         'pianoroll_window.cc',
-        'pingback.cc',
         'pitch_color_dialog.cc',
         'playlist_selector.cc',
         'plugin_display.cc',
@@ -235,6 +222,7 @@ gtk2_ardour_sources = [
         'plugin_setup_dialog.cc',
         'plugin_selector.cc',
         'plugin_ui.cc',
+        'jsfx_plugin_ui.cc',
         'plugin_dspload_ui.cc',
         'plugin_dspload_window.cc',
         'plugin_window_proxy.cc',
@@ -253,7 +241,6 @@ gtk2_ardour_sources = [
         'processor_selection.cc',
         'patch_change_dialog.cc',
         'progress_reporter.cc',
-        'pt_import_selector.cc',
         'public_editor.cc',
         'quantize_dialog.cc',
         'rc_option_editor.cc',
@@ -302,9 +289,7 @@ gtk2_ardour_sources = [
         'sfdb_ui.cc',
         'shuttle_control.cc',
         'simple_export_dialog.cc',
-        'slot_properties_box.cc',
         'source_list_base.cc',
-        'soundcloud_export_selector.cc',
         'splash.cc',
         'speaker_dialog.cc',
         'startup_fsm.cc',
@@ -340,16 +325,6 @@ gtk2_ardour_sources = [
         'transport_control_ui.cc',
         'transport_masters_dialog.cc',
         'transpose_dialog.cc',
-        'trigger_clip_picker.cc',
-        'trigger_jump_dialog.cc',
-        'trigger_page.cc',
-        'trigger_region_list.cc',
-        'trigger_route_list.cc',
-        'trigger_source_list.cc',
-        'trigger_strip.cc',
-        'trigger_master.cc',
-        'trigger_ui.cc',
-        'triggerbox_ui.cc',
         'ui_config.cc',
         'utils.cc',
         'varispeed_dialog.cc',
@@ -358,21 +333,10 @@ gtk2_ardour_sources = [
         'virtual_keyboard_window.cc',
         'visibility_group.cc',
         'window_manager.cc',
-        # video-timeline related sources:
-        'video_image_frame.cc',
-        'add_video_dialog.cc',
-        'editor_videotimeline.cc',
         'vca_time_axis.cc',
-        'video_timeline.cc',
-        'video_monitor.cc',
 	'view_background.cc',
-        'transcode_ffmpeg.cc',
-        'transcode_video_dialog.cc',
         'velocity_display.cc',
         'velocity_ghost_region.cc',
-        'video_server_dialog.cc',
-        'utils_videotl.cc',
-        'export_video_dialog.cc'
 ]
 
 def enoify (major, minor):
@@ -568,7 +532,6 @@ def build(bld):
                 'libcanvas',
                 'libwaveview',
                 'libwidgets',
-                'libptformat',
                 ]
         obj.defines = [
                 'NOMAIN',
@@ -603,8 +566,6 @@ def build(bld):
             obj.source += [ 'vst3_plugin_ui.cc' ]
             if sys.platform == 'darwin':
                 obj.source += [ 'vst3_nsview_plugin_ui.mm' ]
-            elif bld.env['build_target'] == 'mingw' or bld.env['build_target'] == 'msvc':
-                obj.source += [ 'vst3_hwnd_plugin_ui.cc' ]
             else:
                 obj.source += [ 'vst3_x11_plugin_ui.cc' ]
 
@@ -624,8 +585,7 @@ def build(bld):
 #                'libmidipp',
 #                'libgtkmm2ext',
 #                'libcanvas',
-#                'libptformat',
-#                ]
+##                ]
 #        obj.defines = [
 #                'NOMAIN',
 #                'PACKAGE="' + I18N_PACKAGE + '"',
@@ -646,11 +606,8 @@ def build(bld):
 
     # operate on copy to avoid adding sources twice
     obj.source    = list(gtk2_ardour_sources)
-    obj.target    = 'ardour-' + bld.env['VERSION']
+    obj.target    = bld.env['PROGRAM_NAME'].lower() + '-' + bld.env['VERSION']
     obj.includes  = ['.']
-
-    if bld.is_defined('WINDOWS_VST_SUPPORT'):
-        obj.includes += [ '../libs/fst' ]
 
     # at this point, "obj" refers to either the normal native executable
     # OR the shared library built for use with wine on linux.
@@ -664,9 +621,9 @@ def build(bld):
                      'libcanvas',
                      'libwaveview',
                      'libwidgets',
-                     'libptformat',
-                     'libytk',
+                          'libytk',
                      'libytkmm',
+                     'libysfx',
                      ]
 
     obj.defines = [
@@ -695,12 +652,6 @@ def build(bld):
         obj.uselib += ' AUDIOUNITS OSX '
         obj.use    += ' libappleutility'
         obj.source += [ 'cocoacarbon.mm', 'bundle_env_cocoa.cc' ]
-    elif bld.env['build_target'] == 'mingw':
-        obj.source += [ 'bundle_env_mingw.cc' ]
-        obj.source += [ 'windows_icon.rc' ]
-    elif bld.env['build_target'] == 'msvc':
-        obj.source += [ 'bundle_env_msvc2.cc' ]
-        obj.source += [ 'windows_icon.rc' ]
     else:
         obj.source += [ 'bundle_env_linux.cc' ]
         obj.use += [ 'X11' ]
@@ -721,10 +672,6 @@ def build(bld):
 
     if bld.is_defined('NEED_INTL'):
         obj.linkflags.append ('-lintl')
-
-    if bld.is_defined('WINDOWS_VST_SUPPORT'):
-        obj.source += [ 'windows_vst_plugin_ui.cc' ]
-        obj.defines += [ 'WINDOWS_VST_SUPPORT' ]
 
     if bld.is_defined('LXVST_SUPPORT'):
         obj.source += [ 'linux_vst_gui_support.cc', 'lxvst_plugin_ui.cc' ]
@@ -751,8 +698,6 @@ def build(bld):
         obj.source += [ 'vst3_plugin_ui.cc' ]
         if sys.platform == 'darwin':
             obj.source += [ 'vst3_nsview_plugin_ui.mm' ]
-        elif bld.env['build_target'] == 'mingw' or bld.env['build_target'] == 'msvc':
-            obj.source += [ 'vst3_hwnd_plugin_ui.cc' ]
         else:
             obj.source += [ 'vst3_x11_plugin_ui.cc' ]
 
@@ -765,7 +710,8 @@ def build(bld):
             'CONFDIR'        : os.path.normpath(bld.env['CONFDIR']),
             'LIBS'           : 'build/libs',
             'VERSION'        : bld.env['VERSION'],
-            'EXECUTABLE'     : 'build/gtk2_ardour/ardour-' + bld.env['VERSION']
+            'EXECUTABLE'     : 'build/gtk2_ardour/' + bld.env['PROGRAM_NAME'].lower() + '-' + bld.env['VERSION'],
+            'EXECNAME'       : bld.env['PROGRAM_NAME'].lower()
     }
 
     if bld.env['build_target'] in ('mingw', 'msvc') and sys.platform == "win32":
@@ -790,7 +736,7 @@ def build(bld):
 
     obj              = bld(features = 'subst')
     obj.source       = 'ardour.sh.in'
-    obj.target       = 'ardour' + bld.env['MAJOR']
+    obj.target       = bld.env['lwrcase_dirname']
     obj.chmod        = Utils.O755
     obj.dict         = wrapper_subst_dict
     obj.install_path = bld.env['BINDIR']
@@ -964,12 +910,12 @@ def build(bld):
 
         # install desktop icon files
         icon_file_name = bld.env['lwrcase_dirname'] + '.png'
-        bld.install_as('${PREFIX}/share/icons/hicolor/16x16/apps/' + icon_file_name, 'resources/Ardour-icon_16px.png')
-        bld.install_as('${PREFIX}/share/icons/hicolor/22x22/apps/'+ icon_file_name, 'resources/Ardour-icon_22px.png')
-        bld.install_as('${PREFIX}/share/icons/hicolor/32x32/apps/'+ icon_file_name, 'resources/Ardour-icon_32px.png')
-        bld.install_as('${PREFIX}/share/icons/hicolor/48x48/apps/'+ icon_file_name, 'resources/Ardour-icon_48px.png')
-        bld.install_as('${PREFIX}/share/icons/hicolor/256x256/apps/'+ icon_file_name, 'resources/Ardour-icon_256px.png')
-        bld.install_as('${PREFIX}/share/icons/hicolor/512x512/apps/'+ icon_file_name, 'resources/Ardour-icon_512px.png')
+        bld.install_as('${PREFIX}/share/icons/hicolor/16x16/apps/' + icon_file_name, 'resources/' + bld.env['PROGRAM_NAME'] + '-icon_16px.png')
+        bld.install_as('${PREFIX}/share/icons/hicolor/22x22/apps/'+ icon_file_name, 'resources/' + bld.env['PROGRAM_NAME'] + '-icon_22px.png')
+        bld.install_as('${PREFIX}/share/icons/hicolor/32x32/apps/'+ icon_file_name, 'resources/' + bld.env['PROGRAM_NAME'] + '-icon_32px.png')
+        bld.install_as('${PREFIX}/share/icons/hicolor/48x48/apps/'+ icon_file_name, 'resources/' + bld.env['PROGRAM_NAME'] + '-icon_48px.png')
+        bld.install_as('${PREFIX}/share/icons/hicolor/256x256/apps/'+ icon_file_name, 'resources/' + bld.env['PROGRAM_NAME'] + '-icon_256px.png')
+        bld.install_as('${PREFIX}/share/icons/hicolor/512x512/apps/'+ icon_file_name, 'resources/' + bld.env['PROGRAM_NAME'] + '-icon_512px.png')
 
     # Keybindings
 
@@ -988,7 +934,7 @@ def build(bld):
     for b in [ 'ardour' ] :
         obj = bld(
             target = b + '.keys',
-            source = [ b + '.keys.in', 'mixer.bindings', 'processor_box.bindings', 'step_editing.bindings', 'monitor.bindings', 'trigger.bindings', 'regionfx_box.bindings', 'automation.bindings' ],
+            source = [ b + '.keys.in', 'mixer.bindings', 'processor_box.bindings', 'step_editing.bindings', 'monitor.bindings', 'regionfx_box.bindings', 'automation.bindings' ],
             rule = a_rule
             )
         obj.install_path = bld.env['CONFDIR']

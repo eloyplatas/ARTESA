@@ -72,7 +72,6 @@ print_help (const char *execname)
 		<< string_compose (_("%1 is a digital audio workstation, used for multitrack recording, nonlinear, nondestructive editing and much more."), PROGRAM_NAME)
 		<< "\n\n"
 		<< _("Options:\n")
-		<< _("  -a, --no-announcements      Do not contact website for announcements\n")
 		<< _("  -A, --actions               Print all possible menu action names\n")
 		<< _("  -b, --bindings              Display all current key bindings\n")
 		<< _("  -B, --bypass-plugins        Bypass all plugins in an existing session\n")
@@ -93,8 +92,7 @@ print_help (const char *execname)
 		<< _("  -T, --template <name>       Use given template for new session\n")
 		<< _("  -v, --version               Print version and exit\n")
 		<< "\n\n"
-		<< _("Report bugs to http://tracker.ardour.org\n")
-		<< _("Website http://ardour.org\n")
+		<< _("Based on Ardour (https://ardour.org), GPL-2.0-or-later\n")
 		;
 	return 1;
 }

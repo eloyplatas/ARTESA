@@ -83,7 +83,6 @@
 #include "timers.h"
 #include "ui_config.h"
 
-#include "sfdb_freesound_mootcher.h"
 
 #include "pbd/i18n.h"
 
@@ -763,6 +762,7 @@ SoundFileBrowser::SoundFileBrowser (string title, ARDOUR::Session* s, bool persi
 
 	notebook.append_page (*vbox, _("Search Tags"));
 
+#ifdef ARTESA_FREESOUND /* Artesa: Freesound removed */
 	//add freesound search
 
 	HBox* passbox;
@@ -869,6 +869,7 @@ SoundFileBrowser::SoundFileBrowser (string title, ARDOUR::Session* s, bool persi
 	freesound_more_btn.signal_clicked().connect(sigc::mem_fun(*this, &SoundFileBrowser::freesound_more_clicked));
 	freesound_similar_btn.signal_clicked().connect(sigc::mem_fun(*this, &SoundFileBrowser::freesound_similar_clicked));
 	notebook.append_page (*vbox, _("Search Freesound"));
+#endif /* ARTESA_FREESOUND */
 #endif
 
 	notebook.set_size_request (500, -1);
@@ -973,12 +974,14 @@ SoundFileBrowser::found_list_view_activated (const TreeModel::Path&, TreeViewCol
 	preview.audition ();
 }
 
+#ifdef ARTESA_FREESOUND /* Artesa: Freesound removed */
 void
 SoundFileBrowser::freesound_list_view_activated (const TreeModel::Path&, TreeViewColumn*)
 {
 	preview.audition ();
 }
 
+#endif /* ARTESA_FREESOUND */
 void
 SoundFileBrowser::set_session (Session* s)
 {
@@ -1120,6 +1123,7 @@ SoundFileBrowser::found_search_clicked ()
 }
 
 
+#ifdef ARTESA_FREESOUND /* Artesa: Freesound removed */
 std::string
 SoundFileBrowser::freesound_get_audio_file(Gtk::TreeIter iter)
 {
@@ -1457,6 +1461,7 @@ SoundFileBrowser::handle_freesound_results(std::string theString) {
 	}
 }
 
+#endif /* ARTESA_FREESOUND */
 vector<string>
 SoundFileBrowser::get_paths ()
 {
@@ -1508,14 +1513,6 @@ SoundFileBrowser::get_paths ()
 			string str = (*iter)[found_list_columns.pathname];
 
 			results.push_back (str);
-		}
-	} else {
-		ListPath rows = freesound_list_view.get_selection()->get_selected_rows ();
-		for (ListPath::iterator i = rows.begin() ; i != rows.end(); ++i) {
-			string str = freesound_get_audio_file (freesound_list->get_iter(*i));
-			if (str != "") {
-				results.push_back (str);
-			}
 		}
 	}
 

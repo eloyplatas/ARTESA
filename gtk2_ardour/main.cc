@@ -91,7 +91,6 @@ using namespace PBD;
 
 TextReceiver text_receiver (PROGRAM_NAME);
 
-extern int curvetest (string);
 
 static ARDOUR_UI  *ui = 0;
 static string localedir (LOCALEDIR);

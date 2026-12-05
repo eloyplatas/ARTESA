@@ -46,7 +46,6 @@
 #include "export_report.h"
 #include "gui_thread.h"
 #include "mixer_ui.h"
-#include "nag.h"
 #include "ui_config.h"
 
 #include "pbd/i18n.h"
@@ -164,8 +163,6 @@ ExportDialog::init ()
 	export_button->signal_clicked().connect (sigc::bind (sigc::mem_fun (*this, &ExportDialog::do_export), false));
 	analyze_button->signal_clicked().connect (sigc::bind (sigc::mem_fun (*this, &ExportDialog::do_export), true));
 
-	file_notebook->soundcloud_export_selector = soundcloud_selector;
-
 	/* Done! */
 
 	show_all_children ();
@@ -183,7 +180,6 @@ ExportDialog::init_gui ()
 	file_format_selector->set_homogeneous (false);
 	file_format_selector->pack_start (*preset_align, false, false, 0);
 	file_format_selector->pack_start (*file_notebook, false, false, 0);
-	file_format_selector->pack_start (*soundcloud_selector, false, false, 0);
 
 	export_notebook.append_page (*file_format_selector, _("File format"));
 	export_notebook.append_page (*timespan_selector, _("Time Span"));
@@ -201,7 +197,6 @@ ExportDialog::init_components ()
 	preset_selector.reset (new ExportPresetSelector ());
 	timespan_selector.reset (new ExportTimespanSelectorMultiple (_session, profile_manager));
 	channel_selector.reset (new PortExportChannelSelector (_session, profile_manager));
-	soundcloud_selector.reset (new SoundcloudExportSelector ());
 	file_notebook.reset (new ExportFileNotebook ());
 }
 
@@ -340,13 +335,6 @@ ExportDialog::show_conflicting_files ()
 }
 
 void
-ExportDialog::soundcloud_upload_progress(double total, double now, std::string title)
-{
-	soundcloud_selector->do_progress_callback(total, now, title);
-
-}
-
-void
 ExportDialog::do_export (bool analysis_only)
 {
 	_analysis_only = analysis_only;
@@ -361,23 +349,6 @@ ExportDialog::do_export (bool analysis_only)
 
 	try {
 		profile_manager->prepare_for_export ();
-		handler->soundcloud_username     = soundcloud_selector->username ();
-		handler->soundcloud_password     = soundcloud_selector->password ();
-		handler->soundcloud_make_public  = soundcloud_selector->make_public ();
-		handler->soundcloud_open_page    = soundcloud_selector->open_page ();
-		handler->soundcloud_downloadable = soundcloud_selector->downloadable ();
-
-		handler->SoundcloudProgress.connect_same_thread(
-				*this,
-				std::bind(&ExportDialog::soundcloud_upload_progress, this, _1, _2, _3)
-				);
-#if 0
-		handler->SoundcloudProgress.connect(
-				*this, invalidator (*this),
-				std::bind(&ExportDialog::soundcloud_upload_progress, this, _1, _2, _3),
-				gui_context()
-				);
-#endif
 
 		_files_to_reimport.clear ();
 		Session::Exported.connect_same_thread (*this, sigc::bind (
@@ -477,13 +448,6 @@ ExportDialog::show_progress ()
 
 	if (!status->aborted()) {
 		hide();
-		if (!ARDOUR::Profile->get_mixbus () && !ARDOUR::Profile->get_livetrax ()) {
-			NagScreen* ns = NagScreen::maybe_nag (_("export"));
-			if (ns) {
-				ns->nag ();
-				delete ns;
-			}
-		}
 	} else {
 		notify_errors ();
 	}
@@ -599,7 +563,6 @@ ExportRangeDialog::init_components ()
 	preset_selector.reset (new ExportPresetSelector ());
 	timespan_selector.reset (new ExportTimespanSelectorSingle (_session, profile_manager, range_id));
 	channel_selector.reset (new PortExportChannelSelector (_session, profile_manager));
-	soundcloud_selector.reset (new SoundcloudExportSelector ());
 	file_notebook.reset (new ExportFileNotebook ());
 }
 
@@ -613,7 +576,6 @@ ExportSelectionDialog::init_components ()
 	preset_selector.reset (new ExportPresetSelector ());
 	timespan_selector.reset (new ExportTimespanSelectorSingle (_session, profile_manager, X_("selection")));
 	channel_selector.reset (new PortExportChannelSelector (_session, profile_manager));
-	soundcloud_selector.reset (new SoundcloudExportSelector ());
 	file_notebook.reset (new ExportFileNotebook ());
 }
 
@@ -638,7 +600,6 @@ ExportRegionDialog::init_components ()
 	preset_selector.reset (new ExportPresetSelector ());
 	timespan_selector.reset (new ExportTimespanSelectorSingle (_session, profile_manager, loc_id));
 	channel_selector.reset (new RegionExportChannelSelector (_session, profile_manager, region, track));
-	soundcloud_selector.reset (new SoundcloudExportSelector ());
 	file_notebook.reset (new ExportFileNotebook ());
 }
 
@@ -654,6 +615,5 @@ StemExportDialog::init_components ()
 	preset_selector.reset (new ExportPresetSelector ());
 	timespan_selector.reset (new ExportTimespanSelectorMultiple (_session, profile_manager));
 	channel_selector.reset (new TrackExportChannelSelector (_session, profile_manager));
-	soundcloud_selector.reset (new SoundcloudExportSelector ());
 	file_notebook.reset (new ExportFileNotebook ());
 }

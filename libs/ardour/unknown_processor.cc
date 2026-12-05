@@ -52,6 +52,8 @@ proc_type_map (std::string const& str)
 		return "Lua";
 	} else if (str == X_("vst3")) {
 		return "VST3";
+	} else if (str == X_("jsfx")) {
+		return "JSFX";
 	} else {
 		return str;
   }

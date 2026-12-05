@@ -141,10 +141,6 @@ ARDOUR_UI::start_session_load (bool create_new)
 	 * as we bring up the new session dialog.
 	 */
 
-	if (_session && ARDOUR_UI::instance()->video_timeline) {
-		ARDOUR_UI::instance()->video_timeline->sync_session_state();
-	}
-
 	if (_session && _session->dirty()) {
 		if (unload_session (false)) {
 			/* unload cancelled by user */

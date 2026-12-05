@@ -52,7 +52,6 @@
 #include "ardour/audioengine.h"
 #include "ardour/demo_sessions.h"
 #include "ardour/filesystem_paths.h"
-#include "ardour/library.h"
 #include "ardour/luascripting.h"
 #include "ardour/recent_sessions.h"
 #include "ardour/session.h"
@@ -1484,48 +1483,9 @@ SessionDialog::on_delete_event (GdkEventAny* ev)
 }
 
 void
-SessionDialog::add_demo_session (ARDOUR::RemoteResourceInfo const& ld)
-{
-	Gtk::TreeModel::iterator i       = demo_model->append();
-	(*i)[demo_columns.name]          = ld.name();
-	(*i)[demo_columns.size]          = ld.size();
-	(*i)[demo_columns.download_size] = ld.size();
-	(*i)[demo_columns.url]           = ld.url();
-	(*i)[demo_columns.file]          = ld.toplevel_dir();
-	(*i)[demo_columns.downloading]   = false;
-	(*i)[demo_columns.description]   = Glib::Markup::escape_text (ld.description());
-	(*i)[demo_columns.license]       = ld.license();
-	(*i)[demo_columns.author]        = ld.author();
-
-	string demo_filename = ld.toplevel_dir();
-	string demo_session_archive = Glib::build_filename (demo_session_dir (), demo_filename);
-	if (Glib::file_test (demo_session_archive, Glib::FILE_TEST_EXISTS)) {
-		(*i)[demo_columns.download_size] = "Downloaded";
-	}
-}
-
-void
 SessionDialog::query_demo_sessions ()
 {
-	if (Config->get_demo_session_index_url ().empty ()) {
-		return;
-	}
-	if (!demo_model->children().empty()) {
-		/* fill only once */
-		return;
-	}
-
-	ARDOUR::LibraryFetcher lf (Config->get_demo_session_index_url (), demo_session_dir(), "Sessions");
-
-	if (lf.get_descriptions () || 0 == lf.n_descriptions()) {
-		ArdourMessageDialog msg (_("Failed to retrieve demo sessions list. Please check your internet connection."), false, MESSAGE_ERROR);
-		msg.run ();
-		return;
-	}
-	if (lf.n_descriptions()) {
-		demo_model->clear ();
-	}
-	lf.foreach_description (std::bind (&SessionDialog::add_demo_session, this, _1));
+	/* Artesa: no online demo-session / library downloads */
 }
 
 void

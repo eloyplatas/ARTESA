@@ -113,18 +113,6 @@ class LIBARDOUR_API ExportHandler : public ExportElementFactory, public sigc::tr
 
 	std::string get_cd_marker_filename(std::string filename, CDMarkerFormat format);
 
-	/** signal emitted when soundcloud export reports progress updates during upload.
-	 * The parameters are total and current bytes downloaded, and the current filename
-	 */
-	PBD::Signal<void(double, double, std::string)> SoundcloudProgress;
-
-	/* upload credentials & preferences */
-	std::string soundcloud_username;
-	std::string soundcloud_password;
-	bool soundcloud_make_public;
-	bool soundcloud_open_page;
-	bool soundcloud_downloadable;
-
 	void reset ();
 
   private:

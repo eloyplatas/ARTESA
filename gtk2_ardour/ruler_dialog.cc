@@ -38,7 +38,6 @@ RulerDialog::RulerDialog ()
 	get_vbox()->pack_start (range_button);
 	get_vbox()->pack_start (mark_button);
 	get_vbox()->pack_start (section_button);
-	get_vbox()->pack_start (video_button);
 
 	get_vbox()->show_all ();
 
@@ -51,7 +50,6 @@ RulerDialog::RulerDialog ()
 	connect_action (range_button, "range-ruler");
 	connect_action (mark_button, "marker-ruler");
 	connect_action (section_button, "arrangement-ruler");
-	connect_action (video_button, "video-ruler");
 }
 
 RulerDialog::~RulerDialog ()

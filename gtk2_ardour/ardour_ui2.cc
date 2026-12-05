@@ -64,7 +64,6 @@
 #include "main_clock.h"
 #include "mixer_ui.h"
 #include "recorder_ui.h"
-#include "trigger_page.h"
 #include "utils.h"
 #include "midi_tracer.h"
 #include "global_port_matrix.h"
@@ -175,7 +174,6 @@ ARDOUR_UI::setup_transport ()
 	mixer_visibility_button.set_related_action (ActionManager::get_action (X_("Common"), X_("change-mixer-visibility")));
 	prefs_visibility_button.set_related_action (ActionManager::get_action (X_("Common"), X_("change-preferences-visibility")));
 	recorder_visibility_button.set_related_action (ActionManager::get_action (X_("Common"), X_("change-recorder-visibility")));
-	trigger_page_visibility_button.set_related_action (ActionManager::get_action (X_("Common"), X_("change-trigger-visibility")));
 
 	/* connect signals */
 	ARDOUR_UI::Clock.connect (sigc::bind (sigc::mem_fun (*primary_clock, &MainClock::set), false, false));
@@ -187,7 +185,6 @@ ARDOUR_UI::setup_transport ()
 	mixer_visibility_button.signal_drag_failed().connect (sigc::bind (sigc::ptr_fun (drag_failed), mixer));
 	prefs_visibility_button.signal_drag_failed().connect (sigc::bind (sigc::ptr_fun (drag_failed), rc_option_editor));
 	recorder_visibility_button.signal_drag_failed().connect (sigc::bind (sigc::ptr_fun (drag_failed), recorder));
-	trigger_page_visibility_button.signal_drag_failed().connect (sigc::bind (sigc::ptr_fun (drag_failed), trigger_page));
 
 	/* catch context clicks so that we can show a menu on these buttons */
 
@@ -195,7 +192,6 @@ ARDOUR_UI::setup_transport ()
 	mixer_visibility_button.signal_button_press_event().connect (sigc::bind (sigc::mem_fun (*this, &ARDOUR_UI::tabbable_visibility_button_press), X_("mixer")), false);
 	prefs_visibility_button.signal_button_press_event().connect (sigc::bind (sigc::mem_fun (*this, &ARDOUR_UI::tabbable_visibility_button_press), X_("preferences")), false);
 	recorder_visibility_button.signal_button_press_event().connect (sigc::bind (sigc::mem_fun (*this, &ARDOUR_UI::tabbable_visibility_button_press), X_("recorder")), false);
-	trigger_page_visibility_button.signal_button_press_event().connect (sigc::bind (sigc::mem_fun (*this, &ARDOUR_UI::tabbable_visibility_button_press), X_("trigger")), false);
 
 	/* setup widget style/name */
 
@@ -203,7 +199,6 @@ ARDOUR_UI::setup_transport ()
 	mixer_visibility_button.set_name (X_("page switch button"));
 	prefs_visibility_button.set_name (X_("page switch button"));
 	recorder_visibility_button.set_name (X_("page switch button"));
-	trigger_page_visibility_button.set_name (X_("page switch button"));
 
 	/* and widget text */
 
@@ -225,15 +220,11 @@ ARDOUR_UI::setup_transport ()
 	                                    string_compose (_("Left-Click to show the %1 window\n"
 	                                                      "Right-click to show more options"), recorder->name()));
 
-	Gtkmm2ext::UI::instance()->set_tip (trigger_page_visibility_button,
-	                                    string_compose (_("Left-Click to show the %1 window\n"
-	                                                      "Right-click to show more options"), trigger_page->name()));
 
 
 	/* transport control size-group */
 
 	//tab selections
-	button_height_size_group->add_widget (trigger_page_visibility_button);
 	button_height_size_group->add_widget (recorder_visibility_button);
 	button_height_size_group->add_widget (editor_visibility_button);
 	button_height_size_group->add_widget (mixer_visibility_button);
@@ -246,7 +237,7 @@ ARDOUR_UI::setup_transport ()
 #define TCOL col, col + 1
 
 	tabbables_table.attach (recorder_visibility_button,     TCOL, 0, 1 , FILL, FILL, hpadding, vpadding);
-	tabbables_table.attach (trigger_page_visibility_button, TCOL, 1, 2 , FILL, FILL, hpadding, vpadding);
+	tabbables_table.attach (prefs_visibility_button,        TCOL, 1, 2 , FILL, FILL, hpadding, vpadding);
 	++col;
 	tabbables_table.attach (editor_visibility_button,       TCOL, 0, 1 , FILL, FILL, hpadding, vpadding);
 	tabbables_table.attach (mixer_visibility_button,        TCOL, 1, 2 , FILL, FILL, hpadding, vpadding);

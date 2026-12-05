@@ -92,6 +92,8 @@ extern VST3PluginUI* create_mac_vst3_gui (std::shared_ptr<ARDOUR::PlugInsertBase
 #include "plugin_eq_gui.h"
 #include "plugin_presets_ui.h"
 #include "plugin_ui.h"
+#include "jsfx_plugin_ui.h"
+#include "ardour/jsfx_plugin.h"
 #include "processor_box.h"
 #include "public_editor.h"
 #include "timers.h"
@@ -154,6 +156,10 @@ PluginUIWindow::PluginUIWindow (std::shared_ptr<PlugInsertBase> pib,
 
 			case ARDOUR::VST3:
 				have_gui = create_vst3_editor (pib);
+				break;
+
+			case ARDOUR::JSFX:
+				have_gui = create_jsfx_editor (pib);
 				break;
 
 			default:
@@ -380,6 +386,22 @@ PluginUIWindow::create_vst3_editor (std::shared_ptr<PlugInsertBase>)
 	}
 	return true;
 #endif
+}
+
+bool
+PluginUIWindow::create_jsfx_editor (std::shared_ptr<PlugInsertBase> pib)
+{
+	std::shared_ptr<JSFXPlugin> jsfx = std::dynamic_pointer_cast<JSFXPlugin> (pib->plugin ());
+	if (!jsfx) {
+		error << _("create_jsfx_editor called on non-JSFX plugin") << endmsg;
+		throw failed_constructor ();
+	}
+	JSFXPluginUI* pui = new JSFXPluginUI (pib, jsfx);
+	add (*pui);
+	_pluginui = pui;
+	pui->package (*this);
+	_pluginui->KeyboardFocused.connect (sigc::mem_fun (*this, &PluginUIWindow::keyboard_focused));
+	return true;
 }
 
 bool

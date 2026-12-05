@@ -101,7 +101,6 @@
 #include "script_selector.h"
 #include "send_ui.h"
 #include "timers.h"
-#include "triggerbox_ui.h"
 #include "new_plugin_preset_dialog.h"
 
 #include "pbd/i18n.h"

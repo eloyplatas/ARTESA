@@ -294,13 +294,6 @@ ARDOUR_UI::reenable_hide_loop_punch_ruler_if_appropriate ()
 }
 
 void
-ARDOUR_UI::toggle_video_sync()
-{
-	Glib::RefPtr<ToggleAction> tact = ActionManager::get_toggle_action ("Transport", "ToggleVideoSync");
-	_session->config.set_use_video_sync (tact->get_active());
-}
-
-void
 ARDOUR_UI::toggle_editing_space()
 {
 	Glib::RefPtr<ToggleAction> tact = ActionManager::get_toggle_action ("Common", "ToggleMaximalEditor");
@@ -392,9 +385,6 @@ ARDOUR_UI::parameter_changed (std::string p)
 		}
 	} else if (p == "clicking") {
 		ActionManager::map_some_state ("Transport", "ToggleClick", &RCConfiguration::get_clicking);
-	} else if (p == "use-video-sync") {
-		ActionManager::map_some_state ("Transport",  "ToggleVideoSync", sigc::mem_fun (_session->config, &SessionConfiguration::get_use_video_sync));
-
 	} else if (p == "show-track-meters") {
 		if (editor) editor->toggle_meter_updating();
 	} else if (p == "super-rapid-clock-update") {
@@ -486,7 +476,6 @@ ARDOUR_UI::session_parameter_changed (std::string p)
 
 		synchronize_sync_source_and_video_pullup ();
 		reset_main_clocks ();
-		editor->queue_visual_videotimeline_update();
 	} else if (p == "track-name-number") {
 		/* DisplaySuspender triggers _route->redisplay() when going out of scope
 		 * which eventually calls reset_controls_layout_width() and re-sets the

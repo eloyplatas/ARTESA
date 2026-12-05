@@ -60,8 +60,6 @@
 #include "panner_ui.h"
 #include "enums.h"
 #include "processor_box.h"
-#include "triggerbox_ui.h"
-#include "trigger_master.h"
 #include "visibility_group.h"
 
 namespace ARDOUR {
@@ -84,7 +82,6 @@ class MotionController;
 class RouteGroupMenu;
 class ArdourWindow;
 class AutomationController;
-class TriggerBoxWidget;
 
 class MixerStrip : public AxisView, public RouteUI, public Gtk::EventBox
 {
@@ -155,7 +152,6 @@ public:
 
 	void set_selected (bool yn);
 
-	void set_trigger_display (std::shared_ptr<ARDOUR::TriggerBox>);
 
 	static MixerStrip* entered_mixer_strip() { return _entered_mixer_strip; }
 
@@ -228,10 +224,6 @@ private:
 
 	gint    mark_update_safe ();
 	guint32 mode_switch_in_progress;
-
-	/*Trigger widget*/
-	FittedCanvasWidget _tmaster_widget;
-	TriggerMaster*     _tmaster;
 
 	ArdourWidgets::ArdourButton name_button;
 	ArdourWidgets::ArdourButton _comment_button;

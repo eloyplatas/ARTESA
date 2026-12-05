@@ -54,7 +54,7 @@
 
 #include "ardour/audio_backend.h"
 #include "ardour/audioengine.h"
-#include "ardour/clip_library.h"
+#include "ardour/jsfx_plugin.h"
 #include "ardour/control_protocol_manager.h"
 #include "ardour/dB.h"
 #include "ardour/parameter_descriptor.h"
@@ -1431,64 +1431,6 @@ protected:
 	virtual void port_changed () = 0;
 };
 
-class TriggerPortSelectOption : public PortSelectOption
-{
-public:
-	TriggerPortSelectOption (RCConfiguration* c, SessionHandlePtr* shp)
-		: PortSelectOption (c, shp,
-		                    _("TriggerBoxes will be connected to this port when it is set."),
-		                    X_("default-trigger-input-port"),
-		                    _("Default trigger input:"),
-		                    ARDOUR::DataType::MIDI,
-		                    ARDOUR::PortFlags (ARDOUR::IsOutput|ARDOUR::IsTerminal)) {
-		/* cannot call from parent due to the method being pure virtual */
-		update_port_combo ();
-	}
-
-	void port_changed ()
-	{
-		if (_ignore_change) {
-			return;
-		}
-		TreeModel::iterator active = _combo.get_active ();
-		string new_port = (*active)[_port_columns.full_name];
-		_rc_config->set_default_trigger_input_port (new_port);
-		/* everything that needs it will pick up the new port via ParameterChanged */
-	}
-
-	void update_selection ()
-	{
-		int n;
-		Gtk::TreeModel::Children children = _store->children();
-		Gtk::TreeModel::Children::iterator i = children.begin();
-		++i; /* skip "Disconnected" */
-
-		std::string const& pn = _rc_config->get_default_trigger_input_port ();
-		std::shared_ptr<Port> port;
-
-		PBD::Unwinder<bool> uw (_ignore_change, true);
-
-		/* try match preference with available port-names */
-		for (n = 1;  i != children.end(); ++i, ++n) {
-			string port_name = (*i)[_port_columns.full_name];
-			if (port_name == pn) {
-				_combo.set_active (n);
-				return;
-			}
-		}
-
-		if (pn.empty ()) {
-			_combo.set_active (0); /* disconnected */
-		} else {
-			/* The port is currently not available, retain preference */
-			TreeModel::Row row = *_store->append ();
-			row[_port_columns.full_name] = pn;
-			row[_port_columns.short_name] = (pn).substr ((pn).find (':') + 1);
-			_combo.set_active (n);
-		}
-	}
-
-};
 
 class ControlSurfacesOptions : public OptionEditorMiniPage
 {
@@ -1885,165 +1827,6 @@ class ControlSurfacesOptions : public OptionEditorMiniPage
 		uint32_t _protocol_change;
 };
 
-class VideoTimelineOptions : public OptionEditorMiniPage
-{
-	public:
-		VideoTimelineOptions (RCConfiguration* c)
-			: _rc_config (c)
-			, _show_video_server_dialog_button (_("Show Video Server Startup Dialog"))
-			, _video_advanced_setup_button (_("Advanced Setup (remote video server)"))
-			, _xjadeo_browse_button (_("Browse..."))
-		{
-			Table* t = &table;
-			int n = table.property_n_rows();
-
-			t->attach (_show_video_server_dialog_button, 1, 4, n, n + 1);
-			_show_video_server_dialog_button.signal_toggled().connect (sigc::mem_fun (*this, &VideoTimelineOptions::show_video_server_dialog_toggled));
-			Gtkmm2ext::UI::instance()->set_tip (_show_video_server_dialog_button,
-					_("<b>When enabled</b> the video server is never launched automatically without confirmation"));
-			++n;
-
-			t->attach (_video_advanced_setup_button, 1, 4, n, n + 1, FILL);
-			_video_advanced_setup_button.signal_toggled().connect (sigc::mem_fun (*this, &VideoTimelineOptions::video_advanced_setup_toggled));
-			Gtkmm2ext::UI::instance()->set_tip (_video_advanced_setup_button,
-					_("<b>When enabled</b> you can specify a custom video-server URL and docroot. - Do not enable this option unless you know what you are doing."));
-			++n;
-
-			Label* l = manage (new Label (_("Video Server URL:")));
-			l->set_alignment (0, 0.5);
-			t->attach (*l, 1, 2, n, n + 1, FILL);
-			t->attach (_video_server_url_entry, 2, 4, n, n + 1, FILL);
-			Gtkmm2ext::UI::instance()->set_tip (_video_server_url_entry,
-					_("Base URL of the video-server including http prefix. This is usually 'http://hostname.example.org:1554/' and defaults to 'http://localhost:1554/' when the video-server is running locally"));
-			++n;
-
-			l = manage (new Label (_("Video Folder:")));
-			l->set_alignment (0, 0.5);
-			t->attach (*l, 1, 2, n, n + 1, FILL);
-			t->attach (_video_server_docroot_entry, 2, 4, n, n + 1);
-			Gtkmm2ext::UI::instance()->set_tip (_video_server_docroot_entry,
-					_("Local path to the video-server document-root. Only files below this directory will be accessible by the video-server. If the server run on a remote host, it should point to a network mounted folder of the server's docroot or be left empty if it is unavailable. It is used for the local video-monitor and file-browsing when opening/adding a video file."));
-			++n;
-
-			l = manage (new Label (""));
-			t->attach (*l, 0, 4, n, n + 1, EXPAND | FILL);
-			++n;
-
-			l = manage (new Label (string_compose ("<b>%1</b>", _("Video Monitor"))));
-			l->set_use_markup (true);
-			l->set_alignment (0, 0.5);
-			t->attach (*l, 0, 4, n, n + 1, EXPAND | FILL);
-			++n;
-
-			l = manage (new Label (string_compose (_("Custom Path to Video Monitor (%1) - leave empty for default:"),
-#ifdef __APPLE__
-							"Jadeo.app"
-#elif defined PLATFORM_WINDOWS
-							"xjadeo.exe"
-#else
-							"xjadeo"
-#endif
-							)));
-			l->set_alignment (0, 0.5);
-			t->attach (*l, 1, 4, n, n + 1, FILL);
-			++n;
-
-			t->attach (_custom_xjadeo_path, 2, 3, n, n + 1, EXPAND|FILL);
-			Gtkmm2ext::UI::instance()->set_tip (_custom_xjadeo_path, _("Set a custom path to the Video Monitor Executable, changing this requires a restart."));
-			t->attach (_xjadeo_browse_button, 3, 4, n, n + 1, FILL);
-
-			_video_server_url_entry.signal_changed().connect (sigc::mem_fun(*this, &VideoTimelineOptions::server_url_changed));
-			_video_server_url_entry.signal_activate().connect (sigc::mem_fun(*this, &VideoTimelineOptions::server_url_changed));
-			_video_server_docroot_entry.signal_changed().connect (sigc::mem_fun(*this, &VideoTimelineOptions::server_docroot_changed));
-			_video_server_docroot_entry.signal_activate().connect (sigc::mem_fun(*this, &VideoTimelineOptions::server_docroot_changed));
-			_custom_xjadeo_path.signal_changed().connect (sigc::mem_fun (*this, &VideoTimelineOptions::custom_xjadeo_path_changed));
-			_xjadeo_browse_button.signal_clicked ().connect (sigc::mem_fun (*this, &VideoTimelineOptions::xjadeo_browse_clicked));
-		}
-
-		void server_url_changed ()
-		{
-			_rc_config->set_video_server_url (_video_server_url_entry.get_text());
-		}
-
-		void server_docroot_changed ()
-		{
-			_rc_config->set_video_server_docroot (_video_server_docroot_entry.get_text());
-		}
-
-		void show_video_server_dialog_toggled ()
-		{
-			bool const x = _show_video_server_dialog_button.get_active ();
-			_rc_config->set_show_video_server_dialog (x);
-		}
-
-		void video_advanced_setup_toggled ()
-		{
-			bool const x = _video_advanced_setup_button.get_active ();
-			_rc_config->set_video_advanced_setup(x);
-		}
-
-		void custom_xjadeo_path_changed ()
-		{
-			_rc_config->set_xjadeo_binary (_custom_xjadeo_path.get_text());
-		}
-
-		void xjadeo_browse_clicked ()
-		{
-			Gtk::FileChooserDialog dialog(_("Set Video Monitor Executable"), Gtk::FILE_CHOOSER_ACTION_OPEN);
-			dialog.set_filename (_rc_config->get_xjadeo_binary());
-			dialog.add_button(Gtk::Stock::CANCEL, Gtk::RESPONSE_CANCEL);
-			dialog.add_button(Gtk::Stock::OK, Gtk::RESPONSE_OK);
-			if (dialog.run () == Gtk::RESPONSE_OK) {
-				const std::string& filename = dialog.get_filename();
-				if (!filename.empty() && (
-#ifdef __APPLE__
-							Glib::file_test (filename + "/Contents/MacOS/xjadeo", Glib::FILE_TEST_EXISTS|Glib::FILE_TEST_IS_EXECUTABLE) ||
-#endif
-							Glib::file_test (filename, Glib::FILE_TEST_EXISTS|Glib::FILE_TEST_IS_EXECUTABLE)
-							)) {
-					_rc_config->set_xjadeo_binary (filename);
-				}
-			}
-		}
-
-		void parameter_changed (string const & p)
-		{
-			if (p == "video-server-url") {
-				_video_server_url_entry.set_text (_rc_config->get_video_server_url());
-			} else if (p == "video-server-docroot") {
-				_video_server_docroot_entry.set_text (_rc_config->get_video_server_docroot());
-			} else if (p == "show-video-server-dialog") {
-				bool const x = _rc_config->get_show_video_server_dialog();
-				_show_video_server_dialog_button.set_active (x);
-			} else if (p == "video-advanced-setup") {
-				bool const x = _rc_config->get_video_advanced_setup();
-				_video_advanced_setup_button.set_active(x);
-				_video_server_docroot_entry.set_sensitive(x);
-				_video_server_url_entry.set_sensitive(x);
-			} else if (p == "xjadeo-binary") {
-				_custom_xjadeo_path.set_text (_rc_config->get_xjadeo_binary());
-			}
-		}
-
-		void set_state_from_config ()
-		{
-			parameter_changed ("video-server-url");
-			parameter_changed ("video-server-docroot");
-			parameter_changed ("video-monitor-setup-dialog");
-			parameter_changed ("show-video-server-dialog");
-			parameter_changed ("video-advanced-setup");
-			parameter_changed ("xjadeo-binary");
-		}
-
-	private:
-		RCConfiguration* _rc_config;
-		Entry _video_server_url_entry;
-		Entry _video_server_docroot_entry;
-		Entry _custom_xjadeo_path;
-		CheckButton _show_video_server_dialog_button;
-		CheckButton _video_advanced_setup_button;
-		Button _xjadeo_browse_button;
-};
 
 class ColumVisibilityOption : public Option
 {
@@ -2593,14 +2376,6 @@ RCOptionEditor::RCOptionEditor ()
 		     ));
 
 
-	add_option (_("General"),
-			new DirectoryOption (
-				X_("freesound-dir"),
-				_("Cache Folder for downloaded Freesound clips:"),
-				sigc::mem_fun (UIConfiguration::instance(), &UIConfiguration::get_freesound_dir),
-				sigc::mem_fun (UIConfiguration::instance(), &UIConfiguration::set_freesound_dir)
-				));
-
 	add_option (_("General"), new OptionEditorHeading (_("Export")));
 
 	add_option (_("General"),
@@ -3019,8 +2794,6 @@ RCOptionEditor::RCOptionEditor ()
 	_mixer_strip_visibility.add (0, X_("Output"), _("Output"));
 	_mixer_strip_visibility.add (0, X_("Comments"), _("Comments"));
 	_mixer_strip_visibility.add (0, X_("VCA"), _("VCA Assigns"));
-	_mixer_strip_visibility.add (0, X_("TriggerGrid"), _("Trigger Grid"));
-	_mixer_strip_visibility.add (0, X_("TriggerMaster"), _("Trigger Masters"));
 
 #ifndef MIXBUS
 	add_option (_("Appearance/Mixer"),
@@ -3087,14 +2860,6 @@ RCOptionEditor::RCOptionEditor ()
 					sigc::mem_fun (UIConfiguration::instance(), &UIConfiguration::set_show_secondary_clock)
 					));
 	}
-
-	add_option (_("Appearance/Application Bar"),
-	     new BoolOption (
-		     "show-toolbar-cuectrl",
-		     _("Display Cue Rec/Play Controls"),
-		     sigc::mem_fun (UIConfiguration::instance(), &UIConfiguration::get_show_toolbar_cuectrl),
-		     sigc::mem_fun (UIConfiguration::instance(), &UIConfiguration::set_show_toolbar_cuectrl)
-		     ));
 
 	add_option (_("Appearance/Application Bar"),
 	     new BoolOption (
@@ -5331,35 +5096,37 @@ These settings will only take effect after %1 is restarted.\n\
 	Gtkmm2ext::UI::instance()->set_tip (lna->tip_widget(),
 					    _("Some Plugins expose an unreasonable amount of control-inputs. This option limits the number of parameters that are listed as automatable without restricting the number of total controls.\n\nThis reduces lag in the GUI and shortens excessively long drop-down lists for plugins with a large number of control ports.\n\nNote: This only affects newly added plugins and is applied to plugin on session-reload. Already automated parameters are retained."));
 
-	/* VIDEO Timeline */
-	add_option (_("Video"), new OptionEditorHeading (_("Video Server")));
-	add_option (_("Video"), new VideoTimelineOptions (_rc_config));
+	/* Artesa: JSFX */
+	add_option (_("Plugins/JSFX"), new OptionEditorHeading (_("JSFX (REAPER JS effects)")));
 
-	/* trigger launcing */
+	bo = new BoolOption (
+			"use-jsfx",
+			_("Enable JSFX support (requires restart or re-scan)"),
+			sigc::mem_fun (*_rc_config, &RCConfiguration::get_use_jsfx),
+			sigc::mem_fun (*_rc_config, &RCConfiguration::set_use_jsfx)
+			);
+	add_option (_("Plugins/JSFX"), bo);
 
-	add_option (_("Triggering"), new OptionEditorHeading (_("Triggering")));
+	RcActionButton* jsfx_path =
+			new RcActionButton (_("Edit"),
+				sigc::bind (sigc::mem_fun (*this, &RCOptionEditor::edit_vst_path),
+					_("Set JSFX Search Path"),
+					JSFXPluginInfo::search_path (),
+					sigc::mem_fun (*_rc_config, &RCConfiguration::get_plugin_path_jsfx),
+					sigc::mem_fun (*_rc_config, &RCConfiguration::set_plugin_path_jsfx)
+					),
+				_("JSFX Path:"));
+	jsfx_path->set_note (string_compose (_("By default %1 looks for JSFX in its own 'jsfx' configuration folder "
+	                                       "and in REAPER's Effects folder (~/.config/REAPER/Effects), so effects you "
+	                                       "already use in REAPER are available without any setup."), PROGRAM_NAME));
+	add_option (_("Plugins/JSFX"), jsfx_path);
 
-	TriggerPortSelectOption* dtip  = new TriggerPortSelectOption (_rc_config, this);
-
-	set_tooltip (dtip->tip_widget(), _("If set, this identifies the input MIDI port that will be automatically connected to trigger boxes.\n\n"
-	                                   "It is intended to be connected to a NxN pad device (such as the Ableton Push 2 or Novation Launchpad)\n"
-	                                   "or a regular MIDI device capable of sending sequential note numbers (like a typical keyboard)"));
-	add_option (_("Triggering"), dtip);
-	add_option (_("Triggering"),
-	            new RcActionButton (_("Clear all custom trigger MIDI bindings"), sigc::ptr_fun (TriggerBox::clear_custom_midi_bindings)));
-
-	add_option (_("Triggering"), new OptionEditorHeading (_("Clip Library")));
-
-	add_option (_("Triggering"), new DirectoryOption (
-			    X_("clip-library-dir"),
-			    _("User writable Clip Library:"),
-			    sigc::mem_fun (*_rc_config, &RCConfiguration::get_clip_library_dir),
-			    sigc::mem_fun (*_rc_config, &RCConfiguration::set_clip_library_dir)
-			    ));
-
-	add_option (_("Triggering"),
-			new RcActionButton (_("Reset Clip Library Dir"),
-				sigc::mem_fun (*this, &RCOptionEditor::reset_clip_library_dir)));
+	add_option (_("Plugins/JSFX"),
+			new RcConfigDisplay (
+				"plugin-path-jsfx",
+				_("Path:"),
+				sigc::mem_fun (*_rc_config, &RCConfiguration::get_plugin_path_jsfx),
+				G_SEARCHPATH_SEPARATOR));
 
 	/* END OF SECTIONS/OPTIONS etc */
 
@@ -5456,11 +5223,6 @@ RCOptionEditor::parameter_changed (string const & p)
 	} else if (p == "conceal-vst2-if-vst3-exists") {
 		plugin_scan_refresh ();
 	}
-}
-
-void RCOptionEditor::reset_clip_library_dir () {
-	_rc_config->set_clip_library_dir ("@default@");
-	clip_library_dir (false);
 }
 
 void RCOptionEditor::show_audio_setup () {

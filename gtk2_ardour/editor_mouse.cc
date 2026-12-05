@@ -612,11 +612,6 @@ Editor::button_press_handler_1 (ArdourCanvas::Item* item, GdkEvent* event, ItemT
 		}
 		return true;
 
-	case VideoBarItem:
-		_drags->set (new VideoTimeLineDrag (*this, item), event);
-		return true;
-		break;
-
 	case TempoBarItem:
 	case TempoCurveItem:
 		if (!Keyboard::modifier_state_equals (event->button.state, Keyboard::PrimaryModifier)
