@@ -8,6 +8,6 @@
   <rect width="400" height="348" fill="url(#bg)"/>
   <image href="artesa-mark.svg" x="120" y="22" width="160" height="160"/>
   <text x="200" y="232" text-anchor="middle" font-family="Inter Display" font-weight="600" font-size="46" letter-spacing="1" fill="#f3e2c0">Artesa</text>
-  <text x="200" y="260" text-anchor="middle" font-family="Inter" font-weight="400" font-size="12.5" letter-spacing="4" fill="#c98a4b">AMASAR MÚSICA</text>
+  <text x="200" y="260" text-anchor="middle" font-family="Inter" font-weight="400" font-size="12.5" letter-spacing="4" fill="#c98a4b">AMASANDO MÚSICA</text>
   <rect x="170" y="276" width="60" height="2" rx="1" fill="#3a8ee6"/>
 </svg>
