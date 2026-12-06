@@ -50,7 +50,7 @@ CONFIG_VARIABLE (samplecnt_t, minitimeline_span, "minitimeline-span", 120) // se
 CONFIG_VARIABLE_SPECIAL(std::string, raid_path, "raid-path", "", PBD::path_expand)
 CONFIG_VARIABLE_SPECIAL(std::string, audio_search_path, "audio-search-path", "", PBD::search_path_expand)
 CONFIG_VARIABLE_SPECIAL(std::string, midi_search_path, "midi-search-path", "", PBD::search_path_expand)
-CONFIG_VARIABLE (bool, track_name_number, "track-name-number", false)
+CONFIG_VARIABLE (bool, track_name_number, "track-name-number", true) /* Artesa: colored, numbered track headers */
 CONFIG_VARIABLE (bool, track_name_take, "track-name-take", true)
 CONFIG_VARIABLE (std::string, take_name, "take-name", "Take1")
 CONFIG_VARIABLE (bool, jack_time_master, "jack-time-master", true)

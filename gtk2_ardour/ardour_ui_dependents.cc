@@ -253,6 +253,9 @@ ARDOUR_UI::setup_windows ()
 	_tabs.signal_page_added().connect (sigc::mem_fun (*this, &ARDOUR_UI::tabs_page_added));
 	_tabs.signal_page_removed().connect (sigc::mem_fun (*this, &ARDOUR_UI::tabs_page_removed));
 
+	/* Artesa: transport bar position (bottom = Studio One style) */
+	ArdourWidgets::Tabbable::set_app_bar_at_bottom (UIConfiguration::instance ().get_app_bar_at_bottom ());
+
 	rc_option_editor = new RCOptionEditor;
 	rc_option_editor->StateChange.connect (sigc::mem_fun (*this, &ARDOUR_UI::tabbable_state_change));
 

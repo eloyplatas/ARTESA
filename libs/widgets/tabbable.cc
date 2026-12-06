@@ -43,6 +43,8 @@ using namespace Gtk;
 using namespace Gtkmm2ext;
 using namespace ArdourWidgets;
 
+bool Tabbable::_app_bar_at_bottom = true;
+
 Tabbable::Tabbable (const string& visible_name, string const & nontranslatable_name, Widget* w, bool tabbed_by_default, PaneLayout pl)
 	: WindowProxy (visible_name, nontranslatable_name)
 	, _parent_notebook (0)
@@ -111,7 +113,11 @@ Tabbable::default_layout ()
 	toolbar_frame->set_name ("TransportFrame");
 	toolbar_frame->add (content_header_hbox);
 
-	_content_vbox.pack_start (*toolbar_frame, false, false);
+	if (_app_bar_at_bottom) {
+		_content_vbox.pack_end (*toolbar_frame, false, false);
+	} else {
+		_content_vbox.pack_start (*toolbar_frame, false, false);
+	}
 
 	if (_panelayout & PaneLeft) {
 		_content_vbox.pack_start (content_left_pane, true, true);

@@ -1128,7 +1128,11 @@ RouteTimeAxisView::route_color_changed ()
 	number_label.set_fixed_colors (gdk_color_to_rgba (color()), gdk_color_to_rgba (color()));
 
 	if (!is_master() && UIConfiguration::instance().get_use_route_color_widely()) {
-		gm.set_fader_fg (gdk_color_to_rgba (route_color_tint ()));
+		/* Artesa: muted level color, the bright track color is on the number strip */
+		Gtkmm2ext::HSV hsv (gdk_color_to_rgba (route_color_tint ()));
+		hsv.s = std::min (1.0, hsv.s * 0.80);
+		hsv.v = hsv.v * 0.58;
+		gm.set_fader_fg (hsv.color ());
 	} else {
 		gm.unset_fader_fg ();
 	}

@@ -179,6 +179,17 @@ MixerStrip::MixerStrip (Mixer_UI& mx, Session* sess, std::shared_ptr<Route> rt, 
 	}
 }
 
+/* Artesa: muted, darker version of the track color for the fader level
+ * (the track color itself stays bright on the name button / header). */
+static Gtkmm2ext::Color
+artesa_fader_color (Gtkmm2ext::Color c)
+{
+	Gtkmm2ext::HSV hsv (c);
+	hsv.s = std::min (1.0, hsv.s * 0.80);
+	hsv.v = hsv.v * 0.58;
+	return hsv.color ();
+}
+
 void
 MixerStrip::init ()
 {
@@ -1490,7 +1501,7 @@ MixerStrip::reset_strip_style ()
 			}
 			if (UIConfiguration::instance().get_use_route_color_widely()) {
 				// gpm.set_fader_bg ();
-				gpm.set_fader_fg (gdk_color_to_rgba (route_color_tint()));
+				gpm.set_fader_fg (artesa_fader_color (gdk_color_to_rgba (route_color_tint())));
 			} else {
 				gpm.unset_fader_fg ();
 			}
@@ -1503,7 +1514,7 @@ MixerStrip::reset_strip_style ()
 			}
 			if (UIConfiguration::instance().get_use_route_color_widely()) {
 				// gpm.set_fader_bg ();
-				gpm.set_fader_fg (gdk_color_to_rgba (route_color_tint()));
+				gpm.set_fader_fg (artesa_fader_color (gdk_color_to_rgba (route_color_tint())));
 			} else {
 				gpm.unset_fader_fg ();
 			}
@@ -1517,7 +1528,7 @@ MixerStrip::reset_strip_style ()
 
 			if (!is_master() && UIConfiguration::instance().get_use_route_color_widely()) {
 				// gpm.set_fader_bg ();
-				gpm.set_fader_fg (gdk_color_to_rgba (route_color_tint()));
+				gpm.set_fader_fg (artesa_fader_color (gdk_color_to_rgba (route_color_tint())));
 			} else {
 				gpm.unset_fader_fg ();
 			}

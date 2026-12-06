@@ -96,6 +96,11 @@ public:
 
 	static std::string xml_node_name();
 
+	/** Artesa: place the application/transport bar at the bottom of each page
+	 *  (Studio One style) instead of the top. Must be set before pages are created. */
+	static void set_app_bar_at_bottom (bool yn) { _app_bar_at_bottom = yn; }
+	static bool app_bar_at_bottom () { return _app_bar_at_bottom; }
+
 	sigc::signal1<void,Tabbable&> StateChange;
 
 	void att_left_button_toggled();
@@ -204,6 +209,8 @@ protected:
 	ArdourWidgets::ArdourButton bottom_attachment_button;
 
 private:
+	static bool _app_bar_at_bottom;
+
 	void default_layout ();
 	void show_tab ();
 	void hide_tab ();

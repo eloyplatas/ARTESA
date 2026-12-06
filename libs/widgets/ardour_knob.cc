@@ -200,8 +200,13 @@ ArdourKnob::render (Cairo::RefPtr<Cairo::Context> const& ctx, cairo_rectangle_t*
 		float progress_width        = (outer_progress_radius - inner_progress_radius);
 		float progress_radius       = inner_progress_radius + progress_width / 2.0;
 
-		/* dark arc background */
-		cairo_set_source_rgb (cr, 0.3, 0.3, 0.3);
+		/* dark arc background (Artesa: recessed track, round caps when flat) */
+		if (flat) {
+			cairo_set_line_cap (cr, CAIRO_LINE_CAP_ROUND);
+			cairo_set_source_rgb (cr, 0.085, 0.094, 0.11);
+		} else {
+			cairo_set_source_rgb (cr, 0.3, 0.3, 0.3);
+		}
 		cairo_set_line_width (cr, progress_width);
 		cairo_arc (cr, 0, 0, progress_radius, start_angle, end_angle);
 		cairo_stroke (cr);
@@ -232,6 +237,7 @@ ArdourKnob::render (Cairo::RefPtr<Cairo::Context> const& ctx, cairo_rectangle_t*
 			cairo_arc (cr, 0, 0, progress_radius, zero_angle, value_angle);
 		}
 		cairo_stroke (cr);
+		cairo_set_line_cap (cr, CAIRO_LINE_CAP_BUTT);
 
 		/* shade the arc */
 		if (!flat) {
@@ -309,15 +315,26 @@ ArdourKnob::render (Cairo::RefPtr<Cairo::Context> const& ctx, cairo_rectangle_t*
 		}
 
 	} else {
-		/* inner circle */
+		/* inner circle: flat cap with a very soft top light (Artesa) */
 		Gtkmm2ext::set_source_rgba (cr, knob_color);
 		cairo_arc (cr, 0, 0, center_radius, 0, 2.0 * G_PI);
 		cairo_fill (cr);
+		cairo_pattern_t* cap = cairo_pattern_create_linear (0.0, -center_radius, 0.0, center_radius);
+		cairo_pattern_add_color_stop_rgba (cap, 0.0, 1, 1, 1, 0.07);
+		cairo_pattern_add_color_stop_rgba (cap, 1.0, 0, 0, 0, 0.10);
+		cairo_set_source (cr, cap);
+		cairo_arc (cr, 0, 0, center_radius, 0, 2.0 * G_PI);
+		cairo_fill (cr);
+		cairo_pattern_destroy (cap);
 	}
 
-	/* black knob border */
+	/* knob border: black when beveled, subtle light rim when flat */
 	cairo_set_line_width (cr, border_width);
-	cairo_set_source_rgba (cr, 0, 0, 0, 1);
+	if (flat) {
+		cairo_set_source_rgba (cr, 1, 1, 1, 0.10);
+	} else {
+		cairo_set_source_rgba (cr, 0, 0, 0, 1);
+	}
 	cairo_arc (cr, 0, 0, center_radius, 0, 2.0 * G_PI);
 	cairo_stroke (cr);
 
@@ -335,7 +352,11 @@ ArdourKnob::render (Cairo::RefPtr<Cairo::Context> const& ctx, cairo_rectangle_t*
 	}
 
 	/* line */
-	cairo_set_source_rgba (cr, 1, 1, 1, 1);
+	if (flat) {
+		cairo_set_source_rgba (cr, 0.92, 0.94, 0.97, 1);
+	} else {
+		cairo_set_source_rgba (cr, 1, 1, 1, 1);
+	}
 	cairo_set_line_cap (cr, CAIRO_LINE_CAP_ROUND);
 	cairo_set_line_width (cr, pointer_thickness);
 	cairo_move_to (cr, (center_radius * value_x), (center_radius * value_y));

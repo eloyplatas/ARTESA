@@ -327,6 +327,31 @@ ArdourFader::render (Cairo::RefPtr<Cairo::Context> const& ctx, cairo_rectangle_t
 		cairo_fill (cr);
 	}
 
+	/* Artesa: flat mode draws a fader cap at the current position */
+	if (CairoWidget::flat_buttons ()) {
+		const double cap = 5.0;
+		cairo_set_line_width (cr, 1);
+		if (_orien == VERT && w >= 8) {
+			double y = std::max<double> (CORNER_OFFSET, std::min<double> (ds + CORNER_OFFSET - cap * .5, h - CORNER_OFFSET - cap));
+			Gtkmm2ext::rounded_rectangle (cr, 1, y, w - 2, cap, 1.5);
+			cairo_set_source_rgba (cr, 0.85, 0.87, 0.90, 1.0);
+			cairo_fill (cr);
+			cairo_move_to (cr, 2.5, y + cap * .5);
+			cairo_line_to (cr, w - 2.5, y + cap * .5);
+			cairo_set_source_rgba (cr, 0.12, 0.13, 0.15, 0.9);
+			cairo_stroke (cr);
+		} else if (_orien == HORIZ && h >= 8) {
+			double x = std::max<double> (CORNER_OFFSET, std::min<double> (ds - cap * .5, w - CORNER_OFFSET - cap));
+			Gtkmm2ext::rounded_rectangle (cr, x, 1, cap, h - 2, 1.5);
+			cairo_set_source_rgba (cr, 0.85, 0.87, 0.90, 1.0);
+			cairo_fill (cr);
+			cairo_move_to (cr, x + cap * .5, 2.5);
+			cairo_line_to (cr, x + cap * .5, h - 2.5);
+			cairo_set_source_rgba (cr, 0.12, 0.13, 0.15, 0.9);
+			cairo_stroke (cr);
+		}
+	}
+
 	/* draw the unity-position line if it's not at either end*/
 	if (!(_tweaks & NoShowUnityLine) && _unity_loc > CORNER_RADIUS) {
 		cairo_set_line_width(cr, 1);

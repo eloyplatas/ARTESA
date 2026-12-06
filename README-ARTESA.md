@@ -77,6 +77,24 @@ Los nombres quedan separados de Ardour: ejecutable `artesa-9.x`, lanzador `artes
   **efectos por región**: forman parte del núcleo de Ardour y se mantienen activos.
 - Identidad propia: nombre, icono, pantalla de bienvenida y temas `*-artesa.colors`.
 
+## Interfaz (inspirada en Cubase y Studio One actuales)
+
+- **Tema «Artesa Graphite»** (por defecto): grafito neutro algo azulado en capas, un único
+  acento azul para selección y estados activos, y los colores de estado habituales
+  (grabar rojo, solo amarillo, mute naranja, play verde). Medidores verde → amarillo → rojo.
+  Se genera con `tools/artesa/make_graphite_theme.py` a partir del tema oscuro de Ardour.
+- **Controles planos rediseñados** (`libs/widgets`): botones redondeados con un brillo superior
+  sutil, knobs con arco de valor sobre un carril hundido y extremos redondeados, y faders
+  con tirador sobre el carril.
+- **Barra de transporte abajo** en el editor, el mezclador y el grabador, al estilo Studio One.
+  Se puede volver arriba (estilo Cubase) en *Preferencias → Apariencia → Barra de aplicación*.
+- **Color de pista por todas partes**: regiones pintadas con el color de su pista, cabeceras
+  con el número de pista sobre su color, nombre del canal coloreado en el mezclador, faders
+  con una versión atenuada del color de la pista, y paleta de colores de pista más viva.
+- Regiones planas (sin degradado) y con franja de nombre.
+
+Todo es configurable desde *Preferencias → Apariencia* (tema, botones planos, colores de pista).
+
 ## Conectar Claude (MCP)
 
 Con la superficie activada, añade el servidor a tu cliente MCP como servidor HTTP

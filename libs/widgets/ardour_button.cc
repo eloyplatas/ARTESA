@@ -459,6 +459,24 @@ ArdourButton::render (Cairo::RefPtr<Cairo::Context> const& ctx, cairo_rectangle_
 		}
 	}
 
+	/* Artesa: flat look with a subtle top light edge and soft bottom shade */
+	if (flat && (_elements & Body) == Body && get_height () > 8) {
+		const double w = get_width () - (padding_left + padding_right);
+		const double h = get_height () - (padding_top + padding_bottom);
+		cairo_save (cr);
+		rounded_function (cr, padding_left, padding_top, w, h, corner_radius);
+		cairo_clip (cr);
+		cairo_pattern_t* sheen = cairo_pattern_create_linear (0, padding_top, 0, padding_top + h);
+		cairo_pattern_add_color_stop_rgba (sheen, 0.0, 1, 1, 1, active_state () == Gtkmm2ext::ExplicitActive ? 0.14 : 0.07);
+		cairo_pattern_add_color_stop_rgba (sheen, 0.5, 1, 1, 1, 0.0);
+		cairo_pattern_add_color_stop_rgba (sheen, 1.0, 0, 0, 0, 0.10);
+		cairo_set_source (cr, sheen);
+		cairo_rectangle (cr, padding_left, padding_top, w, h);
+		cairo_fill (cr);
+		cairo_pattern_destroy (sheen);
+		cairo_restore (cr);
+	}
+
 	if (padding_left != padding_right || padding_top != padding_bottom) {
 		/* Adjust content centering when some borders are hidden */
 		cairo_save (cr);

@@ -2833,6 +2833,14 @@ RCOptionEditor::RCOptionEditor ()
 
 	add_option (_("Appearance/Mixer"), new OptionEditorBlank ());
 
+	add_option (_("Appearance/Application Bar"),
+	     new BoolOption (
+		     "app-bar-at-bottom",
+		     _("Place the transport bar at the bottom of the window (requires restart)"),
+		     sigc::mem_fun (UIConfiguration::instance(), &UIConfiguration::get_app_bar_at_bottom),
+		     sigc::mem_fun (UIConfiguration::instance(), &UIConfiguration::set_app_bar_at_bottom)
+		     ));
+
 	add_option (_("Appearance/Application Bar"), new OptionEditorHeading (_("Main Application Toolbar Items")));
 
 	add_option (_("Appearance/Application Bar"),

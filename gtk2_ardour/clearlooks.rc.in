@@ -478,13 +478,14 @@ style "default_button" = "small_text"
 
 style "gain_fader"
 {
-	bg[NORMAL] = shade (0.7, @background)
-	bg[ACTIVE] = shade (0.705, @background)
-	bg[INSENSITIVE] = shade (0.705, @background)
+	# Artesa: recessed well + muted accent level (cap is drawn by the widget)
+	bg[NORMAL] = shade (0.55, @background)
+	bg[ACTIVE] = shade (0.555, @background)
+	bg[INSENSITIVE] = shade (0.555, @background)
 
 	fg[INSENSITIVE] = shade(1.7, @background)
-	fg[NORMAL] = shade(1.4, @background)
-	fg[ACTIVE] = shade(1.4, @background)
+	fg[NORMAL] = shade(0.7, @bright_color)
+	fg[ACTIVE] = shade(0.85, @bright_color)
 }
 
 style "default_menu" = "medium_text"
@@ -1033,8 +1034,9 @@ style "paler_bright_when_active" = "medium_text"
 
 style "selected_strip_frame"
 {
-	fg[NORMAL] = @bright_indicator
-	bg[NORMAL] = darker(@bright_indicator)
+	# Artesa: selection uses the accent color
+	fg[NORMAL] = @bright_color
+	bg[NORMAL] = @bright_color
 }
 
 style "flashing_alert" = "smaller_text"
