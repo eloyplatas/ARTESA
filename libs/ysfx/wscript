@@ -31,7 +31,11 @@ def build(bld):
         defines.append('YSFX_NO_FTS')
 
     includes = ['include', 'sources', 'thirdparty/WDL/source', 'thirdparty/dr_libs', 'thirdparty/stb']
-    flags = ['-fPIC', '-fvisibility=hidden', '-fsigned-char', '-O2', '-fno-fast-math', '-w']
+    flags = ['-fPIC', '-fvisibility=hidden', '-fsigned-char', '-O2', '-fno-fast-math', '-w',
+             # Ardour defines _POSIX_C_SOURCE globally; WDL needs strncasecmp & co.
+             # GCC >= 14 turns these old-C diagnostics into hard errors.
+             '-D_GNU_SOURCE', '-Wno-error=implicit-function-declaration',
+             '-Wno-error=incompatible-pointer-types', '-Wno-error=int-conversion']
 
     eel_src = [ WDL + 'eel2/nseel-' + x + '.c' for x in ['caltab', 'cfunc', 'compiler', 'eval', 'lextab', 'ram', 'yylex'] ]
     lice_src = [ WDL + 'lice/lice' + x + '.cpp' for x in ['', '_arc', '_colorspace', '_image', '_line', '_palette', '_texgen', '_text', '_textnew'] ]
