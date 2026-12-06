@@ -15,6 +15,7 @@
  */
 
 #include <cairo.h>
+#include <glibmm/convert.h>
 #include <glibmm/main.h>
 
 #include <ytkmm/menu.h>
@@ -25,6 +26,11 @@
 #include "ardour/plug_insert_base.h"
 
 #include "gtkmm2ext/gui_thread.h"
+#include "gtkmm2ext/utils.h"
+#include "widgets/tooltips.h"
+
+#include "gui_thread.h"
+#include "timers.h"
 
 #include "jsfx_plugin_ui.h"
 #include "ui_config.h"
@@ -34,6 +40,7 @@
 #include "pbd/i18n.h"
 
 using namespace ARDOUR;
+using namespace ArdourWidgets;
 
 JSFXPluginUI::JSFXPluginUI (std::shared_ptr<PlugInsertBase> pib, std::shared_ptr<JSFXPlugin> jsfx)
 	: PlugUIBase (pib)
@@ -43,14 +50,33 @@ JSFXPluginUI::JSFXPluginUI (std::shared_ptr<PlugInsertBase> pib, std::shared_ptr
 	, _buttons (0)
 	, _mouse_over (false)
 	, _visible (false)
+	, _reload_button (_("Reload"))
+	, _applied_buttons (0)
+	, _in_gfx (false)
+	, _scale (std::max (1.f, UIConfiguration::instance ().get_ui_scale ()))
 {
 	_ardour_buttons_box.set_spacing (6);
 	_ardour_buttons_box.set_border_width (6);
 	add_common_widgets (&_ardour_buttons_box);
 
+	_reload_button.set_name ("generic button");
+	set_tooltip (_reload_button, _("Recompile this JSFX from disk, keeping its state.\nEdited JSFX files are also reloaded automatically."));
+	_reload_button.signal_clicked.connect (sigc::mem_fun (*this, &JSFXPluginUI::reload_clicked));
+	_ardour_buttons_box.pack_end (_reload_button, false, false);
+
+	_jsfx->Reloaded.connect (_reload_connection, invalidator (*this), std::bind (&JSFXPluginUI::reloaded, this, std::placeholders::_1), gui_context ());
+
 	uint32_t w, h;
 	_jsfx->gfx_dim (w, h);
+	w = rint (w * _scale);
+	h = rint (h * _scale);
 	_canvas.set_size_request (w, h);
+
+	/* accept files dropped from a file manager (gfx_getdropfile) */
+	std::vector<Gtk::TargetEntry> targets;
+	targets.push_back (Gtk::TargetEntry ("text/uri-list"));
+	_canvas.drag_dest_set (targets, Gtk::DEST_DEFAULT_ALL, Gdk::ACTION_COPY);
+	_canvas.signal_drag_data_received ().connect (sigc::mem_fun (*this, &JSFXPluginUI::canvas_drag_data_received));
 	_canvas.set_can_focus (true);
 	_canvas.add_events (Gdk::POINTER_MOTION_MASK | Gdk::BUTTON_PRESS_MASK | Gdk::BUTTON_RELEASE_MASK |
 	                    Gdk::SCROLL_MASK | Gdk::ENTER_NOTIFY_MASK | Gdk::LEAVE_NOTIFY_MASK |
@@ -93,7 +119,7 @@ JSFXPluginUI::get_preferred_height ()
 {
 	uint32_t w, h;
 	_jsfx->gfx_dim (w, h);
-	return h + 40;
+	return rint (h * _scale) + 40;
 }
 
 gint
@@ -101,7 +127,7 @@ JSFXPluginUI::get_preferred_width ()
 {
 	uint32_t w, h;
 	_jsfx->gfx_dim (w, h);
-	return std::max<gint> (w, 400);
+	return std::max<gint> (rint (w * _scale), 400);
 }
 
 int
@@ -119,9 +145,9 @@ JSFXPluginUI::grab_focus ()
 }
 
 void
-JSFXPluginUI::setup_gfx (uint32_t w, uint32_t h)
+JSFXPluginUI::setup_gfx (uint32_t w, uint32_t h, bool force)
 {
-	if (w == 0 || h == 0 || (w == _width && h == _height)) {
+	if (w == 0 || h == 0 || (!force && w == _width && h == _height)) {
 		return;
 	}
 	_width  = w;
@@ -135,7 +161,7 @@ JSFXPluginUI::setup_gfx (uint32_t w, uint32_t h)
 	gc.pixel_height  = h;
 	gc.pixel_stride  = 4 * w;
 	gc.pixels        = &_pixels[0];
-	gc.scale_factor  = 1.0;
+	gc.scale_factor  = _scale; /* gfx_ext_retina */
 	gc.show_menu     = &JSFXPluginUI::show_menu;
 	gc.set_cursor    = &JSFXPluginUI::set_cursor;
 	gc.get_drop_file = &JSFXPluginUI::get_drop_file;
@@ -171,12 +197,52 @@ JSFXPluginUI::tick ()
 	/* deliver sliderchange()/slider_automate() from the JSFX code to Ardour */
 	_jsfx->flush_slider_changes ();
 
+	if (_in_gfx) {
+		/* re-entered from a nested main loop (e.g. gfx_showmenu) */
+		return true;
+	}
+
+	deliver_mouse ();
+
 	if (_width > 0 && _height > 0) {
+		_in_gfx = true;
 		if (ysfx_gfx_run (_jsfx->ysfx ())) {
 			_canvas.queue_draw ();
 		}
+		_in_gfx = false;
 	}
 	return true;
+}
+
+void
+JSFXPluginUI::queue_mouse (uint32_t mods, double x, double y, double wheel, double hwheel)
+{
+	MouseEvent ev = { mods, x, y, _buttons, wheel, hwheel };
+	/* collapse plain motion into the previous event with the same buttons */
+	if (!_mouse_queue.empty () && wheel == 0 && hwheel == 0) {
+		MouseEvent& last (_mouse_queue.back ());
+		if (last.buttons == _buttons && last.wheel == 0 && last.hwheel == 0) {
+			last = ev;
+			return;
+		}
+	}
+	_mouse_queue.push_back (ev);
+}
+
+void
+JSFXPluginUI::deliver_mouse ()
+{
+	while (!_mouse_queue.empty ()) {
+		MouseEvent ev = _mouse_queue.front ();
+		_mouse_queue.pop_front ();
+		ysfx_gfx_update_mouse (_jsfx->ysfx (), ev.mods, ev.x, ev.y, ev.buttons, ev.wheel, ev.hwheel);
+		const bool transition = ev.buttons != _applied_buttons;
+		_applied_buttons      = ev.buttons;
+		if (transition) {
+			/* one press/release per frame */
+			break;
+		}
+	}
 }
 
 bool
@@ -218,7 +284,7 @@ JSFXPluginUI::mods_from_state (guint state)
 bool
 JSFXPluginUI::canvas_motion (GdkEventMotion* ev)
 {
-	ysfx_gfx_update_mouse (_jsfx->ysfx (), mods_from_state (ev->state), ev->x, ev->y, _buttons, 0, 0);
+	queue_mouse (mods_from_state (ev->state), ev->x, ev->y, 0, 0);
 	return true;
 }
 
@@ -237,8 +303,11 @@ JSFXPluginUI::canvas_button (GdkEventButton* ev)
 		_canvas.grab_focus ();
 	} else if (ev->type == GDK_BUTTON_RELEASE) {
 		_buttons &= ~b;
+	} else {
+		/* GDK_2BUTTON_PRESS etc: JSFX detect double clicks themselves */
+		return true;
 	}
-	ysfx_gfx_update_mouse (_jsfx->ysfx (), mods_from_state (ev->state), ev->x, ev->y, _buttons, 0, 0);
+	queue_mouse (mods_from_state (ev->state), ev->x, ev->y, 0, 0);
 	return true;
 }
 
@@ -253,7 +322,7 @@ JSFXPluginUI::canvas_scroll (GdkEventScroll* ev)
 		case GDK_SCROLL_RIGHT: hw =  1; break;
 		default: break;
 	}
-	ysfx_gfx_update_mouse (_jsfx->ysfx (), mods_from_state (ev->state), ev->x, ev->y, _buttons, w, hw);
+	queue_mouse (mods_from_state (ev->state), ev->x, ev->y, w, hw);
 	return true;
 }
 
@@ -391,13 +460,83 @@ JSFXPluginUI::show_menu (void* user_data, const char* menu_spec, int32_t /*xpos*
 }
 
 void
-JSFXPluginUI::set_cursor (void* user_data, int32_t /*cursor*/)
+JSFXPluginUI::set_cursor (void* user_data, int32_t cursor)
 {
-	(void) user_data;
+	JSFXPluginUI* self = static_cast<JSFXPluginUI*> (user_data);
+	Glib::RefPtr<Gdk::Window> win = self->_canvas.get_window ();
+	if (!win) {
+		return;
+	}
+	/* REAPER uses the Win32 cursor resource ids */
+	GdkCursorType ct;
+	switch (cursor) {
+		case 32513: ct = GDK_XTERM; break;
+		case 32514: case 32650: ct = GDK_WATCH; break;
+		case 32515: ct = GDK_CROSSHAIR; break;
+		case 32516: ct = GDK_SB_UP_ARROW; break;
+		case 32642: ct = GDK_BOTTOM_RIGHT_CORNER; break;
+		case 32643: ct = GDK_BOTTOM_LEFT_CORNER; break;
+		case 32644: ct = GDK_SB_H_DOUBLE_ARROW; break;
+		case 32645: ct = GDK_SB_V_DOUBLE_ARROW; break;
+		case 32646: ct = GDK_FLEUR; break;
+		case 32648: ct = GDK_X_CURSOR; break;
+		case 32649: ct = GDK_HAND2; break;
+		default:
+			gdk_window_set_cursor (win->gobj (), NULL);
+			return;
+	}
+	GdkCursor* c = gdk_cursor_new (ct);
+	gdk_window_set_cursor (win->gobj (), c);
+	gdk_cursor_unref (c);
 }
 
 const char*
-JSFXPluginUI::get_drop_file (void* /*user_data*/, int32_t /*index*/)
+JSFXPluginUI::get_drop_file (void* user_data, int32_t index)
 {
-	return 0;
+	JSFXPluginUI* self = static_cast<JSFXPluginUI*> (user_data);
+	if (index < 0) {
+		self->_drops.clear ();
+		return 0;
+	}
+	if ((size_t) index >= self->_drops.size ()) {
+		return 0;
+	}
+	return self->_drops[index].c_str ();
+}
+
+void
+JSFXPluginUI::canvas_drag_data_received (const Glib::RefPtr<Gdk::DragContext>& ctx, int x, int y, const Gtk::SelectionData& data, guint /*info*/, guint time)
+{
+	std::vector<std::string> uris = data.get_uris ();
+	_drops.clear ();
+	for (std::vector<std::string>::const_iterator u = uris.begin (); u != uris.end (); ++u) {
+		try {
+			_drops.push_back (Glib::filename_from_uri (*u));
+		} catch (...) {
+		}
+	}
+	/* the JSFX reads the drop position from mouse_x/mouse_y */
+	queue_mouse (0, x, y, 0, 0);
+	ctx->drag_finish (!_drops.empty (), false, time);
+}
+
+void
+JSFXPluginUI::reload_clicked ()
+{
+	bool ok = _jsfx->reload ();
+	_jsfx->Reloaded (ok); /* EMIT SIGNAL */
+}
+
+void
+JSFXPluginUI::reloaded (bool ok)
+{
+	if (!ok) {
+		return;
+	}
+	/* the effect was recompiled: attach our framebuffer to the new instance */
+	setup_gfx (_width, _height, true);
+	if (_visible) {
+		start_updating (0);
+	}
+	_canvas.queue_draw ();
 }

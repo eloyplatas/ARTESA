@@ -702,6 +702,9 @@ PluginManagerUI::row_activated (TreeModel::Path const& p, TreeViewColumn*)
 		case VST3:
 			PBD::open_folder (psle->path ());
 			break;
+		case JSFX:
+			PBD::open_folder (Glib::path_get_dirname (psle->path ()));
+			break;
 		case AudioUnit:
 		case LV2:
 		default:

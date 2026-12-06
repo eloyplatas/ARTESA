@@ -811,6 +811,15 @@ PluginManager::jsfx_refresh ()
 		return;
 	}
 
+	/* drop previous JSFX entries from the scan log */
+	for (PluginScanLog::iterator j = _plugin_scan_log.begin (); j != _plugin_scan_log.end ();) {
+		if ((*j)->type () == JSFX) {
+			_plugin_scan_log.erase (j++);
+		} else {
+			++j;
+		}
+	}
+
 	std::set<std::string> ids;
 	Searchpath sp (JSFXPluginInfo::search_path ());
 
@@ -828,10 +837,59 @@ PluginManager::jsfx_refresh ()
 			}
 			ids.insert (info->unique_id);
 			_jsfx_plugin_info->push_back (info);
+			scan_log_entry (JSFX, info->path)->add (info);
 			set_tags (info->type, info->unique_id, info->category, info->name, FromPlug);
 		}
 	}
 	DEBUG_TRACE (DEBUG::PluginManager, string_compose ("JSFX: found %1 effects\n", _jsfx_plugin_info->size ()));
+	_jsfx_signature = jsfx_folder_signature ();
+}
+
+std::string
+PluginManager::jsfx_folder_signature () const
+{
+	if (!Config->get_use_jsfx ()) {
+		return "";
+	}
+	/* path, size and mtime of every candidate file, hashed */
+	uint64_t h = 1469598103934665603ULL; /* FNV-1a */
+	size_t   n = 0;
+	Searchpath sp (JSFXPluginInfo::search_path ());
+	for (Searchpath::const_iterator d = sp.begin (); d != sp.end (); ++d) {
+		if (!Glib::file_test (*d, Glib::FILE_TEST_IS_DIR)) {
+			continue;
+		}
+		std::vector<std::string> files;
+		find_files_matching_filter (files, *d, jsfx_filter, 0, true, true, true);
+		for (std::vector<std::string>::const_iterator f = files.begin (); f != files.end (); ++f) {
+			GStatBuf sb;
+			if (g_stat (f->c_str (), &sb) != 0) {
+				continue;
+			}
+			std::string key = string_compose ("%1|%2|%3;", *f, (int64_t) sb.st_mtime, (int64_t) sb.st_size);
+			for (std::string::const_iterator c = key.begin (); c != key.end (); ++c) {
+				h ^= (unsigned char) *c;
+				h *= 1099511628211ULL;
+			}
+			++n;
+		}
+	}
+	return string_compose ("%1:%2", n, h);
+}
+
+bool
+PluginManager::jsfx_refresh_if_changed ()
+{
+	if (!_jsfx_plugin_info) {
+		return false;
+	}
+	if (jsfx_folder_signature () == _jsfx_signature) {
+		return false;
+	}
+	jsfx_refresh ();
+	detect_name_ambiguities (_jsfx_plugin_info);
+	PluginListChanged (); /* EMIT SIGNAL */
+	return true;
 }
 
 void

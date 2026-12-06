@@ -16,10 +16,15 @@
 
 #pragma once
 
+#include <deque>
 #include <vector>
 
 #include <ytkmm/box.h>
 #include <ytkmm/drawingarea.h>
+
+#include "pbd/signals.h"
+
+#include "widgets/ardour_button.h"
 
 #include "plugin_ui.h"
 
@@ -46,8 +51,27 @@ public:
 private:
 	std::shared_ptr<ARDOUR::JSFXPlugin> _jsfx;
 
-	Gtk::HBox        _ardour_buttons_box;
-	Gtk::DrawingArea _canvas;
+	Gtk::HBox                   _ardour_buttons_box;
+	Gtk::DrawingArea            _canvas;
+	ArdourWidgets::ArdourButton _reload_button;
+
+	std::vector<std::string> _drops;
+
+	/* mouse events are queued and delivered one button transition per
+	 * gfx frame, so that short clicks are not lost (JSFX poll mouse_cap) */
+	struct MouseEvent {
+		uint32_t mods;
+		double   x, y;
+		uint32_t buttons;
+		double   wheel, hwheel;
+	};
+	std::deque<MouseEvent> _mouse_queue;
+	uint32_t               _applied_buttons;
+	bool                   _in_gfx;
+	void queue_mouse (uint32_t mods, double x, double y, double wheel, double hwheel);
+	void deliver_mouse ();
+	PBD::ScopedConnection    _reload_connection;
+	double                   _scale;
 
 	std::vector<uint8_t> _pixels;
 	uint32_t             _width;
@@ -58,8 +82,11 @@ private:
 
 	sigc::connection _update_connection;
 
-	void setup_gfx (uint32_t w, uint32_t h);
+	void setup_gfx (uint32_t w, uint32_t h, bool force = false);
 	bool tick ();
+	void reload_clicked ();
+	void reloaded (bool ok);
+	void canvas_drag_data_received (const Glib::RefPtr<Gdk::DragContext>&, int x, int y, const Gtk::SelectionData&, guint info, guint time);
 
 	bool canvas_expose (GdkEventExpose*);
 	void canvas_size_allocate (Gtk::Allocation&);

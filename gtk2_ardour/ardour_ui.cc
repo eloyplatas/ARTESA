@@ -95,6 +95,7 @@
 #include "ardour/midi_track.h"
 #include "ardour/port.h"
 #include "ardour/plugin_manager.h"
+#include "ardour/jsfx_plugin.h"
 #include "ardour/process_thread.h"
 #include "ardour/profile.h"
 #include "ardour/revision.h"
@@ -1113,6 +1114,14 @@ ARDOUR_UI::every_second ()
 	update_disk_space ();
 	update_timecode_format ();
 	update_peak_thread_work ();
+
+	/* Artesa: JSFX hot-reload of edited effects, and pick up new JSFX files */
+	JSFXPlugin::reload_changed_sources ();
+	static int jsfx_scan_tick = 0;
+	if (++jsfx_scan_tick >= 2) {
+		jsfx_scan_tick = 0;
+		PluginManager::instance ().jsfx_refresh_if_changed ();
+	}
 
 	if (nsm && nsm->is_active ()) {
 		nsm->check ();

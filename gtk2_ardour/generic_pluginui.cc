@@ -50,6 +50,7 @@
 #include "ardour/midi_patch_manager.h"
 #include "ardour/midi_track.h"
 #include "ardour/plugin.h"
+#include "ardour/jsfx_plugin.h"
 #include "ardour/plugin_insert.h"
 #include "ardour/session.h"
 #include "ardour/value_as_string.h"
@@ -332,6 +333,13 @@ GenericPluginUI::build ()
 
 			if (plugin->describe_parameter (param) == X_("hidden")) {
 				continue;
+			}
+
+			/* Artesa: REAPER-hidden JSFX sliders stay automatable but are not shown here */
+			if (std::shared_ptr<JSFXPlugin> jsfx = std::dynamic_pointer_cast<JSFXPlugin> (plugin)) {
+				if (!jsfx->parameter_is_visible (i)) {
+					continue;
+				}
 			}
 
 			const float value = plugin->get_parameter(i);

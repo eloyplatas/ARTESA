@@ -83,6 +83,9 @@ public:
 	const ARDOUR::PluginInfoList& lua_plugin_info ();
 	const ARDOUR::PluginInfoList& vst3_plugin_info ();
 	const ARDOUR::PluginInfoList& jsfx_plugin_info ();
+	/** Artesa: cheap check of the JSFX folders; re-scan JSFX and emit
+	 *  PluginListChanged if files were added, removed or modified. */
+	bool jsfx_refresh_if_changed ();
 
 	void refresh (bool cache_only = false);
 
@@ -326,6 +329,8 @@ private:
 	void ladspa_refresh ();
 	void lua_refresh ();
 	void jsfx_refresh ();
+	std::string jsfx_folder_signature () const;
+	std::string _jsfx_signature;
 	void lua_refresh_cb ();
 	void windows_vst_refresh (bool cache_only);
 	void mac_vst_refresh (bool cache_only);

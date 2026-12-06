@@ -24,6 +24,7 @@
 
 #include "pbd/mutex.h"
 #include "pbd/ringbuffer.h"
+#include "pbd/signals.h"
 
 #include "ardour/libardour_visibility.h"
 #include "ardour/plugin.h"
@@ -40,7 +41,7 @@ class Session;
 class LIBARDOUR_API JSFXPlugin : public ARDOUR::Plugin
 {
 public:
-	JSFXPlugin (AudioEngine&, Session&, std::string const& path);
+	JSFXPlugin (AudioEngine&, Session&, std::string const& path, std::string const& root = "");
 	JSFXPlugin (const JSFXPlugin&);
 	~JSFXPlugin ();
 
@@ -98,10 +99,20 @@ public:
 	 *  (sliderchange(), slider_automate()) to Ardour's controls.
 	 *  Must be called from the GUI thread. */
 	void               flush_slider_changes ();
-	/** recompile the effect from disk (keeps state) */
+	/** recompile the effect from disk, keeping its state.
+	 *  Fails (and keeps the running version) if the code does not
+	 *  compile or if the I/O or slider layout changed. */
 	bool               reload ();
+	/** true if the JSFX file or one of its imports changed on disk */
+	bool               source_changed () const;
+	std::string const& root () const { return _root; }
+	/** false for REAPER-hidden sliders ('-' prefix): not shown in the generic GUI */
+	bool               parameter_is_visible (uint32_t p) const { return p < _visible.size () && _visible[p]; }
 
-	static void set_log_receiver ();
+	/** GUI thread: reload every instance whose source changed on disk */
+	static void reload_changed_sources ();
+	/** emitted (GUI thread) after an instance was reloaded; arg: success */
+	PBD::Signal<void(bool)> Reloaded;
 
 private:
 	samplecnt_t plugin_latency () const;
@@ -109,11 +120,15 @@ private:
 
 	void        init ();
 	bool        load_and_compile ();
+	ysfx_s*     compile_new (std::string& name, std::string& author) const;
+	void        update_watch_list ();
+	void        apply_metadata ();
 	void        scan_sliders ();
 	std::string user_bank_path () const;
 
 	AudioEngine&   _engine;
 	std::string    _path;
+	std::string    _root;
 	std::string    _name;
 	std::string    _author;
 	std::string    _docs;
@@ -133,6 +148,10 @@ private:
 	 * applied to ysfx in the process thread */
 	std::unique_ptr<std::atomic<float>[]> _values;
 	std::unique_ptr<std::atomic<bool>[]>  _dirty;
+
+	/* set in the process thread when the effect produced inf/NaN */
+	std::atomic<bool> _bad_output;
+	bool              _bad_output_reported;
 	std::atomic<bool>                     _any_dirty;
 
 	/* changes made by the JSFX itself; RT -> GUI */
@@ -152,6 +171,12 @@ private:
 	samplecnt_t _block_size;
 	double      _sample_rate;
 	bool        _initialized;
+
+	/* files to watch for hot-reload: path -> mtime */
+	std::map<std::string, int64_t> _watch;
+
+	static std::set<JSFXPlugin*> _instances;
+	static PBD::Mutex            _instances_lock;
 };
 
 class LIBARDOUR_API JSFXPluginInfo : public PluginInfo
@@ -161,6 +186,9 @@ public:
 	~JSFXPluginInfo () {}
 
 	PluginPtr load (Session& session);
+
+	/** the search root this JSFX was found in (import root) */
+	std::string root;
 	std::vector<Plugin::PresetRecord> get_presets (bool user_only) const;
 
 	/** read the header of a JSFX file. Returns null if the file

@@ -70,27 +70,59 @@ jsfx_log (intptr_t /*userdata*/, ysfx_log_level level, const char* message)
 }
 
 static ysfx_config_t*
-jsfx_new_config (string const& path)
+jsfx_new_config (string const& path, string const& root)
 {
 	ysfx_config_t* config = ysfx_config_new ();
 	ysfx_register_builtin_audio_formats (config);
+
+	if (!root.empty () && Glib::file_test (root, Glib::FILE_TEST_IS_DIR)) {
+		/* imports are resolved relative to the search root the JSFX was
+		 * found in (REAPER: the Effects folder). The Data folder is the
+		 * sibling "Data" folder (REAPER layout), or a "Data" folder
+		 * inside the root (Artesa's own jsfx folder). */
+		ysfx_set_import_root (config, (root + G_DIR_SEPARATOR_S).c_str ());
+		const string sibling = Glib::build_filename (Glib::path_get_dirname (root), "Data");
+		const string inside  = Glib::build_filename (root, "Data");
+		if (Glib::file_test (sibling, Glib::FILE_TEST_IS_DIR) && Glib::path_get_basename (root) == "Effects") {
+			ysfx_set_data_root (config, (sibling + G_DIR_SEPARATOR_S).c_str ());
+		} else {
+			ysfx_set_data_root (config, (inside + G_DIR_SEPARATOR_S).c_str ());
+		}
+	}
+
 	ysfx_guess_file_roots (config, path.c_str ());
 	ysfx_set_log_reporter (config, &jsfx_log);
 	return config;
 }
 
+static int64_t
+jsfx_mtime (string const& path)
+{
+	GStatBuf sb;
+	if (g_stat (path.c_str (), &sb) != 0) {
+		return -1;
+	}
+	return (int64_t) sb.st_mtime * 1000000000LL + (int64_t) sb.st_size;
+}
+
 /* ****************************************************************************/
 
-JSFXPlugin::JSFXPlugin (AudioEngine& engine, Session& session, string const& path)
+std::set<JSFXPlugin*> JSFXPlugin::_instances;
+PBD::Mutex            JSFXPlugin::_instances_lock;
+
+JSFXPlugin::JSFXPlugin (AudioEngine& engine, Session& session, string const& path, string const& root)
 	: Plugin (engine, session)
 	, _engine (engine)
 	, _path (path)
+	, _root (root)
 	, _config (0)
 	, _fx (0)
 	, _has_gfx (false)
 	, _n_audio_in (0)
 	, _n_audio_out (0)
 	, _any_dirty (false)
+	, _bad_output (false)
+	, _bad_output_reported (false)
 	, _changes (0)
 	, _block_size (engine.samples_per_cycle ())
 	, _sample_rate (engine.sample_rate ())
@@ -103,12 +135,15 @@ JSFXPlugin::JSFXPlugin (const JSFXPlugin& other)
 	: Plugin (other)
 	, _engine (other._engine)
 	, _path (other._path)
+	, _root (other._root)
 	, _config (0)
 	, _fx (0)
 	, _has_gfx (false)
 	, _n_audio_in (0)
 	, _n_audio_out (0)
 	, _any_dirty (false)
+	, _bad_output (false)
+	, _bad_output_reported (false)
 	, _changes (0)
 	, _block_size (other._block_size)
 	, _sample_rate (other._sample_rate)
@@ -129,6 +164,10 @@ JSFXPlugin::JSFXPlugin (const JSFXPlugin& other)
 
 JSFXPlugin::~JSFXPlugin ()
 {
+	{
+		PBD::Mutex::Lock lm (_instances_lock);
+		_instances.erase (this);
+	}
 	if (_fx) {
 		ysfx_free (_fx);
 	}
@@ -141,7 +180,7 @@ JSFXPlugin::~JSFXPlugin ()
 void
 JSFXPlugin::init ()
 {
-	_config = jsfx_new_config (_path);
+	_config = jsfx_new_config (_path, _root);
 
 	if (!load_and_compile ()) {
 		throw failed_constructor ();
@@ -150,55 +189,116 @@ JSFXPlugin::init ()
 	_changes = new PBD::RingBuffer<SliderChange> (512);
 
 	scan_sliders ();
+	update_watch_list ();
 
 	_ins.resize (std::max<uint32_t> (_n_audio_in, 1));
 	_outs.resize (std::max<uint32_t> (_n_audio_out, 1));
+
+	PBD::Mutex::Lock lm (_instances_lock);
+	_instances.insert (this);
+}
+
+ysfx_t*
+JSFXPlugin::compile_new (std::string& name, std::string& author) const
+{
+	ysfx_t* fx = ysfx_new (_config);
+
+	if (!ysfx_load_file (fx, _path.c_str (), 0)) {
+		error << string_compose (_("JSFX: cannot load '%1'"), _path) << endmsg;
+		ysfx_free (fx);
+		return 0;
+	}
+
+	if (!ysfx_compile (fx, 0)) {
+		error << string_compose (_("JSFX: cannot compile '%1'"), _path) << endmsg;
+		ysfx_free (fx);
+		return 0;
+	}
+
+	const char* n = ysfx_get_name (fx);
+	name   = (n && *n) ? n : Glib::path_get_basename (_path);
+	const char* a = ysfx_get_author (fx);
+	author = (a && *a) ? a : "";
+
+	ysfx_set_sample_rate (fx, _sample_rate);
+	ysfx_set_block_size (fx, _block_size);
+	ysfx_set_midi_capacity (fx, 4096, true);
+	ysfx_init (fx);
+	return fx;
+}
+
+void
+JSFXPlugin::apply_metadata ()
+{
+	_has_gfx = ysfx_has_section (_fx, ysfx_section_gfx);
+
+	const char* tags[16];
+	uint32_t nt = ysfx_get_tags (_fx, tags, 16);
+	_docs = _name;
+	if (!_author.empty ()) {
+		_docs += "\n" + string_compose (_("by %1"), _author);
+	}
+	for (uint32_t i = 0; i < nt; ++i) {
+		_docs += (i == 0 ? "\n" : ", ");
+		_docs += tags[i];
+	}
+	_docs += "\n" + _path;
 }
 
 bool
 JSFXPlugin::load_and_compile ()
 {
-	_fx = ysfx_new (_config);
-
-	if (!ysfx_load_file (_fx, _path.c_str (), 0)) {
-		error << string_compose (_("JSFX: cannot load '%1'"), _path) << endmsg;
+	_fx = compile_new (_name, _author);
+	if (!_fx) {
 		return false;
 	}
-
-	if (!ysfx_compile (_fx, 0)) {
-		error << string_compose (_("JSFX: cannot compile '%1'"), _path) << endmsg;
-		return false;
-	}
-
-	const char* n = ysfx_get_name (_fx);
-	_name   = (n && *n) ? n : Glib::path_get_basename (_path);
-	const char* a = ysfx_get_author (_fx);
-	_author = (a && *a) ? a : "";
-
-	_has_gfx     = ysfx_has_section (_fx, ysfx_section_gfx);
 	_n_audio_in  = ysfx_get_num_inputs (_fx);
 	_n_audio_out = ysfx_get_num_outputs (_fx);
-
-	{
-		const char* tags[16];
-		uint32_t nt = ysfx_get_tags (_fx, tags, 16);
-		_docs = _name;
-		if (!_author.empty ()) {
-			_docs += "\n" + string_compose (_("by %1"), _author);
-		}
-		for (uint32_t i = 0; i < nt; ++i) {
-			_docs += (i == 0 ? "\n" : ", ");
-			_docs += tags[i];
-		}
-		_docs += "\n" + _path;
-	}
-
-	ysfx_set_sample_rate (_fx, _sample_rate);
-	ysfx_set_block_size (_fx, _block_size);
-	ysfx_set_midi_capacity (_fx, 4096, true);
-	ysfx_init (_fx);
+	apply_metadata ();
 	_initialized = true;
 	return true;
+}
+
+static void
+jsfx_describe_slider (ysfx_t* fx, uint32_t s, ParameterDescriptor& d)
+{
+	ysfx_slider_curve_t curve;
+	ysfx_slider_get_curve (fx, s, &curve);
+
+	d = ParameterDescriptor ();
+	const char* sn = ysfx_slider_get_name (fx, s);
+	d.label        = (sn && *sn) ? sn : string_compose ("slider%1", s + 1);
+	d.lower        = curve.min;
+	d.upper        = curve.max;
+	d.normal       = curve.def;
+	d.logarithmic  = (curve.shape == 1 && curve.min > 0 && curve.max > curve.min);
+	d.integer_step = curve.inc > 0 && curve.inc == (float)(int64_t)curve.inc && curve.min == (float)(int64_t)curve.min;
+
+	if (d.upper < d.lower) {
+		std::swap (d.upper, d.lower);
+	}
+	if (d.upper == d.lower) {
+		d.upper = d.lower + 1;
+	}
+
+	if (ysfx_slider_is_enum (fx, s)) {
+		const char* names[256];
+		uint32_t ne = ysfx_slider_get_enum_names (fx, s, names, 256);
+		std::shared_ptr<ScalePoints> sp (new ScalePoints);
+		for (uint32_t e = 0; e < ne; ++e) {
+			sp->insert (std::make_pair (std::string (names[e] ? names[e] : ""), (float)(d.lower + e)));
+		}
+		d.scale_points = sp;
+		d.enumeration  = true;
+		d.integer_step = true;
+	} else if (d.lower == 0 && d.upper == 1 && curve.inc == 1) {
+		d.toggled = true;
+	}
+
+	d.update_steps ();
+	if (curve.inc > 0 && !d.toggled && !d.enumeration) {
+		d.step = d.smallstep = curve.inc;
+	}
 }
 
 void
@@ -213,50 +313,8 @@ JSFXPlugin::scan_sliders ()
 		if (!ysfx_slider_exists (_fx, s)) {
 			continue;
 		}
-		if (ysfx_slider_is_path (_fx, s)) {
-			/* file selector sliders are restored via state */
-		}
-
-		ysfx_slider_curve_t curve;
-		ysfx_slider_get_curve (_fx, s, &curve);
-
 		ParameterDescriptor d;
-		const char* sn = ysfx_slider_get_name (_fx, s);
-		d.label        = (sn && *sn) ? sn : string_compose ("slider%1", s + 1);
-		d.lower        = curve.min;
-		d.upper        = curve.max;
-		d.normal       = curve.def;
-		d.logarithmic  = (curve.shape == 1 && curve.min > 0 && curve.max > curve.min);
-		d.integer_step = curve.inc > 0 && curve.inc == (float)(int64_t)curve.inc && curve.min == (float)(int64_t)curve.min;
-
-		if (d.upper < d.lower) {
-			std::swap (d.upper, d.lower);
-		}
-		if (d.upper == d.lower) {
-			d.upper = d.lower + 1;
-		}
-
-		if (ysfx_slider_is_enum (_fx, s)) {
-			const char* names[256];
-			uint32_t ne = ysfx_slider_get_enum_names (_fx, s, names, 256);
-			std::shared_ptr<ScalePoints> sp (new ScalePoints);
-			for (uint32_t e = 0; e < ne; ++e) {
-				sp->insert (std::make_pair (std::string (names[e] ? names[e] : ""), (float)(d.lower + e)));
-			}
-			d.scale_points = sp;
-			d.enumeration  = true;
-			d.integer_step = true;
-			if (ne == 2 && d.lower == 0) {
-				d.toggled = false;
-			}
-		} else if (d.lower == 0 && d.upper == 1 && curve.inc == 1) {
-			d.toggled = true;
-		}
-
-		d.update_steps ();
-		if (curve.inc > 0 && !d.toggled && !d.enumeration) {
-			d.step = d.smallstep = curve.inc;
-		}
+		jsfx_describe_slider (_fx, s, d);
 
 		_slider_to_param[s] = _sliders.size ();
 		_sliders.push_back (s);
@@ -273,32 +331,129 @@ JSFXPlugin::scan_sliders ()
 	}
 }
 
+/* ****************************************************************************/
+/* Hot reload */
+
+static void
+jsfx_collect_includes (std::string const& dir, int depth, std::map<std::string, int64_t>& watch)
+{
+	try {
+		Glib::Dir d (dir);
+		for (Glib::DirIterator i = d.begin (); i != d.end (); ++i) {
+			const string f = *i;
+			if (f.empty () || f[0] == '.') {
+				continue;
+			}
+			const string fp = Glib::build_filename (dir, f);
+			if (f.size () > 9 && f.compare (f.size () - 9, 9, ".jsfx-inc") == 0) {
+				watch[fp] = jsfx_mtime (fp);
+			} else if (depth > 0 && Glib::file_test (fp, Glib::FILE_TEST_IS_DIR)) {
+				jsfx_collect_includes (fp, depth - 1, watch);
+			}
+		}
+	} catch (...) {
+	}
+}
+
+void
+JSFXPlugin::update_watch_list ()
+{
+	_watch.clear ();
+	_watch[_path] = jsfx_mtime (_path);
+
+	/* imports (.jsfx-inc) next to the effect (and in sub-folders such as
+	 * "Dependencies/"), and at the top of the import root */
+	jsfx_collect_includes (Glib::path_get_dirname (_path), 2, _watch);
+	if (!_root.empty () && _root != Glib::path_get_dirname (_path)) {
+		jsfx_collect_includes (_root, 0, _watch);
+	}
+}
+
+bool
+JSFXPlugin::source_changed () const
+{
+	for (std::map<string, int64_t>::const_iterator i = _watch.begin (); i != _watch.end (); ++i) {
+		const int64_t m = jsfx_mtime (i->first);
+		if (m >= 0 && m != i->second) {
+			return true;
+		}
+	}
+	return false;
+}
+
 bool
 JSFXPlugin::reload ()
 {
-	PBD::Mutex::Lock lm (_lock);
+	/* compile outside of the lock, the running version keeps processing */
+	string name, author;
+	ysfx_t* nfx = compile_new (name, author);
 
-	ysfx_state_t* st = ysfx_save_state (_fx);
+	/* do not retry the same broken file every second */
+	update_watch_list ();
 
-	ysfx_t* old = _fx;
-	_fx = 0;
-	if (!load_and_compile () || ysfx_get_num_inputs (_fx) != _n_audio_in || ysfx_get_num_outputs (_fx) != _n_audio_out) {
-		if (_fx) {
-			ysfx_free (_fx);
+	if (!nfx) {
+		warning << string_compose (_("JSFX: '%1' has errors, keeping the running version"), _name) << endmsg;
+		return false;
+	}
+
+	bool same_layout = ysfx_get_num_inputs (nfx) == _n_audio_in && ysfx_get_num_outputs (nfx) == _n_audio_out;
+	if (same_layout) {
+		std::vector<uint32_t> sl;
+		for (uint32_t s = 0; s < ysfx_max_sliders; ++s) {
+			if (ysfx_slider_exists (nfx, s)) {
+				sl.push_back (s);
+			}
 		}
-		_fx = old;
-		if (st) {
+		same_layout = (sl == _sliders);
+	}
+
+	if (!same_layout) {
+		warning << string_compose (_("JSFX: the pins or sliders of '%1' changed; remove and insert the plugin again to use the new version"), _name) << endmsg;
+		ysfx_free (nfx);
+		return false;
+	}
+
+	ysfx_t* old;
+	{
+		PBD::Mutex::Lock lm (_lock);
+		if (ysfx_state_t* st = ysfx_save_state (_fx)) {
+			ysfx_load_state (nfx, st);
 			ysfx_state_free (st);
 		}
-		return false;
+		old  = _fx;
+		_fx  = nfx;
 	}
 	ysfx_free (old);
 
-	if (st) {
-		ysfx_load_state (_fx, st);
-		ysfx_state_free (st);
+	_name   = name;
+	_author = author;
+	apply_metadata ();
+
+	for (uint32_t i = 0; i < _sliders.size (); ++i) {
+		jsfx_describe_slider (_fx, _sliders[i], _desc[i]);
+		_visible[i] = ysfx_slider_is_initially_visible (_fx, _sliders[i]);
+		_values[i]  = (float) ysfx_slider_get_value (_fx, _sliders[i]);
+		_dirty[i]   = false;
 	}
+
+	info << string_compose (_("JSFX: reloaded '%1'"), _name) << endmsg;
 	return true;
+}
+
+void
+JSFXPlugin::reload_changed_sources ()
+{
+	PBD::Mutex::Lock lm (_instances_lock);
+	for (std::set<JSFXPlugin*>::const_iterator i = _instances.begin (); i != _instances.end (); ++i) {
+		if ((*i)->_bad_output.exchange (false) && !(*i)->_bad_output_reported) {
+			(*i)->_bad_output_reported = true;
+			warning << string_compose (_("JSFX: '%1' produced invalid samples (inf/NaN); the affected blocks were muted"), (*i)->_name) << endmsg;
+		}
+		if ((*i)->source_changed ()) {
+			bool ok = (*i)->reload ();
+			(*i)->Reloaded (ok); /* EMIT SIGNAL */
+		}
+	}
 }
 
 /* ****************************************************************************/
@@ -384,10 +539,9 @@ std::string
 JSFXPlugin::describe_parameter (Evoral::Parameter which)
 {
 	if (which.type () == PluginAutomation && which.id () < _desc.size ()) {
-		if (!_visible[which.id ()]) {
-			/* sliders whose name starts with '-' are hidden in REAPER */
-			return X_("hidden");
-		}
+		/* sliders whose name starts with '-' are hidden in REAPER: they are
+		 * not shown in the generic GUI (see parameter_is_visible ()), but
+		 * they remain automatable. */
 		return _desc[which.id ()].label;
 	}
 	return "??";
@@ -439,6 +593,11 @@ JSFXPlugin::gfx_dim (uint32_t& w, uint32_t& h) const
 void
 JSFXPlugin::flush_slider_changes ()
 {
+	if (_bad_output.exchange (false) && !_bad_output_reported) {
+		_bad_output_reported = true;
+		warning << string_compose (_("JSFX: '%1' produced invalid samples (inf/NaN); the affected blocks were muted"), _name) << endmsg;
+	}
+
 	SliderChange c;
 	while (_changes->read (&c, 1) == 1) {
 		Plugin::parameter_changed_externally (c.param, c.value);
@@ -568,6 +727,21 @@ JSFXPlugin::connect_and_run (BufferSet& bufs,
 	}
 
 	ysfx_process_float (_fx, _ins.data (), _outs.data (), _n_audio_in, _n_audio_out, nframes);
+
+	/* safety: never pass inf/NaN on (it would hit the bus and the speakers
+	 * at full scale). Bit test, since the build uses -ffast-math. */
+	for (uint32_t i = 0; i < _n_audio_out; ++i) {
+		float* d = _outs[i];
+		for (pframes_t n = 0; n < nframes; ++n) {
+			uint32_t u;
+			memcpy (&u, &d[n], sizeof (u));
+			if ((u & 0x7f800000u) == 0x7f800000u) {
+				memset (d, 0, sizeof (float) * nframes);
+				_bad_output = true;
+				break;
+			}
+		}
+	}
 
 	/* 5. MIDI output */
 	bool     midi_out_valid;
@@ -837,7 +1011,7 @@ PluginPtr
 JSFXPluginInfo::load (Session& session)
 {
 	try {
-		PluginPtr plugin (new JSFXPlugin (session.engine (), session, path));
+		PluginPtr plugin (new JSFXPlugin (session.engine (), session, path, root));
 		plugin->set_info (PluginInfoPtr (new JSFXPluginInfo (*this)));
 		return plugin;
 	} catch (failed_constructor&) {
@@ -916,7 +1090,7 @@ JSFXPluginInfo::scan (std::string const& path, std::string const& root)
 		return std::shared_ptr<JSFXPluginInfo> ();
 	}
 
-	ysfx_config_t* config = jsfx_new_config (path);
+	ysfx_config_t* config = jsfx_new_config (path, root);
 	ysfx_t*        fx     = ysfx_new (config);
 	ysfx_config_free (config);
 
@@ -930,6 +1104,7 @@ JSFXPluginInfo::scan (std::string const& path, std::string const& root)
 		const char* a = ysfx_get_author (fx);
 		info->creator = (a && *a) ? a : "JSFX";
 		info->path    = path;
+		info->root    = root;
 
 		/* portable id: path relative to the search root, like REAPER */
 		std::string rel = path;
