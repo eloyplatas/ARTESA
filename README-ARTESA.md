@@ -4,31 +4,39 @@ Artesa es una versión personal del DAW **Ardour** (GPL-2.0-or-later), pensada p
 grabación de bandas y solistas, mezcla, mastering y producción electrónica, con soporte
 nativo de **JSFX** (efectos JS de REAPER) y un **servidor MCP** para controlarla con IA (Claude).
 
-Base: Ardour `master` (commit `c3ad6ad`, posterior a 9.11). Todos los cambios están en la rama `artesa`.
+Base: Ardour `master` (commit upstream `c3ad6ad`, posterior a 9.11). Este repositorio es
+autónomo: el primer commit contiene el código de Ardour tal cual y los siguientes, los cambios
+de Artesa. La etiqueta `9.11` marca la base y de ella sale el número de versión.
 
-## Compilar
+Logo: una artesa gallega (recipiente de madera con cuatro patas y tapa en el que se amasa el
+pan) en la que se amasa la música. Fuentes SVG en `tools/artesa/logo/`.
 
-Dependencias en Ubuntu/Debian:
-
-```sh
-sudo apt-get build-dep ardour
-sudo apt-get install librubberband-dev libwebsockets-dev libjack-jackd2-dev \
-                     libfreetype-dev libfontconfig-dev libjpeg-dev itstool
-```
-
-Compilación (las opciones de Artesa ya vienen por defecto: nombre `Artesa`, backends `alsa,jack`):
+## Compilar (Debian 13 «trixie»)
 
 ```sh
-./waf configure --program-name=Artesa --with-backends=alsa,jack \
-                --no-lrdf --no-nls --no-phone-home --freedesktop --optimize \
-                --prefix=/opt/artesa
+git clone https://github.com/eloyplatas/ARTESA.git artesa
+cd artesa
+
+sudo apt-get install python-is-python3 build-essential git ccache pkg-config gettext \
+  libboost-dev libasound2-dev libjack-jackd2-dev libglib2.0-dev libglibmm-2.4-dev \
+  libsigc++-2.0-dev libcairo2-dev libcairomm-1.0-dev libpango1.0-dev libpangomm-1.4-dev \
+  libatk1.0-dev libgdk-pixbuf-2.0-dev libx11-dev libxext-dev libxrandr-dev libxinerama-dev \
+  libsndfile1-dev libsamplerate0-dev libfftw3-dev libaubio-dev librubberband-dev \
+  vamp-plugin-sdk libcurl4-gnutls-dev libarchive-dev liblo-dev libxml2-dev libusb-1.0-0-dev \
+  lv2-dev libserd-dev libsord-dev libsratom-dev liblilv-dev libsuil-dev libogg-dev \
+  libflac-dev libvorbis-dev libopus-dev libreadline-dev libwebsockets-dev libfreetype-dev \
+  libfontconfig-dev libjpeg-dev libpng-dev libtag-dev itstool python3-libxml2
+
+CC="ccache gcc" CXX="ccache g++" ./waf configure --program-name=Artesa \
+    --with-backends=alsa,jack --no-lrdf --no-nls --no-phone-home \
+    --freedesktop --optimize --prefix=/opt/artesa
 ./waf build -j$(nproc)
 ./gtk2_ardour/ardev            # ejecutar desde el árbol de compilación
-sudo ./waf install             # o instalar en el prefijo
+sudo ./waf install             # o instalar en /opt/artesa
 ```
 
-Nota: el número de versión sale de `git describe`. En un clon superficial (sin etiquetas)
-crea una etiqueta local antes de configurar, p. ej. `git tag -a 9.11 <commit-base> -m base`.
+En otras distribuciones los nombres de los paquetes cambian (p. ej. `libtag1-dev` en
+sistemas más antiguos); waf indica en el `configure` qué librería falta.
 
 Los nombres quedan separados de Ardour: ejecutable `artesa-9.x`, lanzador `artesa9`,
 `artesa9.desktop`, carpeta de configuración `~/.config/artesa9`.
@@ -70,6 +78,20 @@ Los nombres quedan separados de Ardour: ejecutable `artesa-9.x`, lanzador `artes
   - Interfaz `@gfx` (`gtk2_ardour/jsfx_plugin_ui.{h,cc}`): render LICE, ratón, rueda, teclado
     y menús `gfx_showmenu`. Los JSFX sin `@gfx` usan los controles genéricos.
   - Filtro «JSFX» en el selector de plugins, en el selector de instrumentos y en la barra del mezclador.
+  - **Uso transparente** (segunda tanda):
+    - Los JSFX nuevos, borrados o renombrados aparecen sin reiniciar (se revisa cada 2 s).
+    - **Recarga en caliente**: al guardar el `.jsfx` (o un `.jsfx-inc` incluido) en tu editor,
+      las instancias abiertas se recompilan en ~1 s y conservan el estado. También hay botón
+      *Reload* en la ventana `@gfx`. Si cambian los pines o el número de sliders, no se recarga
+      y se avisa en el Log (hay que volver a insertar el plugin).
+    - Los JSFX aparecen en el *Plugin Manager*.
+    - Los sliders ocultos (`-slider`) no salen en la interfaz genérica, pero sí se pueden automatizar.
+    - Ventana `@gfx`: escala HiDPI (sigue la escala de la interfaz), `gfx_setcursor`,
+      arrastrar y soltar ficheros (`gfx_getdropfile`), y los clics rápidos y dobles clics ya no se pierden.
+    - Rutas: `import` busca desde la carpeta raíz donde se encontró el JSFX. `Data` es la
+      carpeta hermana `Data` si la raíz se llama `Effects` (como en REAPER), o `<raíz>/Data` en otro caso.
+    - Protección: si un JSFX produce inf/NaN, ese bloque se silencia y se avisa una vez en el Log.
+      Así no se rompe el bus ni los medidores.
 - **Servidor MCP para IA** (`libs/surfaces/mcp_http`): única superficie de control. Se activa en
   *Preferencias → Superficies de control → MCP HTTP Server*. Punto de acceso:
   `http://127.0.0.1:4820/mcp`. Admite el tipo `jsfx` para listar e insertar plugins.
