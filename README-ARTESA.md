@@ -6,7 +6,8 @@ nativo de **JSFX** (efectos JS de REAPER) y un **servidor MCP** para controlarla
 
 Base: Ardour `master` (commit upstream `c3ad6ad`, posterior a 9.11). Este repositorio es
 autónomo: el primer commit contiene el código de Ardour tal cual y los siguientes, los cambios
-de Artesa. La etiqueta `9.11` marca la base y de ella sale el número de versión.
+de Artesa. La versión base (9.11) está fijada en `wscript` (`ARTESA_BASE_VERSION`), así que
+no hacen falta etiquetas de git: funciona tanto con `git clone` como con «Download ZIP».
 
 Logo: una artesa gallega (recipiente de madera con cuatro patas y tapa en el que se amasa el
 pan) en la que se amasa la música. Fuentes SVG en `tools/artesa/logo/`.

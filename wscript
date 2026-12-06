@@ -5,6 +5,7 @@ from waflib import Options
 import os
 import re
 import subprocess
+import time
 import sys
 import platform as PLATFORM
 from waflib.Build import BuildContext
@@ -173,10 +174,18 @@ compiler_flags_dictionaries['clang15-darwin'] = clang15_darwin_dict
 
 # Version stuff
 
+# Artesa: Ardour release this tree is based on. Used when git has no
+# version tag (e.g. a clone of the Artesa repository without tags).
+ARTESA_BASE_VERSION = '9.11'
+
 def fetch_git_revision_date ():
     cmd = ["git", "describe", "HEAD"]
     output = subprocess.Popen(cmd, stderr=subprocess.STDOUT, stdout=subprocess.PIPE).communicate()[0].splitlines()
-    rev = re.sub(r"^[A-Za-z0-9]*\+", "", output[0].decode('utf-8'))
+    rev = re.sub(r"^[A-Za-z0-9]*\+", "", output[0].decode('utf-8')) if output else ''
+    if not re.match(r"^[0-9]+\.[0-9]+", rev):
+        count = subprocess.Popen(["git", "rev-list", "--count", "HEAD"], stdout=subprocess.PIPE).communicate()[0].decode('utf-8').strip()
+        short = subprocess.Popen(["git", "rev-parse", "--short", "HEAD"], stdout=subprocess.PIPE).communicate()[0].decode('utf-8').strip()
+        rev = "%s-%s-g%s" % (ARTESA_BASE_VERSION, count or "0", short or "0")
 
     cmd = ["git", "log", "-1", "--pretty=format:%ci", "HEAD"]
     output = subprocess.Popen(cmd, stderr=subprocess.STDOUT, stdout=subprocess.PIPE).communicate()[0].splitlines()
@@ -186,8 +195,9 @@ def fetch_git_revision_date ():
 
 def fetch_tarball_revision_date():
     if not os.path.exists ('libs/ardour/revision.cc'):
-        print ('This tarball was not created correctly - it is missing libs/ardour/revision.cc')
-        sys.exit (1)
+        # Artesa: e.g. a GitHub "Download ZIP" without git metadata
+        print ('No git metadata and no libs/ardour/revision.cc: using version ' + ARTESA_BASE_VERSION)
+        return ARTESA_BASE_VERSION, time.strftime ('%Y-%m-%d')
     with open('libs/ardour/revision.cc', 'rb') as f:
         content = f.readlines()
         remove_punctuation_map = dict((ord(char), None) for char in '";')
@@ -304,8 +314,8 @@ def create_stored_revision():
         print("Using packaged revision")
         return
     else:
-        print("Missing libs/ardour/revision.cc.  Blame the packager.")
-        sys.exit(-1)
+        # Artesa: source without git metadata (e.g. GitHub "Download ZIP")
+        rev, rev_date = fetch_tarball_revision_date()
 
     try:
         #
