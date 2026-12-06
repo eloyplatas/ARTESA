@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Artesa: an artesa (Galician wooden kneading trough: four legs, lid,
+       narrower at the bottom than at the top) where music is kneaded like bread.
+       The dough rising out of the trough carries a waveform. -->
+  <defs>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c98a4b"/>
+      <stop offset="1" stop-color="#9a5a2b"/>
+    </linearGradient>
+    <linearGradient id="woodDark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8a4f24"/>
+      <stop offset="1" stop-color="#6b3a19"/>
+    </linearGradient>
+    <linearGradient id="lid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d79a5a"/>
+      <stop offset="1" stop-color="#a8642f"/>
+    </linearGradient>
+    <linearGradient id="dough" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbf0d9"/>
+      <stop offset="1" stop-color="#ead2a4"/>
+    </linearGradient>
+    <clipPath id="doughClip">
+      <path d="M96 268 C 110 196, 170 166, 256 166 C 342 166, 402 196, 416 268 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- back legs (darker, inside) -->
+  <path d="M170 380 L 154 470 L 176 470 L 196 380 Z" fill="url(#woodDark)"/>
+  <path d="M342 380 L 358 470 L 336 470 L 316 380 Z" fill="url(#woodDark)"/>
+
+  <!-- dough rising above the rim -->
+  <path d="M96 268 C 110 196, 170 166, 256 166 C 342 166, 402 196, 416 268 Z" fill="url(#dough)"/>
+  <!-- waveform kneaded into the dough -->
+  <g clip-path="url(#doughClip)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M112 238 L 150 238 L 172 208 L 196 262 L 224 190 L 256 270 L 288 190 L 316 262 L 340 208 L 362 238 L 400 238"
+          stroke="#3a8ee6" stroke-width="16"/>
+  </g>
+
+  <!-- trough body: wider at the top than at the bottom -->
+  <path d="M80 262 L 432 262 L 392 392 L 120 392 Z" fill="url(#wood)"/>
+  <!-- rim -->
+  <path d="M70 250 L 442 250 L 438 274 L 74 274 Z" fill="#7a4220"/>
+  <clipPath id="bodyClip"><path d="M80 262 L 432 262 L 392 392 L 120 392 Z"/></clipPath>
+  <g clip-path="url(#bodyClip)">
+  <!-- plank seams -->
+  <path d="M60 316 L 452 316" stroke="#7a4220" stroke-width="6" stroke-linecap="round"/>
+  <path d="M60 356 L 452 356" stroke="#7a4220" stroke-width="6" stroke-linecap="round" opacity="0.8"/>
+  <!-- grain -->
+  <g stroke="#e0a76a" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.55">
+    <path d="M130 292 C 180 286, 220 298, 280 290"/>
+    <path d="M300 300 C 340 294, 370 302, 400 296"/>
+    <path d="M150 336 C 200 330, 250 342, 300 334"/>
+    <path d="M160 374 C 210 368, 300 380, 360 372"/>
+  </g>
+  </g>
+
+  <!-- front legs, splayed -->
+  <path d="M124 384 L 98 478 L 128 478 L 154 384 Z" fill="url(#wood)"/>
+  <path d="M388 384 L 414 478 L 384 478 L 358 384 Z" fill="url(#wood)"/>
+  <!-- bottom rail -->
+  <path d="M116 388 L 396 388 L 393 402 L 119 402 Z" fill="#7a4220"/>
+
+  <!-- the lid, lifted and tilted open -->
+  <g transform="rotate(28 442 250)">
+    <path d="M70 224 L 446 224 L 446 250 L 72 250 Z" fill="url(#lid)"/>
+    <path d="M70 224 L 446 224 L 446 231 L 71 231 Z" fill="#e8b47a"/>
+    <!-- handle -->
+    <path d="M110 224 C 110 204, 160 204, 160 224" fill="none" stroke="#7a4220" stroke-width="12" stroke-linecap="round"/>
+  </g>
+</svg>

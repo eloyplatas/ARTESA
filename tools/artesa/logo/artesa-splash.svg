@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 400 348" width="400" height="348">
+  <defs>
+    <radialGradient id="bg" cx="0.5" cy="0.35" r="0.75">
+      <stop offset="0" stop-color="#2c2a28"/>
+      <stop offset="1" stop-color="#17181b"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="348" fill="url(#bg)"/>
+  <image href="artesa-mark.svg" x="120" y="22" width="160" height="160"/>
+  <text x="200" y="232" text-anchor="middle" font-family="Inter Display" font-weight="600" font-size="46" letter-spacing="1" fill="#f3e2c0">Artesa</text>
+  <text x="200" y="260" text-anchor="middle" font-family="Inter" font-weight="400" font-size="12.5" letter-spacing="4" fill="#c98a4b">AMASAR MÚSICA</text>
+  <rect x="170" y="276" width="60" height="2" rx="1" fill="#3a8ee6"/>
+</svg>
