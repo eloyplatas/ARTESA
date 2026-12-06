@@ -71,6 +71,7 @@
 #include "nsm.h"
 #include "opts.h"
 #include "plugin_scan_dialog.h"
+#include "ardour/windows_bridge.h"
 #include "public_editor.h"
 #include "splash.h"
 #include "ui_config.h"
@@ -803,6 +804,7 @@ ARDOUR_UI::load_from_application_api (const std::string& path)
 		}
 
 		if (!nsm_first_session_opened) {
+			ARDOUR::WindowsBridge::instance ().apply_environment ();
 			PluginScanDialog psd (true, false);
 			psd.start ();
 

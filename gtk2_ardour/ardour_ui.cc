@@ -96,6 +96,7 @@
 #include "ardour/port.h"
 #include "ardour/plugin_manager.h"
 #include "ardour/jsfx_plugin.h"
+#include "windows_bridge_ui.h"
 #include "ardour/process_thread.h"
 #include "ardour/profile.h"
 #include "ardour/revision.h"
@@ -1122,6 +1123,9 @@ ARDOUR_UI::every_second ()
 		jsfx_scan_tick = 0;
 		PluginManager::instance ().jsfx_refresh_if_changed ();
 	}
+
+	/* Artesa: Windows plugins (Wine + yabridge): detect, warn, auto-sync */
+	ArtesaWindowsBridge::tick ();
 
 	if (nsm && nsm->is_active ()) {
 		nsm->check ();

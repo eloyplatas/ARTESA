@@ -83,6 +83,7 @@
 #include "midi_tracer.h"
 #include "plugin_scan_dialog.h"
 #include "rc_option_editor.h"
+#include "windows_bridge_ui.h"
 #include "sfdb_ui.h"
 #include "transport_masters_dialog.h"
 #include "application_bar.h"
@@ -5135,6 +5136,73 @@ These settings will only take effect after %1 is restarted.\n\
 				_("Path:"),
 				sigc::mem_fun (*_rc_config, &RCConfiguration::get_plugin_path_jsfx),
 				G_SEARCHPATH_SEPARATOR));
+
+	/* Artesa: Windows plugins through the system's Wine + yabridge */
+	add_option (_("Plugins/Windows (yabridge)"), new OptionEditorHeading (_("Windows plugins (Wine + yabridge)")));
+
+	bo = new BoolOption (
+			"use-windows-bridge",
+			_("Use Windows plugins through yabridge"),
+			sigc::mem_fun (*_rc_config, &RCConfiguration::get_use_windows_bridge),
+			sigc::mem_fun (*_rc_config, &RCConfiguration::set_use_windows_bridge)
+			);
+	bo->set_note (string_compose (_("%1 does not include Wine or yabridge: it uses the ones installed on the system, "
+	                                "checks that they work together and keeps yabridge's plugin folders in sync."), PROGRAM_NAME));
+	add_option (_("Plugins/Windows (yabridge)"), bo);
+
+	add_option (_("Plugins/Windows (yabridge)"), new WindowsBridgeStatusPanel ());
+
+	add_option (_("Plugins/Windows (yabridge)"), new OptionEditorHeading (_("Automatic setup")));
+
+	bo = new BoolOption (
+			"windows-bridge-auto-sync",
+			_("Set up new Windows plugins automatically (yabridgectl sync)"),
+			sigc::mem_fun (*_rc_config, &RCConfiguration::get_windows_bridge_auto_sync),
+			sigc::mem_fun (*_rc_config, &RCConfiguration::set_windows_bridge_auto_sync)
+			);
+	bo->set_note (_("Watches the folders added with 'yabridgectl add'. When a plugin is installed or removed there, "
+	                "yabridgectl sync runs and the new plugins are scanned, without restarting."));
+	add_option (_("Plugins/Windows (yabridge)"), bo);
+
+	bo = new BoolOption (
+			"windows-bridge-warn-bad",
+			_("Warn at startup if Wine and yabridge do not work together"),
+			sigc::mem_fun (*_rc_config, &RCConfiguration::get_windows_bridge_warn_bad),
+			sigc::mem_fun (*_rc_config, &RCConfiguration::set_windows_bridge_warn_bad)
+			);
+	add_option (_("Plugins/Windows (yabridge)"), bo);
+
+	add_option (_("Plugins/Windows (yabridge)"), new OptionEditorHeading (_("Wine used by Artesa")));
+
+	EntryOption* eo = new EntryOption (
+			"windows-bridge-wine",
+			_("Wine for Windows plugins"),
+			sigc::mem_fun (*_rc_config, &RCConfiguration::get_windows_bridge_wine),
+			sigc::mem_fun (*_rc_config, &RCConfiguration::set_windows_bridge_wine)
+			);
+	eo->set_note (string_compose (_("Empty: the system's Wine. Otherwise a wine binary, or the folder of a portable Wine build "
+	                                "(containing bin/wine). Only %1 uses it (through WINELOADER); other hosts such as REAPER keep "
+	                                "using the system's Wine. Applies to plugins loaded afterwards."), PROGRAM_NAME));
+	add_option (_("Plugins/Windows (yabridge)"), eo);
+
+	eo = new EntryOption (
+			"windows-bridge-wineprefix",
+			_("Wine prefix for Windows plugins"),
+			sigc::mem_fun (*_rc_config, &RCConfiguration::get_windows_bridge_wineprefix),
+			sigc::mem_fun (*_rc_config, &RCConfiguration::set_windows_bridge_wineprefix)
+			);
+	eo->set_note (_("Empty: each plugin runs in the prefix it is installed in (recommended). Otherwise every Windows plugin "
+	                "runs in this prefix (WINEPREFIX), e.g. a test prefix for a newer Wine."));
+	add_option (_("Plugins/Windows (yabridge)"), eo);
+
+	eo = new EntryOption (
+			"windows-bridge-yabridgectl",
+			_("yabridgectl"),
+			sigc::mem_fun (*_rc_config, &RCConfiguration::get_windows_bridge_yabridgectl),
+			sigc::mem_fun (*_rc_config, &RCConfiguration::set_windows_bridge_yabridgectl)
+			);
+	eo->set_note (_("Empty: ~/.local/share/yabridge/yabridgectl, or yabridgectl from PATH. Otherwise the binary or its folder."));
+	add_option (_("Plugins/Windows (yabridge)"), eo);
 
 	/* END OF SECTIONS/OPTIONS etc */
 

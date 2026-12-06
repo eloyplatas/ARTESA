@@ -34,6 +34,7 @@
 #include "ardour/profile.h"
 #include "ardour/recent_sessions.h"
 #include "ardour/rc_configuration.h"
+#include "ardour/windows_bridge.h"
 #include "ardour/search_paths.h"
 #include "ardour/session.h"
 #include "ardour/session_utils.h"
@@ -403,6 +404,9 @@ void
 StartupFSM::show_plugin_scan_dialog ()
 {
 	set_state (WaitingForPlugins);
+
+	/* Artesa: Wine/yabridge environment and search paths before scanning */
+	ARDOUR::WindowsBridge::instance ().apply_environment ();
 
 	/* if the user does not ask to discover AU/VSTs at startup, or if this is Mixbus, then the plugin scan
 	 * that we run here, during startup, should only use the existing plugin cache (if any).

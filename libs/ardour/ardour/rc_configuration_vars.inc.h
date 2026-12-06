@@ -270,6 +270,14 @@ CONFIG_VARIABLE (std::string, plugin_path_vst, "plugin-path-vst", "@default@")
 CONFIG_VARIABLE (std::string, plugin_path_lxvst, "plugin-path-lxvst", "@default@")
 CONFIG_VARIABLE (std::string, plugin_path_vst3, "plugin-path-vst3", "@default@")
 CONFIG_VARIABLE (std::string, plugin_path_jsfx, "plugin-path-jsfx", "@default@")
+/* Artesa: Windows plugins through the system's Wine + yabridge */
+CONFIG_VARIABLE (bool, use_windows_bridge, "use-windows-bridge", true)
+CONFIG_VARIABLE (bool, windows_bridge_auto_sync, "windows-bridge-auto-sync", true)
+CONFIG_VARIABLE (bool, windows_bridge_warn_bad, "windows-bridge-warn-bad", true)
+CONFIG_VARIABLE (std::string, windows_bridge_wine, "windows-bridge-wine", "")
+CONFIG_VARIABLE (std::string, windows_bridge_wineprefix, "windows-bridge-wineprefix", "")
+CONFIG_VARIABLE (std::string, windows_bridge_yabridgectl, "windows-bridge-yabridgectl", "")
+CONFIG_VARIABLE (std::string, windows_bridge_signature, "windows-bridge-signature", "")
 
 /* denormal management */
 

@@ -100,6 +100,28 @@ Los nombres quedan separados de Ardour: ejecutable `artesa-9.x`, lanzador `artes
   **efectos por región**: forman parte del núcleo de Ardour y se mantienen activos.
 - Identidad propia: nombre, icono, pantalla de bienvenida y temas `*-artesa.colors`.
 
+## Plugins de Windows (Wine + yabridge)
+
+Artesa **no incluye** Wine ni yabridge: usa los del sistema y se encarga del resto
+(*Preferencias → Plugins → Windows (yabridge)*):
+
+- Al arrancar detecta `wine` y `yabridgectl` (en `~/.local/share/yabridge` o en el PATH)
+  y muestra sus versiones.
+- Juzga la combinación y **avisa al arrancar si no funciona**. Por ejemplo, yabridge 5.1.1
+  publicado con Wine 9.22 o posterior: las ventanas de los plugins no responden al ratón.
+  Las versiones de desarrollo de yabridge a partir de 5.1.1-47 sí llevan el arreglo.
+  Wine Staging 9.21 con yabridge 5.1.1 aparece como «combinación recomendada».
+- **Sincronización automática**: vigila las carpetas añadidas con `yabridgectl add`. Si
+  instalas o desinstalas un plugin ahí, ejecuta `yabridgectl sync --prune` y vuelve a
+  escanear los plugins, sin reiniciar. También hay botones «Sync now» y «Scan for new plugins».
+- Lista las carpetas sincronizadas y los plugins puenteados (formato, arquitectura y estado).
+- Añade `~/.vst/yabridge` a la ruta de VST2 de Linux. Los VST3 de `~/.vst3` ya se escanean siempre.
+  Los CLAP se sincronizan, pero Artesa todavía no carga plugins CLAP.
+- **Wine propio de Artesa (opcional)**: puedes indicar otro Wine (binario o carpeta de un
+  Wine portable con `bin/wine`) y otro prefijo. Solo Artesa los usa, a través de
+  `WINELOADER`/`WINESERVER`/`WINEPREFIX`. REAPER y los demás programas siguen con el Wine
+  del sistema. Sirve para probar un Wine nuevo sin tocar la configuración de trabajo.
+
 ## Interfaz (inspirada en Cubase y Studio One actuales)
 
 - **Tema «Artesa Graphite»** (por defecto): grafito neutro algo azulado en capas, un único

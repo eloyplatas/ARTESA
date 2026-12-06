@@ -116,6 +116,7 @@ libardour_sources = [
         'ltc_slave.cc',
         'lua_api.cc',
         'jsfx_plugin.cc',
+        'windows_bridge.cc',
         'luaproc.cc',
         'luascripting.cc',
         'lufs_meter.cc',
