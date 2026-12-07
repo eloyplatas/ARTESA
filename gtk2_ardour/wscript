@@ -41,8 +41,10 @@ gtk2_ardour_sources = [
         'ardour_ui_startup.cc',
         'ardour_window.cc',
         'audio_clock.cc',
+        'audio_clip_editor.cc',
         'audio_region_editor.cc',
         'audio_region_view.cc',
+        'audio_trigger_properties_box.cc',
         'audio_streamview.cc',
         'audio_time_axis.cc',
         'automation_controller.cc',
@@ -68,6 +70,7 @@ gtk2_ardour_sources = [
         'control_point_dialog.cc',
         'control_slave_ui.cc',
         'cross_cursor.cc',
+        'cuebox_ui.cc',
         'cue_editor.cc',
         'debug.cc',
         'dsp_stats_ui.cc',
@@ -163,6 +166,7 @@ gtk2_ardour_sources = [
         'midi_inspector.cc',
         'midi_list_editor.cc',
         'midi_region_view.cc',
+        'midi_trigger_properties_box.cc',
         'midi_selection.cc',
         'midi_streamview.cc',
         'midi_time_axis.cc',
@@ -327,6 +331,17 @@ gtk2_ardour_sources = [
         'transport_control_ui.cc',
         'transport_masters_dialog.cc',
         'transpose_dialog.cc',
+        'slot_properties_box.cc',
+        'trigger_clip_picker.cc',
+        'trigger_jump_dialog.cc',
+        'trigger_page.cc',
+        'trigger_region_list.cc',
+        'trigger_route_list.cc',
+        'trigger_source_list.cc',
+        'trigger_strip.cc',
+        'trigger_master.cc',
+        'trigger_ui.cc',
+        'triggerbox_ui.cc',
         'ui_config.cc',
         'utils.cc',
         'varispeed_dialog.cc',
@@ -936,7 +951,7 @@ def build(bld):
     for b in [ 'ardour' ] :
         obj = bld(
             target = b + '.keys',
-            source = [ b + '.keys.in', 'mixer.bindings', 'processor_box.bindings', 'step_editing.bindings', 'monitor.bindings', 'regionfx_box.bindings', 'automation.bindings' ],
+            source = [ b + '.keys.in', 'mixer.bindings', 'processor_box.bindings', 'step_editing.bindings', 'monitor.bindings', 'trigger.bindings', 'regionfx_box.bindings', 'automation.bindings' ],
             rule = a_rule
             )
         obj.install_path = bld.env['CONFDIR']

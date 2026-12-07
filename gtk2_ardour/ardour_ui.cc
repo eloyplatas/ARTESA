@@ -185,6 +185,8 @@
 #include "time_axis_view_item.h"
 #include "timers.h"
 #include "transport_masters_dialog.h"
+#include "trigger_page.h"
+#include "triggerbox_ui.h"
 #include "utils.h"
 #include "virtual_keyboard_window.h"
 #include "plugin_selector.h"
@@ -288,6 +290,7 @@ ARDOUR_UI::ARDOUR_UI (int *argcp, char **argvp[], const char* localedir)
 	, editor (0)
 	, mixer (0)
 	, recorder (0)
+	, trigger_page (0)
 	, nsm (0)
 	, _was_dirty (false)
 	, _mixer_on_top (false)
@@ -335,6 +338,7 @@ ARDOUR_UI::ARDOUR_UI (int *argcp, char **argvp[], const char* localedir)
 	, mixer_visibility_button (S_("Window|Mix"))
 	, prefs_visibility_button (S_("Window|Prefs"))
 	, recorder_visibility_button (S_("Window|Rec"))
+	, trigger_page_visibility_button (S_("Window|Cue"))
 	, nsm_first_session_opened (false)
 	, _loading_session (false)
 {
@@ -838,6 +842,7 @@ ARDOUR_UI::~ARDOUR_UI ()
 		delete meterbridge; meterbridge = 0;
 		delete save_as_dialog; save_as_dialog = 0;
 		delete duplicate_routes_dialog; duplicate_routes_dialog = 0;
+		delete trigger_page; trigger_page = 0;
 		delete recorder; recorder = 0;
 		delete editor; editor = 0;
 		delete mixer; mixer = 0;
@@ -2834,7 +2839,7 @@ ARDOUR_UI::add_route_dialog_response (int r)
 	std::shared_ptr<RouteGroup> route_group = add_route_dialog->route_group ();
 	AutoConnectOption oac = Config->get_output_auto_connect();
 	bool strict_io = add_route_dialog->use_strict_io ();
-	bool trigger_visibility = false; /* Artesa: no cue page */
+	bool trigger_visibility = add_route_dialog->show_on_cue_page ();
 
 	AddRouteDialog::TypeWanted type = add_route_dialog->type_wanted ();
 
@@ -3102,4 +3107,34 @@ ARDOUR_UI::setup_toplevel_window (Gtk::Window& window, const string& name, void*
 	window.signal_key_release_event().connect (sigc::bind (sigc::mem_fun (*this, &ARDOUR_UI::key_event_handler), &window), false);
 }
 
+void
+ARDOUR_UI::trigger_slot (int c, int r)
+{
+	if (!_basic_ui) {
+		return;
+	}
 
+	_basic_ui->bang_trigger_at (c, r);
+}
+
+void
+ARDOUR_UI::trigger_cue_row (int r)
+{
+	if (!_basic_ui) {
+		return;
+	}
+
+	_basic_ui->trigger_cue_row (r);
+}
+
+void
+ARDOUR_UI::stop_all_cues (bool immediately)
+{
+	_basic_ui->trigger_stop_all (immediately);
+}
+
+void
+ARDOUR_UI::stop_cues (int col, bool immediately)
+{
+	_basic_ui->trigger_stop_col (col, immediately);
+}

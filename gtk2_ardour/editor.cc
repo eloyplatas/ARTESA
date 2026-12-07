@@ -681,6 +681,7 @@ Editor::Editor ()
 	add_notebook_page (_("Tracks"), _("Tracks & Busses"), _routes->widget ());
 	add_notebook_page (_("Sources"), _("Sources"), _sources->widget ());
 	add_notebook_page (_("Regions"), _("Regions"), _regions->widget ());
+	add_notebook_page (_("Clips"), _("Clips"), _trigger_clip_picker);
 	add_notebook_page (_("Arrange"), _("Arrangement"), _sections->widget ());
 	add_notebook_page (_("Snaps"), _("Snapshots"), _snapshots->widget ());
 	add_notebook_page (_("Groups"), _("Track & Bus Groups"), _route_groups->widget ());
@@ -1276,6 +1277,7 @@ Editor::set_session (Session *t)
 	 * before the visible state has been loaded from instant.xml */
 	_leftmost_sample = session_gui_extents().first.samples();
 
+	_trigger_clip_picker.set_session (_session);
 	_application_bar.set_session (_session);
 	nudge_clock->set_session (_session);
 	_summary->set_session (_session);

@@ -323,6 +323,7 @@ AddRouteDialog::AddRouteDialog ()
 	insert_label.set_alignment (Gtk::ALIGN_END, Gtk::ALIGN_CENTER);
 	outer_box->pack_start (insert_label, false, false);
 	outer_box->pack_start (insert_at_combo, false, false);
+	outer_box->pack_start (show_on_cue_chkbox, false, false);
 
 	/* quick-add button (add item but don't close dialog) */
 	Gtk::Button* addnoclose_button = manage (new Gtk::Button(_("Add selected items (and leave dialog open)")));

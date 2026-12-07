@@ -37,30 +37,27 @@ PBD::ScopedConnection           mcp_session_connection;
 /** protocol name of the MCP HTTP surface (libs/surfaces/mcp_http) */
 const char* const mcp_protocol_name = "MCP";
 
+/* CPDeviceIdentifier has no default constructor: hand it back in a vector */
 bool
-find_mcp (ControlProtocolInfo*& cpi, CPDeviceIdentifier& cpdi)
+find_mcp (ControlProtocolInfo*& cpi, std::vector<CPDeviceIdentifier>& models)
 {
 	cpi = ControlProtocolManager::instance ().cpi_by_name (mcp_protocol_name);
 	if (!cpi) {
 		return false;
 	}
-	std::vector<CPDeviceIdentifier> const models = cpi->enumerate_device_models ();
-	if (models.empty ()) {
-		return false;
-	}
-	cpdi = models.front ();
-	return true;
+	models = cpi->enumerate_device_models ();
+	return !models.empty ();
 }
 
 bool
 mcp_running ()
 {
-	ControlProtocolInfo* cpi;
-	CPDeviceIdentifier   cpdi;
-	if (!mcp_session || !find_mcp (cpi, cpdi)) {
+	ControlProtocolInfo*            cpi;
+	std::vector<CPDeviceIdentifier> models;
+	if (!mcp_session || !find_mcp (cpi, models)) {
 		return false;
 	}
-	ControlProtocol* cp = cpi->get_instance (cpdi);
+	ControlProtocol* cp = cpi->get_instance (models.front ());
 	return cp && cp->active ();
 }
 
@@ -82,10 +79,10 @@ toggled ()
 		return;
 	}
 
-	ControlProtocolInfo* cpi;
-	CPDeviceIdentifier   cpdi;
+	ControlProtocolInfo*            cpi;
+	std::vector<CPDeviceIdentifier> models;
 
-	if (!mcp_session || !find_mcp (cpi, cpdi)) {
+	if (!mcp_session || !find_mcp (cpi, models)) {
 		if (mcp_session) {
 			PBD::error << _("The MCP server is not available in this build (libwebsockets missing).") << endmsg;
 		}
@@ -93,7 +90,8 @@ toggled ()
 		return;
 	}
 
-	ControlProtocolManager& cpm = ControlProtocolManager::instance ();
+	ControlProtocolManager&   cpm  = ControlProtocolManager::instance ();
+	CPDeviceIdentifier const& cpdi = models.front ();
 
 	if (mcp_action->get_active ()) {
 		if (!mcp_running ()) {

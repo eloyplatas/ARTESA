@@ -148,6 +148,7 @@ class MainClock;
 class Mixer_UI;
 class PublicEditor;
 class RecorderUI;
+class TriggerPage;
 class SaveAsDialog;
 class SaveTemplateDialog;
 class SessionDialog;
@@ -267,6 +268,7 @@ public:
 
 	PublicEditor&	  the_editor() { return *editor;}
 	Mixer_UI* the_mixer() { return mixer; }
+	TriggerPage* the_trigger_page() { return trigger_page; }
 
 	Gtk::Menu* shared_popup_menu ();
 
@@ -295,11 +297,16 @@ public:
 	XMLNode* editor_settings() const;
 	XMLNode* preferences_settings() const;
 	XMLNode* mixer_settings () const;
+	XMLNode* trigger_page_settings () const;
 	XMLNode* recorder_settings () const;
 	XMLNode* keyboard_settings () const;
 	XMLNode* clock_mode_settings () const;
 	XMLNode* tearoff_settings (const char*) const;
 
+	void trigger_slot (int c, int r);
+	void trigger_cue_row (int r);
+	void stop_all_cues (bool immediately);
+	void stop_cues (int c, bool immediately);
 
 	void save_ardour_state ();
 	gboolean configure_handler (GdkEventConfigure* conf);
@@ -430,6 +437,7 @@ private:
 	PublicEditor*  editor;
 	Mixer_UI*      mixer;
 	RecorderUI*    recorder;
+	TriggerPage*   trigger_page;
 	Gtk::Tooltips _tooltips;
 	NSM_Client*    nsm;
 	bool          _was_dirty;
@@ -644,6 +652,7 @@ private:
 	int         create_meterbridge ();
 	int         create_masters ();
 	int         create_recorder ();
+	int         create_trigger_page ();
 
 	Meterbridge  *meterbridge;
 
@@ -818,6 +827,7 @@ private:
 	ArdourWidgets::ArdourButton mixer_visibility_button;
 	ArdourWidgets::ArdourButton prefs_visibility_button;
 	ArdourWidgets::ArdourButton recorder_visibility_button;
+	ArdourWidgets::ArdourButton trigger_page_visibility_button;
 
 	bool key_press_focus_accelerator_handler (Gtk::Window& window, GdkEventKey* ev, Gtkmm2ext::BindingSet*);
 	bool try_gtk_accel_binding (GtkWindow* win, GdkEventKey* ev, bool translate, GdkModifierType modifier);

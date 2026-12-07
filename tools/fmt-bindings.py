@@ -321,7 +321,7 @@ if make_accelmap:
     # Merge in the "fixed" bindings that are not defined by the argument given to this program.
     # This covers things like the step editor, monitor and processor box bindings.
 
-    for hardcoded_bindings in ("mixer.bindings", "step_editing.bindings", "monitor.bindings", "processor_box.bindings", "regionfx_box.bindings", "automation.bindings"):
+    for hardcoded_bindings in ("mixer.bindings", "step_editing.bindings", "monitor.bindings", "processor_box.bindings", "trigger.bindings", "regionfx_box.bindings", "automation.bindings"):
         path = os.path.join(os.path.dirname(args.input), hardcoded_bindings)
         with open(path) as hardcoded:
             for hline in hardcoded:

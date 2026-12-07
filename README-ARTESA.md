@@ -44,8 +44,6 @@ Los nombres quedan separados de Ardour: ejecutable `artesa-9.x`, lanzador `artes
 
 ## Qué se ha quitado
 
-- **Superficies de control**: todas (Mackie, OSC, Generic MIDI, Push 2, Launchpad, FaderPort,
-  Console1, US-2400, websockets…), salvo el servidor MCP.
 - **Vídeo**: línea de tiempo de vídeo, monitor (xjadeo), servidor (harvid), importar/exportar
   vídeo, bloqueo de regiones a vídeo y sus preferencias. Se mantiene el *pull-up* de timecode
   y la exportación MP3 por ffmpeg.
@@ -56,9 +54,6 @@ Los nombres quedan separados de Ardour: ejecutable `artesa-9.x`, lanzador `artes
 - **Avisos y actualizaciones**: anuncios, pingback, pantalla «nag» al exportar.
 - **Descargas**: descarga de librerías y de sesiones demo.
 - **Importar sesiones de Pro Tools** (`libs/ptformat`).
-- **Página de clips/triggers** estilo Ableton: pestaña «Cue», rejilla de triggers en el mezclador,
-  panel de clips del editor, propiedades de slots, botones de Cue en la barra, preferencias de Triggering.
-  El motor de triggers sigue en libardour para no romper la compatibilidad de las sesiones.
 - **Beatbox**, ventanas de prueba/depuración (canvas test, toolbar test, curvetest, evtest, idle-o-meter).
 - **Utilidades sin interfaz**: `headless/`, `luasession/`, `session_utils/`.
 
@@ -93,9 +88,13 @@ Los nombres quedan separados de Ardour: ejecutable `artesa-9.x`, lanzador `artes
       carpeta hermana `Data` si la raíz se llama `Effects` (como en REAPER), o `<raíz>/Data` en otro caso.
     - Protección: si un JSFX produce inf/NaN, ese bloque se silencia y se avisa una vez en el Log.
       Así no se rompe el bus ni los medidores.
-- **Servidor MCP para IA** (`libs/surfaces/mcp_http`): única superficie de control. Se activa en
-  *Preferencias → Superficies de control → MCP HTTP Server*. Punto de acceso:
-  `http://127.0.0.1:4820/mcp`. Admite el tipo `jsfx` para listar e insertar plugins.
+- **Servidor MCP para IA** (`libs/surfaces/mcp_http`): **apagado por defecto**. Se enciende y apaga
+  con *Edit → MCP Server for Claude* (o en *Preferencias → Control Surfaces*), y recuerda el
+  estado. Punto de acceso: `http://127.0.0.1:4820/mcp`. Admite el tipo `jsfx` para listar e
+  insertar plugins.
+- **Superficies de control y página Cue de Ardour**: se conservan todas las superficies (Mackie,
+  OSC, Generic MIDI, Push 2, Launchpad, FaderPort, Console1, US-2400, web surfaces…; Maschine 2
+  con `--maschine`) y la página de clips/triggers estilo Ableton («Cue»), igual que en Ardour.
 - **Analizador en tiempo real** (RTA), **time-stretch StaffPad**, **Rubber Band** y
   **efectos por región**: forman parte del núcleo de Ardour y se mantienen activos.
 - Identidad propia: nombre, icono, pantalla de bienvenida y temas `*-artesa.colors`.
@@ -142,7 +141,7 @@ Todo es configurable desde *Preferencias → Apariencia* (tema, botones planos, 
 
 ## Conectar Claude (MCP)
 
-Con la superficie activada, añade el servidor a tu cliente MCP como servidor HTTP
+Con el servidor encendido (*Edit → MCP Server for Claude*), añade el servidor a tu cliente MCP como servidor HTTP
 (streamable) en `http://127.0.0.1:4820/mcp`. Ejemplo con Claude Code:
 
 ```sh

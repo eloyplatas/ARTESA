@@ -55,6 +55,7 @@
 #include "ardour/audio_backend.h"
 #include "ardour/audioengine.h"
 #include "ardour/jsfx_plugin.h"
+#include "ardour/clip_library.h"
 #include "ardour/control_protocol_manager.h"
 #include "ardour/dB.h"
 #include "ardour/parameter_descriptor.h"
@@ -1432,6 +1433,64 @@ protected:
 	virtual void port_changed () = 0;
 };
 
+class TriggerPortSelectOption : public PortSelectOption
+{
+public:
+	TriggerPortSelectOption (RCConfiguration* c, SessionHandlePtr* shp)
+		: PortSelectOption (c, shp,
+		                    _("TriggerBoxes will be connected to this port when it is set."),
+		                    X_("default-trigger-input-port"),
+		                    _("Default trigger input:"),
+		                    ARDOUR::DataType::MIDI,
+		                    ARDOUR::PortFlags (ARDOUR::IsOutput|ARDOUR::IsTerminal)) {
+		/* cannot call from parent due to the method being pure virtual */
+		update_port_combo ();
+	}
+
+	void port_changed ()
+	{
+		if (_ignore_change) {
+			return;
+		}
+		TreeModel::iterator active = _combo.get_active ();
+		string new_port = (*active)[_port_columns.full_name];
+		_rc_config->set_default_trigger_input_port (new_port);
+		/* everything that needs it will pick up the new port via ParameterChanged */
+	}
+
+	void update_selection ()
+	{
+		int n;
+		Gtk::TreeModel::Children children = _store->children();
+		Gtk::TreeModel::Children::iterator i = children.begin();
+		++i; /* skip "Disconnected" */
+
+		std::string const& pn = _rc_config->get_default_trigger_input_port ();
+		std::shared_ptr<Port> port;
+
+		PBD::Unwinder<bool> uw (_ignore_change, true);
+
+		/* try match preference with available port-names */
+		for (n = 1;  i != children.end(); ++i, ++n) {
+			string port_name = (*i)[_port_columns.full_name];
+			if (port_name == pn) {
+				_combo.set_active (n);
+				return;
+			}
+		}
+
+		if (pn.empty ()) {
+			_combo.set_active (0); /* disconnected */
+		} else {
+			/* The port is currently not available, retain preference */
+			TreeModel::Row row = *_store->append ();
+			row[_port_columns.full_name] = pn;
+			row[_port_columns.short_name] = (pn).substr ((pn).find (':') + 1);
+			_combo.set_active (n);
+		}
+	}
+
+};
 
 class ControlSurfacesOptions : public OptionEditorMiniPage
 {
@@ -2794,6 +2853,8 @@ RCOptionEditor::RCOptionEditor ()
 	_mixer_strip_visibility.add (0, X_("Output"), _("Output"));
 	_mixer_strip_visibility.add (0, X_("Comments"), _("Comments"));
 	_mixer_strip_visibility.add (0, X_("VCA"), _("VCA Assigns"));
+	_mixer_strip_visibility.add (0, X_("TriggerGrid"), _("Trigger Grid"));
+	_mixer_strip_visibility.add (0, X_("TriggerMaster"), _("Trigger Masters"));
 
 #ifndef MIXBUS
 	add_option (_("Appearance/Mixer"),
@@ -2868,6 +2929,14 @@ RCOptionEditor::RCOptionEditor ()
 					sigc::mem_fun (UIConfiguration::instance(), &UIConfiguration::set_show_secondary_clock)
 					));
 	}
+
+	add_option (_("Appearance/Application Bar"),
+	     new BoolOption (
+		     "show-toolbar-cuectrl",
+		     _("Display Cue Rec/Play Controls"),
+		     sigc::mem_fun (UIConfiguration::instance(), &UIConfiguration::get_show_toolbar_cuectrl),
+		     sigc::mem_fun (UIConfiguration::instance(), &UIConfiguration::set_show_toolbar_cuectrl)
+		     ));
 
 	add_option (_("Appearance/Application Bar"),
 	     new BoolOption (
@@ -5215,6 +5284,32 @@ These settings will only take effect after %1 is restarted.\n\
 	eo->set_note (_("Empty: ~/.local/share/yabridge/yabridgectl, or yabridgectl from PATH. Otherwise the binary or its folder."));
 	add_option (_("Plugins/Windows (yabridge)"), eo);
 
+	/* trigger launcing */
+
+	add_option (_("Triggering"), new OptionEditorHeading (_("Triggering")));
+
+	TriggerPortSelectOption* dtip  = new TriggerPortSelectOption (_rc_config, this);
+
+	set_tooltip (dtip->tip_widget(), _("If set, this identifies the input MIDI port that will be automatically connected to trigger boxes.\n\n"
+	                                   "It is intended to be connected to a NxN pad device (such as the Ableton Push 2 or Novation Launchpad)\n"
+	                                   "or a regular MIDI device capable of sending sequential note numbers (like a typical keyboard)"));
+	add_option (_("Triggering"), dtip);
+	add_option (_("Triggering"),
+	            new RcActionButton (_("Clear all custom trigger MIDI bindings"), sigc::ptr_fun (TriggerBox::clear_custom_midi_bindings)));
+
+	add_option (_("Triggering"), new OptionEditorHeading (_("Clip Library")));
+
+	add_option (_("Triggering"), new DirectoryOption (
+			    X_("clip-library-dir"),
+			    _("User writable Clip Library:"),
+			    sigc::mem_fun (*_rc_config, &RCConfiguration::get_clip_library_dir),
+			    sigc::mem_fun (*_rc_config, &RCConfiguration::set_clip_library_dir)
+			    ));
+
+	add_option (_("Triggering"),
+			new RcActionButton (_("Reset Clip Library Dir"),
+				sigc::mem_fun (*this, &RCOptionEditor::reset_clip_library_dir)));
+
 	/* END OF SECTIONS/OPTIONS etc */
 
 	Widget::show_all ();
@@ -5310,6 +5405,11 @@ RCOptionEditor::parameter_changed (string const & p)
 	} else if (p == "conceal-vst2-if-vst3-exists") {
 		plugin_scan_refresh ();
 	}
+}
+
+void RCOptionEditor::reset_clip_library_dir () {
+	_rc_config->set_clip_library_dir ("@default@");
+	clip_library_dir (false);
 }
 
 void RCOptionEditor::show_audio_setup () {

@@ -241,6 +241,7 @@ This mode provides many different operations on both regions and control points,
 @edit|Editor/cut-paste-section|                 <@PRIMARY@><@TERTIARY@>x|cut \& paste section
 @mmode|Editing/set-mouse-mode-cut|                                      c|cut mode
 @editing|Editing/editor-copy|                                <@PRIMARY@>c|copy
+@wvis|Common/show-trigger|                                <@SECONDARY@>c|show cues page
 @edit|Editor/editor-crop|                      <@PRIMARY@><@SECONDARY@>c|crop range
 @edit|Editor/copy-paste-section|                <@PRIMARY@><@TERTIARY@>c|copy \& paste section
 @edit|Editor/delete-section|               <@PRIMARY@><@TERTIARY@>Delete|delete section

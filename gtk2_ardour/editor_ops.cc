@@ -128,6 +128,7 @@
 #include "timers.h"
 #include "transpose_dialog.h"
 #include "transform_dialog.h"
+#include "triggerbox_ui.h"
 #include "ui_config.h"
 #include "utils.h"
 #include "vca_time_axis.h"
@@ -6369,6 +6370,16 @@ Editor::play_solo_selection (bool restart)
 		_session->request_cancel_play_range();
 		transition_to_rolling (true);
 
+	} else if (! selection->triggers.empty()) {  //a Trigger is selected, so we solo its parent Stripable
+		TriggerSelection ts = selection->triggers;
+		TriggerEntry* entry = *ts.begin();
+		TriggerPtr slot = entry->trigger();
+		ARDOUR::SessionObject *obj = slot->box().owner();
+		std::shared_ptr<Stripable> shared_strip = _session->stripable_by_id(obj->id());
+		StripableList sl;  sl.push_back(std::shared_ptr<Stripable>(shared_strip));
+		_session->solo_selection (sl, true);
+		_session->request_cancel_play_range();
+		slot->bang();  //ToDo:  how will this work with Gate+Repeat ?
 	} else if (! selection->regions.empty()) {  //solo any tracks with selected regions, and roll
 		StripableList sl = tracklist_to_stripables (get_tracks_for_range_action());
 		_session->solo_selection (sl, true);

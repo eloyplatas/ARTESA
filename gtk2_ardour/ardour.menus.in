@@ -173,6 +173,17 @@
         <menuitem action='set-session-end-from-playhead'/>
       </menu>
 
+      <menu action="CueMenu">
+        <menuitem action='trigger-cue-0'/>
+        <menuitem action='trigger-cue-1'/>
+        <menuitem action='trigger-cue-2'/>
+        <menuitem action='trigger-cue-3'/>
+        <menuitem action='trigger-cue-4'/>
+        <menuitem action='trigger-cue-5'/>
+        <menuitem action='trigger-cue-6'/>
+        <menuitem action='trigger-cue-7'/>
+      </menu>
+
       <separator/>
       <menuitem action='ToggleTimeMaster'/>
       <menuitem action='TogglePunch'/>
@@ -439,6 +450,8 @@
         <menuitem action='sequence-regions'/>
       </menu>
       <menu action='RegionMenuMarkers'>
+        <menuitem action='add-region-cue-marker'/>
+        <menuitem action='clear-region-cue-markers'/>
         <separator/>
         <menuitem action='make-region-markers-cd'/>
         <menuitem action='make-region-markers-global'/>
@@ -635,6 +648,9 @@
       <menuitem action='ToggleGroupTabs'/>
       <menuitem action='show-marker-lines'/>
 
+      <separator/>
+      <menuitem action='ToggleTriggerList'/>
+      <menuitem action='ToggleTriggerProps'/>
 
       <separator/>
       <menuitem action='ToggleMixerList'/>
@@ -673,6 +689,12 @@
         <menuitem action='hide-recorder'/>
         <menuitem action='attach-recorder'/>
         <menuitem action='detach-recorder'/>
+      </menu>
+      <menu action='TriggerMenu'>
+        <menuitem action='show-trigger'/>
+        <menuitem action='hide-trigger'/>
+        <menuitem action='attach-trigger'/>
+        <menuitem action='detach-trigger'/>
       </menu>
       <menu action='PrefsMenu'>
         <menuitem action='show-preferences'/>
@@ -775,6 +797,12 @@
     <menuitem action='detach-preferences'/>
   </popup>
 
+  <popup action="triggerTabbableButtonMenu" accelerators='true'>
+    <menuitem action='show-trigger'/>
+    <menuitem action='hide-trigger'/>
+    <menuitem action='attach-trigger'/>
+    <menuitem action='detach-trigger'/>
+  </popup>
 
   <popup action="RulerMenuPopup" accelerators='true'>
     <menuitem action="toggle-minsec-ruler"/>
@@ -852,6 +880,7 @@
 <popup name='MarkerShowMenu' accelerators='true'>
    <menuitem action='show-all-markers'/>
    <menuitem action='show-cd-markers'/>
+   <menuitem action='show-cue-markers'/>
    <menuitem action='show-scene-markers'/>
    <menuitem action='show-location-markers'/>
 </popup>
@@ -912,6 +941,8 @@
       <menuitem action='sequence-regions'/>
     </menu>
     <menu action='RegionMenuMarkers'>
+      <menuitem action='add-region-cue-marker'/>
+      <menuitem action='clear-region-cue-markers'/>
       <separator/>
       <menuitem action='make-region-markers-cd'/>
       <menuitem action='make-region-markers-global'/>

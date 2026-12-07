@@ -75,6 +75,7 @@
 #include "midi_selection.h"
 #include "region_selection.h"
 #include "selection_memento.h"
+#include "trigger_clip_picker.h"
 #include "tempo_curve.h"
 
 
@@ -1007,6 +1008,7 @@ private:
 	Gtk::VBox           edit_controls_vbox;
 	Gtk::HBox           edit_controls_hbox;
 
+	TriggerClipPicker    _trigger_clip_picker;
 
 	void control_vertical_zoom_in_all ();
 	void control_vertical_zoom_out_all ();
