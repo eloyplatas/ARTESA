@@ -90,6 +90,7 @@
 #include "ardour/lv2_plugin.h"
 
 #include "control_protocol/control_protocol.h"
+#include "mcp_toggle.h"
 
 #include "pbd/i18n.h"
 
@@ -751,6 +752,7 @@ ARDOUR_UI::install_dependent_actions ()
 	/* XXX */
 
 	ActionManager::register_action (common_actions, X_("menu-show-preferences"), _("Preferences"), sigc::bind (sigc::mem_fun (*this, &ARDOUR_UI::show_tabbable), rc_option_editor));
+	ArtesaMCP::register_actions (common_actions);
 
 	ActionManager::register_action (common_actions, X_("hide-editor"), _("Hide"), sigc::bind (sigc::mem_fun (*this, &ARDOUR_UI::hide_tabbable), editor));
 	ActionManager::register_action (common_actions, X_("hide-mixer"), _("Hide"), sigc::bind (sigc::mem_fun (*this, &ARDOUR_UI::hide_tabbable), mixer));

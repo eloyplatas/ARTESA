@@ -44,6 +44,7 @@
 #include "ardour/session.h"
 
 #include "control_protocol/control_protocol.h"
+#include "mcp_toggle.h"
 #include "control_protocol/basic_ui.h"
 
 #include "gtkmm2ext/keyboard.h"
@@ -108,6 +109,8 @@ ARDOUR_UI::set_session (Session *s)
 	}
 
 	_basic_ui = new BasicUI (*s);
+
+	ArtesaMCP::set_session (s);
 
 	/* adjust sensitivity of menu bar options to reflect presence/absence
 	 * of session

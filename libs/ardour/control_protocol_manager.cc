@@ -861,24 +861,6 @@ ControlProtocolManager::use_state ()
 		}
 	}
 
-	/* Artesa: the MCP server (for Claude) is on by default, unless the user
-	 * explicitly turned it off. This also covers configs saved before the
-	 * per-device surface state existed. */
-	std::vector<CPDeviceIdentifier> mcp_devices;
-	for (auto const & d : _devices) {
-		if (d.first.protocol_name == X_("MCP") && d.second.requested_status == Unrequested) {
-			mcp_devices.push_back (d.first);
-		}
-	}
-	for (auto const & cpdi : mcp_devices) {
-		ControlProtocolInfo* cpi = cpi_by_name (cpdi.protocol_name);
-		if (cpi && !cpi->get_instance (cpdi)) {
-			/* as if the user had enabled it: an auto-activated surface that is
-			 * not a detected device is dropped by probe_midi_control_protocols() */
-			user_activate (cpdi);
-		}
-	}
-
 	return 0;
 }
 

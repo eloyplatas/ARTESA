@@ -406,9 +406,14 @@ children = [
         # arch independent data
         'share/export',
         'share/media',
+        'share/midi_maps',
+        'share/mcp',
+        'share/osc',
         'share/patchfiles',
         'share/plugin_metadata',
         'share/scripts',
+        'share/us2400',
+        'share/web_surfaces',
         # frontends
         'gtk2_ardour',
         # shared helper binaries (plugin-scanner, exec-wrapper)
@@ -918,6 +923,8 @@ def options(opt):
                     help="Run tests after build")
     opt.add_option('--single-tests', action='store_true', default=False, dest='single_tests',
                     help="Build a single executable for each unit test")
+    opt.add_option('--maschine', action='store_true', default=False, dest='maschine',
+                    help='Compile with support for NI-Maschine')
     opt.add_option('--generic', action='store_true', default=False, dest='generic',
                     help='Compile with -arch i386 (OS X ONLY)')
     opt.add_option('--ppc', action='store_true', default=False, dest='ppc',

@@ -353,6 +353,8 @@
         <menuitem action='script-8'/>
         <menuitem action='script-9'/>
       </menu>
+      <separator/>
+      <menuitem action='toggle-mcp-server'/>
 #ifndef __APPLE__
       <separator/>
 #endif
