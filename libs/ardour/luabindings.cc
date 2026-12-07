@@ -289,6 +289,7 @@ CLASSKEYS(ARDOUR::ChanMapping);
 CLASSKEYS(ARDOUR::ControlProtocolInfo);
 CLASSKEYS(ARDOUR::ControlProtocolManager);
 CLASSKEYS(ARDOUR::CoreSelection);
+CLASSKEYS(ARDOUR::CPDeviceIdentifier);
 CLASSKEYS(ARDOUR::DSP::DspShm);
 CLASSKEYS(ARDOUR::DataType);
 CLASSKEYS(ARDOUR::FluidSynth);
@@ -337,6 +338,7 @@ CLASSKEYS(Evoral::ControlEvent);
 CLASSKEYS(std::list<Evoral::ControlEvent*>);
 CLASSKEYS(std::list<ARDOUR::TimelineRange>);
 CLASSKEYS(std::list<ARDOUR::ControlProtocolInfo>);
+CLASSKEYS(std::list<ARDOUR::CPDeviceIdentifier>);
 
 CLASSKEYS(std::vector<Evoral::Parameter>);
 CLASSKEYS(std::vector<ARDOUR::Plugin::PresetRecord>);
@@ -1708,13 +1710,17 @@ LuaBindings::common (lua_State* L)
 		.addFunction ("is_compound", &Region::is_compound)
 		.addFunction ("captured_xruns", &Region::captured_xruns)
 
-		.addFunction ("has_transients", &Region::has_transients)
-		.addFunction ("transients", (AnalysisFeatureList (Region::*)())&Region::transients)
-
 		.addFunction ("load_plugin", &Region::load_plugin)
 		.addFunction ("add_plugin", &Region::add_plugin)
 		.addFunction ("remove_plugin", &Region::add_plugin)
 		.addFunction ("nth_plugin", &Region::nth_plugin)
+
+		.addFunction ("has_transients", &Region::has_transients)
+		.addFunction ("transients", (AnalysisFeatureList (Region::*)())&Region::transients)
+		.addFunction ("add_transient", &Region::add_transient)
+		.addFunction ("remove_transient", &Region::remove_transient)
+		.addFunction ("clear_transients", &Region::clear_transients)
+		.addFunction ("update_transient", &Region::update_transient)
 
 		/* editing operations */
 		.addFunction ("set_length", &Region::set_length)
@@ -2309,6 +2315,12 @@ LuaBindings::common (lua_State* L)
 
 		// RouteList == std::list<std::shared_ptr<Route> >
 		.beginConstStdList <std::shared_ptr<Route> > ("RouteList")
+		.endClass ()
+
+		.beginStdList <ControlProtocolInfo*> ("CPIList")
+		.endClass ()
+
+		.beginStdList <CPDeviceIdentifier> ("CPDList")
 		.endClass ()
 
 		// StripableList == std::list<std::shared_ptr<Stripable> >
@@ -3128,11 +3140,16 @@ LuaBindings::common (lua_State* L)
 		.addFunction ("n_vcas", &VCAManager::n_vcas)
 		.endClass()
 
+		.beginClass <CPDeviceIdentifier> ("CPDeviceIdentifier")
+		.addData ("protocol_name", &CPDeviceIdentifier::protocol_name)
+		.addData ("manufacturer", &CPDeviceIdentifier::manufacturer)
+		.addData ("device_name", &CPDeviceIdentifier::device_name)
+		.endClass()
 
 		.beginClass <ControlProtocolInfo> ("ControlProtocolInfo")
 		.addData ("name", &ControlProtocolInfo::name)
 		.addFunction ("active", &ControlProtocolInfo::active)
-		.addFunction ("enumerate_device_models", &ControlProtocolInfo::enumerate_device_models)
+		.addFunction ("is_active", &ControlProtocolInfo::is_active)
 		.endClass()
 
 		.beginConstStdList <ControlProtocolInfo*> ("ControlProtocolInfoList")
@@ -3140,9 +3157,13 @@ LuaBindings::common (lua_State* L)
 
 		.beginClass <ControlProtocolManager> ("ControlProtocolManager")
 		.addStaticFunction ("manager", &ControlProtocolManager::instance)
+		.addFunction ("devices", &ControlProtocolManager::devices)
 		.addFunction ("control_protocol_infos", &ControlProtocolManager::control_protocol_infos)
-		.addFunction ("activate", &ControlProtocolManager::activate)
-		.addFunction ("deactivate", &ControlProtocolManager::deactivate)
+		.addFunction ("cpi_by_name", &ControlProtocolManager::cpi_by_name)
+		.addFunction ("activate", &ControlProtocolManager::user_activate)
+		.addFunction ("deactivate", &ControlProtocolManager::user_deactivate)
+		.addFunction ("auto_activate", &ControlProtocolManager::auto_activate)
+		.addFunction ("auto_deactivate", &ControlProtocolManager::auto_deactivate)
 		.endClass()
 
 
