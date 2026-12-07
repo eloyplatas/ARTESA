@@ -8,7 +8,7 @@ VALGRIND_OPTIONS="$VALGRIND_OPTIONS --error-limit=no"
 #VALGRIND_OPTIONS="$VALGRIND_OPTIONS -q --vgdb-error=0"
 
 TOP=`dirname "$0"`/..
-. $TOP/build/gtk2_ardour/ardev_common_waf.sh
+. "$TOP/build/gtk2_ardour/ardev_common_waf.sh"
 if uname | grep -q arwin; then
 	OBJSUPP="--suppressions=${TOP}/tools/objc.supp"
 fi
@@ -18,4 +18,4 @@ exec valgrind --tool=memcheck \
 	--track-origins=yes \
 	--suppressions=${TOP}/tools/valgrind.supp \
 	$OBJSUPP \
-	$TOP/$EXECUTABLE "$@"
+	"$TOP/$EXECUTABLE" "$@"
