@@ -278,6 +278,12 @@ CONFIG_VARIABLE (std::string, windows_bridge_wine, "windows-bridge-wine", "")
 CONFIG_VARIABLE (std::string, windows_bridge_wineprefix, "windows-bridge-wineprefix", "")
 CONFIG_VARIABLE (std::string, windows_bridge_yabridgectl, "windows-bridge-yabridgectl", "")
 CONFIG_VARIABLE (std::string, windows_bridge_signature, "windows-bridge-signature", "")
+/* Artesa: AI (ONNX Runtime) */
+CONFIG_VARIABLE (std::string, ai_onnxruntime, "ai-onnxruntime", "")
+CONFIG_VARIABLE (std::string, ai_device, "ai-device", "Auto")
+CONFIG_VARIABLE (std::string, ai_models_dir, "ai-models-dir", "")
+CONFIG_VARIABLE (std::string, stems_model, "stems-model", "htdemucs")
+CONFIG_VARIABLE (bool, stems_mute_original, "stems-mute-original", true)
 
 /* denormal management */
 

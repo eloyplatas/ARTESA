@@ -418,7 +418,8 @@
         <menuitem action='deinterlace-midi'/>
         <menuitem action='show-region-list-editor'/>
       </menu>
-      <menu action='RegionMenuGain'>
+      <menuitem action='separate-stems'/>
+        <menu action='RegionMenuGain'>
         <menuitem action='toggle-opaque-region'/>
         <menuitem action='toggle-region-mute'/>
         <menuitem action='normalize-region'/>
@@ -968,7 +969,8 @@
       <menuitem action='add-range-markers-from-region'/>
       <menuitem action='set-selection-from-region'/>
     </menu>
-    <menu action='RegionMenuGain'>
+    <menuitem action='separate-stems'/>
+        <menu action='RegionMenuGain'>
       <menuitem action='toggle-opaque-region'/>
       <menuitem action='toggle-region-mute'/>
       <menuitem action='normalize-region'/>

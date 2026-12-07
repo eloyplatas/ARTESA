@@ -1,0 +1,601 @@
+/*
+ * Copyright (C) 2026 Artesa
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 2 of the License, or
+ * (at your option) any later version.
+ */
+
+#include <algorithm>
+#include <cstdio>
+#include <set>
+
+#include <sndfile.h>
+
+#include <glib/gstdio.h>
+#include <glibmm/fileutils.h>
+#include <glibmm/main.h>
+#include <glibmm/miscutils.h>
+
+#include <ytkmm/stock.h>
+#include <ytkmm/table.h>
+
+#include "pbd/compose.h"
+#include "pbd/error.h"
+#include "pbd/file_utils.h"
+
+#include "ardour/audioregion.h"
+#include "ardour/rc_configuration.h"
+#include "ardour/route_group.h"
+#include "ardour/session.h"
+#include "ardour/track.h"
+
+#include "ai/models.h"
+#include "ai/runtime.h"
+
+#include "editing.h"
+#include "public_editor.h"
+#include "stem_separation_dialog.h"
+
+#include "pbd/i18n.h"
+
+using namespace ARDOUR;
+using namespace ArtesaAI;
+using std::string;
+
+static string
+human_size (uint64_t b)
+{
+	char buf[32];
+	snprintf (buf, sizeof (buf), "%.0f MB", b / 1e6);
+	return buf;
+}
+
+static string
+stem_title (string const& s)
+{
+	if (s == "drums") return _("Drums");
+	if (s == "bass") return _("Bass");
+	if (s == "other") return _("Other");
+	if (s == "vocals") return _("Vocals");
+	if (s == "guitar") return _("Guitar");
+	if (s == "piano") return _("Piano");
+	return s;
+}
+
+bool
+StemSeparationDialog::ensure_runtime ()
+{
+	Models::set_dir (Config->get_ai_models_dir ());
+	return Runtime::instance ().load (Config->get_ai_onnxruntime ());
+}
+
+StemSeparationDialog::StemSeparationDialog (std::shared_ptr<AudioRegion> r, ARDOUR::Session* s)
+	: ArdourDialog (_("Separate Stems"), false)
+	, _region (r)
+	, _btn_runtime_cpu (_("Download ONNX Runtime (CPU)"))
+	, _btn_runtime_gpu (_("Download ONNX Runtime (NVIDIA GPU)"))
+	, _btn_model_download (_("Download model"))
+	, _mute_original (_("Mute the original region"))
+	, _job (None)
+	, _done (false)
+	, _cancel (false)
+	, _fraction (0)
+	, _ok (false)
+	, _rate (48000)
+{
+	set_session (s);
+	set_skip_taskbar_hint (true);
+	set_resizable (false);
+
+	_region_label.set_alignment (0, 0.5);
+	_region_label.set_markup (string_compose (_("<b>%1</b>  (%2 channel(s), %3 s)"),
+	                                          Glib::Markup::escape_text (r->name ()), r->n_channels (),
+	                                          (int)(r->length ().samples () / (double)s->sample_rate ())));
+
+	_runtime_label.set_alignment (0, 0.5);
+	_runtime_label.set_line_wrap (true);
+	_runtime_label.set_size_request (520, -1);
+	_runtime_buttons.set_spacing (6);
+	_runtime_buttons.pack_start (_btn_runtime_cpu, false, false);
+	_runtime_buttons.pack_start (_btn_runtime_gpu, false, false);
+	_btn_runtime_cpu.signal_clicked ().connect (sigc::bind (sigc::mem_fun (*this, &StemSeparationDialog::download_runtime), false));
+	_btn_runtime_gpu.signal_clicked ().connect (sigc::bind (sigc::mem_fun (*this, &StemSeparationDialog::download_runtime), true));
+
+	for (auto const& m : Models::catalog ()) {
+		_model_combo.append_text (m.title);
+	}
+	ModelInfo const* cfg = Models::find (Config->get_stems_model ());
+	_model_combo.set_active (cfg ? (int)(cfg - &Models::catalog ()[0]) : 0);
+	_model_combo.signal_changed ().connect (sigc::mem_fun (*this, &StemSeparationDialog::model_changed));
+
+	_model_label.set_alignment (0, 0.5);
+	_model_label.set_line_wrap (true);
+	_model_label.set_size_request (520, -1);
+	_btn_model_download.signal_clicked ().connect (sigc::mem_fun (*this, &StemSeparationDialog::download_model));
+
+	_stems_box.set_spacing (8);
+
+	_mute_original.set_active (Config->get_stems_mute_original ());
+
+	_status.set_alignment (0, 0.5);
+	_status.set_line_wrap (true);
+	_status.set_size_request (520, -1);
+
+	Gtk::Table* t = Gtk::manage (new Gtk::Table (7, 2));
+	t->set_spacings (6);
+	int row = 0;
+	Gtk::Label* l;
+#define LABEL(txt) l = Gtk::manage (new Gtk::Label (txt)); l->set_alignment (1, 0.5); t->attach (*l, 0, 1, row, row + 1, Gtk::FILL, Gtk::FILL);
+	LABEL (_("Region:"));
+	t->attach (_region_label, 1, 2, row, row + 1); ++row;
+	LABEL (_("Engine:"));
+	t->attach (_runtime_label, 1, 2, row, row + 1); ++row;
+	t->attach (_runtime_buttons, 1, 2, row, row + 1, Gtk::FILL, Gtk::SHRINK); ++row;
+	LABEL (_("Model:"));
+	t->attach (_model_combo, 1, 2, row, row + 1, Gtk::FILL, Gtk::SHRINK); ++row;
+	{
+		Gtk::HBox* h = Gtk::manage (new Gtk::HBox (false, 6));
+		h->pack_start (_model_label, true, true);
+		h->pack_start (_btn_model_download, false, false);
+		t->attach (*h, 1, 2, row, row + 1); ++row;
+	}
+	LABEL (_("Stems:"));
+	t->attach (_stems_box, 1, 2, row, row + 1, Gtk::FILL, Gtk::SHRINK); ++row;
+	LABEL (_("Run on:"));
+	t->attach (_device_combo, 1, 2, row, row + 1, Gtk::FILL, Gtk::SHRINK); ++row;
+	t->attach (_mute_original, 1, 2, row, row + 1, Gtk::FILL, Gtk::SHRINK); ++row;
+#undef LABEL
+
+	get_vbox ()->set_spacing (8);
+	get_vbox ()->set_border_width (8);
+	get_vbox ()->pack_start (*t, false, false);
+	get_vbox ()->pack_start (_progress, false, false);
+	get_vbox ()->pack_start (_status, false, false);
+
+	_btn_close    = add_button (Gtk::Stock::CLOSE, Gtk::RESPONSE_CLOSE);
+	_btn_separate = add_button (_("Separate"), Gtk::RESPONSE_OK);
+	/* handled in on_response (): ArdourDialog's default would hide the dialog
+	 * and run the GUI loop, which deletes it while the response is emitted */
+	_btn_model_download.set_no_show_all ();
+	_runtime_buttons.set_no_show_all ();
+
+	ensure_runtime ();
+
+	/* devices: Auto + what the loaded runtime offers */
+	_device_combo.append_text (_("Auto (GPU if available)"));
+	RuntimeInfo const ri = Runtime::instance ().info ();
+	for (Device d : ri.devices) {
+		_device_combo.append_text (device_name (d));
+	}
+	_device_combo.set_active (0);
+	Device const pref = device_from_name (Config->get_ai_device ());
+	for (size_t i = 0; i < ri.devices.size (); ++i) {
+		if (ri.devices[i] == pref) {
+			_device_combo.set_active ((int)i + 1);
+		}
+	}
+
+	rebuild_stems ();
+	show_all ();
+	_runtime_buttons.set_visible (!Runtime::instance ().loaded ());
+	if (!Runtime::instance ().loaded ()) {
+		_btn_runtime_cpu.show ();
+		_btn_runtime_gpu.show ();
+	}
+	_progress.hide ();
+	update_state ();
+}
+
+void
+StemSeparationDialog::on_response (int r)
+{
+	if (r == Gtk::RESPONSE_OK) {
+		start_separation ();
+		return;
+	}
+	cancel_or_close ();
+}
+
+bool
+StemSeparationDialog::on_delete_event (GdkEventAny*)
+{
+	cancel_or_close ();
+	return true;
+}
+
+StemSeparationDialog::~StemSeparationDialog ()
+{
+	_cancel = true;
+	_poll_connection.disconnect ();
+	if (_worker.joinable ()) {
+		_worker.join ();
+	}
+}
+
+ModelInfo const*
+StemSeparationDialog::model () const
+{
+	int const i = _model_combo.get_active_row_number ();
+	if (i < 0 || i >= (int)Models::catalog ().size ()) {
+		return 0;
+	}
+	return &Models::catalog ()[i];
+}
+
+void
+StemSeparationDialog::model_changed ()
+{
+	if (ModelInfo const* m = model ()) {
+		Config->set_stems_model (m->id);
+	}
+	rebuild_stems ();
+	update_state ();
+}
+
+void
+StemSeparationDialog::rebuild_stems ()
+{
+	for (auto b : _stem_buttons) {
+		_stems_box.remove (*b);
+		delete b;
+	}
+	_stem_buttons.clear ();
+	ModelInfo const* m = model ();
+	if (!m) {
+		return;
+	}
+	for (auto const& s : m->sources) {
+		Gtk::CheckButton* b = new Gtk::CheckButton (stem_title (s));
+		b->set_active (true);
+		b->set_name (s);
+		_stems_box.pack_start (*b, false, false);
+		_stem_buttons.push_back (b);
+		b->show ();
+	}
+}
+
+void
+StemSeparationDialog::update_state ()
+{
+	bool const       busy = _job != None;
+	RuntimeInfo const ri  = Runtime::instance ().info ();
+	ModelInfo const* m    = model ();
+
+	if (ri.loaded) {
+		string devs;
+		for (Device d : ri.devices) {
+			devs += (devs.empty () ? "" : ", ") + device_name (d);
+		}
+		_runtime_label.set_markup (string_compose (_("ONNX Runtime %1 - can run on: <b>%2</b>"), ri.version, devs));
+	} else {
+		_runtime_label.set_markup (string_compose (
+		    _("<b>ONNX Runtime was not found.</b> Download it here, or install it (e.g. <tt>sudo apt install libonnxruntime1.21</tt>, "
+		      "or <tt>pip install onnxruntime-gpu</tt> for NVIDIA) and reopen this window.\n<small>%1</small>"),
+		    Glib::Markup::escape_text (ri.error)));
+	}
+	_runtime_buttons.set_sensitive (!busy);
+
+	bool const installed = m && Models::installed (*m);
+	if (m) {
+		_model_label.set_markup (string_compose ("<small>%1\n%2</small>", Glib::Markup::escape_text (m->description),
+		                                         installed ? Glib::Markup::escape_text (_("Installed."))
+		                                                   : Glib::Markup::escape_text (string_compose (_("Not downloaded yet (%1)."), human_size (m->total_size ())))));
+	}
+	_btn_model_download.set_visible (m && !installed);
+	_btn_model_download.set_sensitive (!busy);
+
+	_model_combo.set_sensitive (!busy);
+	_stems_box.set_sensitive (!busy);
+	_device_combo.set_sensitive (!busy && ri.loaded);
+	_mute_original.set_sensitive (!busy);
+	_btn_separate->set_sensitive (!busy && ri.loaded && installed);
+	_btn_close->set_label (busy ? _("Cancel") : _("Close"));
+}
+
+void
+StemSeparationDialog::cancel_or_close ()
+{
+	if (_job != None) {
+		_cancel = true;
+		_status.set_text (_("Cancelling..."));
+		return;
+	}
+	hide ();
+}
+
+void
+StemSeparationDialog::download_runtime (bool gpu)
+{
+	if (_job != None) {
+		return;
+	}
+	_job = DownloadRuntime;
+	_done = false;
+	_cancel = false;
+	_fraction = 0;
+	_status.set_text (string_compose (_("Downloading %1"), Runtime::official_url (gpu)));
+	_progress.show ();
+	update_state ();
+	_worker = std::thread ([this, gpu] () {
+		string err;
+		bool ok = Runtime::download_official (gpu, [this] (double f) { _fraction = f; return !_cancel; }, err);
+		{
+			std::lock_guard<std::mutex> lm (_result_lock);
+			_ok = ok;
+			_error = err;
+		}
+		_done = true;
+	});
+	_poll_connection = Glib::signal_timeout ().connect (sigc::mem_fun (*this, &StemSeparationDialog::poll), 100);
+}
+
+void
+StemSeparationDialog::download_model ()
+{
+	ModelInfo const* m = model ();
+	if (!m || _job != None) {
+		return;
+	}
+	_job = DownloadModel;
+	_done = false;
+	_cancel = false;
+	_fraction = 0;
+	_status.set_text (string_compose (_("Downloading %1 to %2"), m->title, Models::dir ()));
+	_progress.show ();
+	update_state ();
+	ModelInfo const mi = *m;
+	_worker = std::thread ([this, mi] () {
+		string err;
+		bool ok = Models::download (mi, [this] (double f) { _fraction = f; return !_cancel; }, err);
+		{
+			std::lock_guard<std::mutex> lm (_result_lock);
+			_ok = ok;
+			_error = err;
+		}
+		_done = true;
+	});
+	_poll_connection = Glib::signal_timeout ().connect (sigc::mem_fun (*this, &StemSeparationDialog::poll), 100);
+}
+
+void
+StemSeparationDialog::start_separation ()
+{
+	ModelInfo const* m = model ();
+	if (!m || _job != None || !_session) {
+		return;
+	}
+
+	_wanted.clear ();
+	for (auto b : _stem_buttons) {
+		if (b->get_active ()) {
+			_wanted.push_back (b->get_name ());
+		}
+	}
+	if (_wanted.empty ()) {
+		_status.set_text (_("Choose at least one stem."));
+		return;
+	}
+
+	Device dev = Device::Auto;
+	int const di = _device_combo.get_active_row_number ();
+	RuntimeInfo const ri = Runtime::instance ().info ();
+	if (di > 0 && di - 1 < (int)ri.devices.size ()) {
+		dev = ri.devices[di - 1];
+	}
+	Config->set_ai_device (device_name (dev));
+	Config->set_stems_mute_original (_mute_original.get_active ());
+
+	/* read the region (raw: no gain, no fades) on the GUI thread */
+	samplecnt_t const len = _region->length ().samples ();
+	uint32_t const    nch = std::min<uint32_t> (2, _region->n_channels ());
+	_input.assign (nch, std::vector<float> ((size_t)len, 0.f));
+	for (uint32_t c = 0; c < nch; ++c) {
+		_region->read (_input[c].data (), 0, len, (int)c);
+	}
+	_rate = _session->sample_rate ();
+
+	_job = Separate;
+	_done = false;
+	_cancel = false;
+	_fraction = 0;
+	_progress.show ();
+	_status.set_text (_("Separating... (this can take a few minutes on the CPU)"));
+	update_state ();
+
+	ModelInfo const mi = *m;
+	_worker = std::thread ([this, mi, dev] () {
+		string           err;
+		SeparationResult res;
+		bool ok = StemSeparator::separate (mi, dev, _input, _rate, _wanted,
+		                                   [this] (double f) { _fraction = f; return !_cancel; }, res, err);
+		{
+			std::lock_guard<std::mutex> lm (_result_lock);
+			_ok = ok;
+			_error = err;
+			_result = std::move (res);
+		}
+		_done = true;
+	});
+	_poll_connection = Glib::signal_timeout ().connect (sigc::mem_fun (*this, &StemSeparationDialog::poll), 100);
+}
+
+bool
+StemSeparationDialog::poll ()
+{
+	_progress.set_fraction (std::max (0.0, std::min (1.0, (double)_fraction)));
+	_progress.set_text (string_compose ("%1%%", (int)(100 * _fraction)));
+	if (!_done) {
+		return true;
+	}
+	if (_worker.joinable ()) {
+		_worker.join ();
+	}
+	job_finished ();
+	return false;
+}
+
+void
+StemSeparationDialog::job_finished ()
+{
+	Job const job = _job;
+	bool      ok;
+	string    err;
+	{
+		std::lock_guard<std::mutex> lm (_result_lock);
+		ok  = _ok;
+		err = _error;
+	}
+
+	if (job == Separate && ok) {
+		import_stems ();
+	} else if (ok) {
+		_status.set_text (job == DownloadRuntime ? _("ONNX Runtime downloaded. Restart Artesa to use it.") : _("Model downloaded."));
+	} else {
+		_status.set_text (err == "cancelled" ? string (_("Cancelled.")) : string_compose (_("Error: %1"), err));
+		PBD::error << string_compose (_("Separate stems: %1"), err) << endmsg;
+	}
+
+	_input.clear ();
+	_job = None;
+	_progress.hide ();
+	update_state ();
+}
+
+void
+StemSeparationDialog::import_stems ()
+{
+	SeparationResult res;
+	{
+		std::lock_guard<std::mutex> lm (_result_lock);
+		res = std::move (_result);
+	}
+
+	/* write the stems next to the session, import (copies them in), clean up */
+	string tmpdir = Glib::build_filename (_session->path (), string_compose ("stems-tmp-%1", (long)time (0)));
+	g_mkdir_with_parents (tmpdir.c_str (), 0755);
+
+	string base = _region->name ();
+	std::replace (base.begin (), base.end (), '/', '-');
+
+	std::vector<string> paths;
+	for (auto const& s : _wanted) {
+		auto i = res.stems.find (s);
+		if (i == res.stems.end ()) {
+			continue;
+		}
+		string const path = Glib::build_filename (tmpdir, base + " - " + stem_title (s) + ".wav");
+		SF_INFO      info;
+		memset (&info, 0, sizeof (info));
+		info.samplerate = _rate;
+		info.channels   = 2;
+		info.format     = SF_FORMAT_WAV | SF_FORMAT_FLOAT;
+		SNDFILE* f      = sf_open (path.c_str (), SFM_WRITE, &info);
+		if (!f) {
+			_status.set_text (string_compose (_("Cannot write %1"), path));
+			continue;
+		}
+		Planar const& p = i->second;
+		std::vector<float> inter (p[0].size () * 2);
+		for (size_t k = 0; k < p[0].size (); ++k) {
+			inter[2 * k]     = p[0][k];
+			inter[2 * k + 1] = p[1][k];
+		}
+		sf_writef_float (f, inter.data (), (sf_count_t)p[0].size ());
+		sf_close (f);
+		paths.push_back (path);
+	}
+
+	/* routes before the import, to find the new tracks afterwards */
+	std::set<PBD::ID> before;
+	for (auto const& r : *_session->get_routes ()) {
+		before.insert (r->id ());
+	}
+
+	Temporal::timepos_t pos (_region->position ());
+	PublicEditor::instance ().do_import (paths, Editing::ImportDistinctFiles, Editing::ImportAsTrack, ARDOUR::SrcBest,
+	                                     ARDOUR::SMFTrackName, ARDOUR::SMFTempoIgnore, pos);
+
+	std::shared_ptr<RouteGroup> rg = _session->new_route_group (string_compose (_("Stems: %1"), _region->name ()));
+	int added = 0;
+	for (auto const& r : *_session->get_routes ()) {
+		if (before.find (r->id ()) == before.end () && std::dynamic_pointer_cast<Track> (r)) {
+			rg->add (r);
+			++added;
+		}
+	}
+
+	if (_mute_original.get_active () && added) {
+		_region->set_muted (true);
+	}
+
+	for (auto const& p : paths) {
+		g_unlink (p.c_str ());
+	}
+	g_rmdir (tmpdir.c_str ());
+
+	string msg = string_compose (_("Done in %1 s on %2: %3 stem track(s) added."), (int)res.seconds, res.device, added);
+	if (!res.fallback.empty ()) {
+		msg += "\n" + string_compose (_("The GPU could not be used, so it ran on the CPU:\n%1"), res.fallback);
+	}
+	_status.set_text (msg);
+	PBD::info << msg << endmsg;
+}
+
+/* ****************************************************************************/
+
+AIStatusPanel::AIStatusPanel ()
+	: _box (false, 6)
+	, _refresh (_("Check again"))
+{
+	_label.set_alignment (0, 0.5);
+	_label.set_line_wrap (true);
+	_label.set_selectable (true);
+	_label.set_size_request (560, -1);
+	_refresh.signal_clicked ().connect (sigc::mem_fun (*this, &AIStatusPanel::update));
+	Gtk::HBox* h = Gtk::manage (new Gtk::HBox);
+	h->pack_start (_refresh, false, false);
+	_box.pack_start (_label, false, false);
+	_box.pack_start (*h, false, false);
+	_box.show_all ();
+	update ();
+}
+
+void
+AIStatusPanel::add_to_page (OptionEditorPage* p)
+{
+	add_widget_to_page (p, &_box);
+}
+
+void
+AIStatusPanel::update ()
+{
+	StemSeparationDialog::ensure_runtime ();
+	RuntimeInfo const ri = Runtime::instance ().info ();
+	string m;
+	if (ri.loaded) {
+		string devs;
+		for (Device d : ri.devices) {
+			devs += (devs.empty () ? "" : ", ") + device_name (d);
+		}
+		m = string_compose (_("<b>ONNX Runtime %1</b> (C API %2)\n%3\nCan run on: <b>%4</b>"), ri.version, ri.api_version,
+		                    Glib::Markup::escape_text (ri.library), devs);
+		if (ri.devices.size () == 1) {
+			m += "\n" + Glib::Markup::escape_text (_("This build only uses the CPU. For an NVIDIA GPU, download the GPU build "
+			                                         "from Region > Separate Stems, or install 'onnxruntime-gpu' with pip; "
+			                                         "for AMD, a MIGraphX build; for Intel, an OpenVINO build. Then restart Artesa."));
+		}
+	} else {
+		m = string_compose (_("<b>ONNX Runtime was not found.</b>\n%1\nInstall it (e.g. <tt>sudo apt install libonnxruntime1.21</tt> or "
+		                      "<tt>pip install onnxruntime-gpu</tt>), or download it from Region > Separate Stems."),
+		                    Glib::Markup::escape_text (ri.error));
+	}
+
+	m += "\n\n" + string_compose (_("<b>Models</b> in %1:"), Glib::Markup::escape_text (Models::dir ()));
+	for (auto const& mi : Models::catalog ()) {
+		m += "\n  " + Glib::Markup::escape_text (mi.title) + ": " +
+		     (Models::installed (mi) ? string (_("installed")) : string_compose (_("not downloaded (%1)"), human_size (mi.total_size ())));
+	}
+	_label.set_markup (m);
+}

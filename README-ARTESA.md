@@ -99,6 +99,36 @@ Los nombres quedan separados de Ardour: ejecutable `artesa-9.x`, lanzador `artes
   **efectos por región**: forman parte del núcleo de Ardour y se mantienen activos.
 - Identidad propia: nombre, icono, pantalla de bienvenida y temas `*-artesa.colors`.
 
+## IA: separación de stems (nativa, CPU y GPU)
+
+*Region → Separate Stems...* (clic derecho en una región de audio) separa la región en
+batería, bajo, voz y resto, o también guitarra y piano, con **Demucs v4**. Todo es nativo,
+en C++, sin Python.
+
+- **Motor**: `libs/artesa_ai`, sobre **ONNX Runtime** cargado en tiempo de ejecución
+  (`dlopen`). Artesa compila y funciona sin él. Busca solo:
+  - la descarga oficial que hace el propio Artesa (`~/.local/share/artesa/onnxruntime-*`);
+  - instalaciones de pip o pipx (`onnxruntime`, `onnxruntime-gpu`…);
+  - las del sistema (Debian 13: `sudo apt install libonnxruntime1.21`).
+- **GPU si la hay**: en modo *Auto* usa CUDA (NVIDIA), MIGraphX o ROCm (AMD) u OpenVINO
+  (Intel), según el ONNX Runtime instalado. Si la GPU falla, sigue en la CPU y lo dice.
+  Desde el diálogo se puede descargar el ONNX Runtime oficial para CPU o para GPU NVIDIA
+  (CUDA 12).
+- **Modelos** (MIT, exportaciones ONNX de demucs-onnx): se descargan desde el diálogo la
+  primera vez, a `~/.local/share/artesa/models`.
+  - *4 stems rápido* (`htdemucs`, 166 MB).
+  - *6 stems* con guitarra y piano (`htdemucs_6s`).
+  - *4 stems mejor calidad* (`htdemucs_ft`, 4 redes, unas 4 veces más lento).
+- **Proceso**: se hace en segundo plano, con barra de progreso y botón Cancelar. Los stems
+  entran como pistas nuevas, alineadas con la región, dentro de un grupo «Stems: …», y la
+  región original puede quedar silenciada.
+- **Preferencias → AI**: estado del motor, dispositivo, ruta de ONNX Runtime y carpeta de
+  modelos.
+- **Rendimiento orientativo**: unos 2 s de proceso por cada segundo de audio en una CPU de
+  2 núcleos. Con GPU es mucho más rápido.
+- `libs/artesa_ai` es la base para futuras funciones de IA. `Runtime` y `Session` son
+  genéricos para cualquier modelo ONNX.
+
 ## Plugins de Windows (Wine + yabridge)
 
 Artesa **no incluye** Wine ni yabridge: usa los del sistema y se encarga del resto

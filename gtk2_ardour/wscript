@@ -229,6 +229,7 @@ gtk2_ardour_sources = [
         'jsfx_plugin_ui.cc',
         'windows_bridge_ui.cc',
         'mcp_toggle.cc',
+        'stem_separation_dialog.cc',
         'plugin_dspload_ui.cc',
         'plugin_dspload_window.cc',
         'plugin_window_proxy.cc',
@@ -549,6 +550,7 @@ def build(bld):
                 'libcanvas',
                 'libwaveview',
                 'libwidgets',
+                'libartesa_ai',
                 ]
         obj.defines = [
                 'NOMAIN',
@@ -558,7 +560,7 @@ def build(bld):
                 'LOCALEDIR="' + autowaf.normpath(bld.env['LOCALEDIR']) + '"',
                 ]
         obj.linkflags = ''
-        obj.uselib       = 'UUID FLAC FONTCONFIG GTHREAD GTK OGG PANGOMM CURL DL CANVAS FFTW3F LO TAGLIB XML LILV RUBBERBAND AUBIO LRDF ARCHIVE VAMPSDK VAMPHOSTSDK'
+        obj.uselib       = 'UUID FLAC FONTCONFIG GTHREAD GTK OGG PANGOMM CURL DL CANVAS FFTW3F LO TAGLIB XML LILV RUBBERBAND AUBIO LRDF ARCHIVE VAMPSDK VAMPHOSTSDK SNDFILE'
         obj.source += [ 'luadoc.cc', 'bundle_env_linux.cc' ]
         obj.use    += [ 'X11' ]
         obj.use    += [ 'libytk', 'libytkmm' ]
@@ -641,6 +643,7 @@ def build(bld):
                           'libytk',
                      'libytkmm',
                      'libysfx',
+                     'libartesa_ai',
                      ]
 
     obj.defines = [
@@ -651,7 +654,7 @@ def build(bld):
         ]
     obj.install_path = bld.env['DLLDIR']
     obj.linkflags    = [ bld.env['compiler_flags_dict']['execstack'] ]
-    obj.uselib       = 'UUID FLAC FONTCONFIG GTHREAD OGG PANGOMM CURL DL CANVAS FFTW3F LO TAGLIB XML LILV RUBBERBAND AUBIO LRDF ARCHIVE VAMPSDK VAMPHOSTSDK GLIBMM GIOMM PANGOFT2 LIBPNG LIBJPEG'
+    obj.uselib       = 'UUID FLAC FONTCONFIG GTHREAD OGG PANGOMM CURL DL CANVAS FFTW3F LO TAGLIB XML LILV RUBBERBAND AUBIO LRDF ARCHIVE VAMPSDK VAMPHOSTSDK SNDFILE GLIBMM GIOMM PANGOFT2 LIBPNG LIBJPEG'
 
     if bld.env['build_target'] == 'msvc':
         obj.use += ['liblua']

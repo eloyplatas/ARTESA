@@ -85,6 +85,7 @@
 #include "plugin_scan_dialog.h"
 #include "rc_option_editor.h"
 #include "windows_bridge_ui.h"
+#include "stem_separation_dialog.h"
 #include "sfdb_ui.h"
 #include "transport_masters_dialog.h"
 #include "application_bar.h"
@@ -5283,6 +5284,46 @@ These settings will only take effect after %1 is restarted.\n\
 			);
 	eo->set_note (_("Empty: ~/.local/share/yabridge/yabridgectl, or yabridgectl from PATH. Otherwise the binary or its folder."));
 	add_option (_("Plugins/Windows (yabridge)"), eo);
+
+	/* Artesa: AI features (ONNX Runtime, loaded at run time) */
+	add_option (_("AI"), new OptionEditorHeading (_("AI engine (ONNX Runtime)")));
+	add_option (_("AI"), new AIStatusPanel ());
+
+	ComboStringOption* cso = new ComboStringOption (
+			"ai-device",
+			_("Run AI models on"),
+			sigc::mem_fun (*_rc_config, &RCConfiguration::get_ai_device),
+			sigc::mem_fun (*_rc_config, &RCConfiguration::set_ai_device)
+			);
+	{
+		std::vector<std::string> devs;
+		for (auto d : ArtesaAI::all_devices ()) {
+			devs.push_back (ArtesaAI::device_name (d));
+		}
+		cso->set_popdown_strings (devs);
+	}
+	cso->set_note (_("Auto uses the best GPU the installed ONNX Runtime supports (CUDA, MIGraphX, ROCm, OpenVINO) and "
+	                 "falls back to the CPU. A GPU that fails to start always falls back to the CPU."));
+	add_option (_("AI"), cso);
+
+	eo = new EntryOption (
+			"ai-onnxruntime",
+			_("ONNX Runtime library"),
+			sigc::mem_fun (*_rc_config, &RCConfiguration::get_ai_onnxruntime),
+			sigc::mem_fun (*_rc_config, &RCConfiguration::set_ai_onnxruntime)
+			);
+	eo->set_note (_("Empty: search (Artesa's own download, pip/pipx installs of onnxruntime or onnxruntime-gpu, system libraries). "
+	                "Otherwise libonnxruntime.so or its folder. Takes effect after restarting Artesa."));
+	add_option (_("AI"), eo);
+
+	eo = new EntryOption (
+			"ai-models-dir",
+			_("Models folder"),
+			sigc::mem_fun (*_rc_config, &RCConfiguration::get_ai_models_dir),
+			sigc::mem_fun (*_rc_config, &RCConfiguration::set_ai_models_dir)
+			);
+	eo->set_note (_("Empty: ~/.local/share/artesa/models"));
+	add_option (_("AI"), eo);
 
 	/* trigger launcing */
 

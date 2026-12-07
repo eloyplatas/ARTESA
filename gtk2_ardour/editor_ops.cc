@@ -97,6 +97,8 @@
 #include "debug.h"
 #include "editing.h"
 #include "editor.h"
+#include "stem_separation_dialog.h"
+#include "gtkmm2ext/doi.h"
 #include "editor_cursors.h"
 #include "editor_drag.h"
 #include "editor_regions.h"
@@ -5513,6 +5515,30 @@ Editor::tag_last_capture ()
 	}
 
 	tag_regions(rlist);
+}
+
+/** Artesa: separate the selected audio region into stems (Demucs, ONNX Runtime). */
+void
+Editor::separate_stems ()
+{
+	if (!_session) {
+		return;
+	}
+	RegionSelection rs = get_regions_from_selection_and_entered ();
+	std::shared_ptr<AudioRegion> ar;
+	for (auto const& rv : rs) {
+		if ((ar = std::dynamic_pointer_cast<AudioRegion> (rv->region ()))) {
+			break;
+		}
+	}
+	if (!ar) {
+		ArdourMessageDialog msg (_("Select an audio region to separate into stems."));
+		msg.run ();
+		return;
+	}
+	StemSeparationDialog* d = new StemSeparationDialog (ar, _session);
+	d->signal_hide ().connect (sigc::bind (sigc::ptr_fun (&delete_when_idle<StemSeparationDialog>), d));
+	d->present ();
 }
 
 void

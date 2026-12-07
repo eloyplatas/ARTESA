@@ -402,6 +402,7 @@ children = [
         'libs/plugins/a-fluidsynth.lv2',
         # Artesa: JSFX host library
         'libs/ysfx',
+        'libs/artesa_ai',
         #'libs/plugins/a-vapor.lv2',
         # arch independent data
         'share/export',
