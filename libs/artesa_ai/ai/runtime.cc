@@ -19,6 +19,7 @@
 #include "pbd/progress.h"
 
 #include "ai/ort/onnxruntime_c_api.h"
+#include "ai/custom_ops.h"
 #include "ai/runtime.h"
 
 using namespace ArtesaAI;
@@ -409,7 +410,7 @@ Runtime::append_provider (void* opts_ptr, Device d, std::string& error)
 }
 
 OrtSession*
-Runtime::create_session (std::string const& model, Device d, std::string& error)
+Runtime::create_session (std::string const& model, Device d, OpenOptions const& oo, std::string& error)
 {
 	OrtSessionOptions* opts = 0;
 	if (failed (_api, _api->CreateSessionOptions (&opts), error)) {
@@ -420,8 +421,15 @@ Runtime::create_session (std::string const& model, Device d, std::string& error)
 	 * (htdemucs with fp16 weights) need several GB of RAM just to load, and
 	 * the gain in speed is small for these graphs. */
 	std::string ignored;
-	failed (_api, _api->SetSessionGraphOptimizationLevel (opts, ORT_DISABLE_ALL), ignored);
+	failed (_api, _api->SetSessionGraphOptimizationLevel (opts, oo.optimize ? ORT_ENABLE_BASIC : ORT_DISABLE_ALL), ignored);
 	failed (_api, _api->SetIntraOpNumThreads (opts, 0), ignored); /* 0 = all physical cores */
+	if (oo.custom_ops) {
+		OrtCustomOpDomain* dom = custom_op_domain (_api, _info.api_version, error);
+		if (!dom || failed (_api, _api->AddCustomOpDomain (opts, dom), error)) {
+			_api->ReleaseSessionOptions (opts);
+			return 0;
+		}
+	}
 
 	OrtSession* session = 0;
 	if (d == Device::CPU || append_provider (opts, d, error)) {
@@ -434,7 +442,7 @@ Runtime::create_session (std::string const& model, Device d, std::string& error)
 }
 
 std::shared_ptr<Session>
-Runtime::open (std::string const& model, Device preferred, std::string& error)
+Runtime::open (std::string const& model, Device preferred, std::string& error, OpenOptions const& oo)
 {
 	if (!loaded ()) {
 		error = info ().error;
@@ -461,7 +469,7 @@ Runtime::open (std::string const& model, Device preferred, std::string& error)
 
 	for (Device d : order) {
 		std::string err;
-		OrtSession* os = create_session (model, d, err);
+		OrtSession* os = create_session (model, d, oo, err);
 		if (os) {
 			s->_session = os;
 			s->_device  = device_name (d);

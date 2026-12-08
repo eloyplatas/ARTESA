@@ -11,6 +11,9 @@
 #include <cstdio>
 #include <cstring>
 
+#include <csignal>
+#include <deque>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #include <sndfile.h>
@@ -26,6 +29,7 @@
 #include <ytkmm/stock.h>
 
 #include "pbd/compose.h"
+#include "pbd/file_utils.h"
 #include "pbd/error.h"
 #include "pbd/property_list.h"
 #include "pbd/stateful_diff_command.h"
@@ -33,12 +37,18 @@
 #include "ardour/audiofilesource.h"
 #include "ardour/audioregion.h"
 #include "ardour/audiosource.h"
+#include "ardour/filesystem_paths.h"
 #include "ardour/filter.h"
+#include "ardour/rc_configuration.h"
 #include "ardour/playlist.h"
 #include "ardour/region_factory.h"
 #include "ardour/session.h"
 #include "ardour/source_factory.h"
 #include "ardour/srcfilesource.h"
+
+#include "ai/models.h"
+#include "ai/restorer.h"
+#include "ai/runtime.h"
 
 #include "widgets/tooltips.h"
 
@@ -53,7 +63,8 @@ using namespace ARDOUR;
 using namespace ArtesaRestore;
 using std::string;
 
-ChainSettings RestoreAudioDialog::_settings;
+ChainSettings                  RestoreAudioDialog::_settings;
+RestoreAudioDialog::AISettings RestoreAudioDialog::_ai_settings;
 
 namespace {
 
@@ -272,6 +283,20 @@ RestoreAudioDialog::build ()
 	p2->pack_start (_hum_adaptive, false, false);
 	_c_hum->set_active (cs.dehum);
 
+	ArtesaAI::Models::set_dir (Config->get_ai_models_dir ());
+	add_ai_row (_("AI voice isolation"),
+	            _("Inworld Voice Isolator v1 (Apache-2.0): keeps the foreground voice and removes noise, music and "
+	              "background talkers. For dialogue and vocal takes. Prepared once on this machine (needs Python 3)."),
+	            { "voice-isolator" }, {});
+	add_ai_row (_("AI music denoise"),
+	            _("Mel-Band RoFormer by aufr33 (MIT): removes broadband noise from music. The aggressive model removes more "
+	              "and can dull the top end. Prepared once on this machine (needs Python 3)."),
+	            { "denoise", "denoise-aggr" }, { _("Normal"), _("Aggressive") });
+	add_ai_row (_("AI de-reverb"),
+	            _("RoFormer models by anvuew (GPL-3.0): remove reverb and keep the dry sound. 'Voice in a room' is trained "
+	              "on voices recorded in rooms. Prepared once on this machine (needs Python 3)."),
+	            { "dereverb", "dereverb-room" }, { _("Music and voice"), _("Voice in a room") });
+
 	_c_plosive = module_row (_("De-plosive"), _("Softens p/b pops in voice recordings: ducks the low band when an unpitched burst suddenly dominates. "
 	                                           "Meant for voice; on a full mix it can also soften kicks."), p);
 	_plos_sens  = slider (p, _("Sensitivity"), 1, 10, 0.5, 1, cs.plosive.sensitivity);
@@ -406,8 +431,208 @@ RestoreAudioDialog::cancel_or_close ()
 }
 
 void
+RestoreAudioDialog::add_ai_row (string const& title, string const& tip, std::vector<string> const& ids, std::vector<string> const& variants)
+{
+	size_t const k = _ai.size ();
+	Gtk::HBox*   p;
+	AIRow        row;
+	row.check   = module_row (title, tip, p);
+	row.ids     = ids;
+	row.variant = 0;
+	if (variants.size () > 1) {
+		row.variant = Gtk::manage (new Gtk::ComboBoxText);
+		for (auto const& v : variants) {
+			row.variant->append_text (v);
+		}
+		row.variant->set_active (std::min<int> (_ai_settings.variant[k], (int)variants.size () - 1));
+		p->pack_start (*row.variant, false, false);
+		row.variant->signal_changed ().connect ([this] () { _prev_valid = false; ai_update_state (); update_state (); });
+	}
+	row.mix     = slider (p, _("Mix"), 0, 100, 5, 0, _ai_settings.mix[k], "%");
+	row.state   = Gtk::manage (new Gtk::Label);
+	row.prepare = Gtk::manage (new Gtk::Button (_("Prepare...")));
+	row.prepare->set_no_show_all (true);
+	p->pack_start (*row.state, false, false);
+	p->pack_start (*row.prepare, false, false);
+	row.prepare->signal_clicked ().connect (sigc::bind (sigc::mem_fun (*this, &RestoreAudioDialog::prepare_model), k));
+	row.check->set_active (_ai_settings.on[k]);
+	_ai.push_back (row);
+	ai_update_state ();
+}
+
+string
+RestoreAudioDialog::ai_id (size_t k) const
+{
+	AIRow const& r = _ai[k];
+	int const    v = r.variant ? std::max (0, r.variant->get_active_row_number ()) : 0;
+	return r.ids[std::min<size_t> ((size_t)v, r.ids.size () - 1)];
+}
+
+void
+RestoreAudioDialog::ai_update_state ()
+{
+	for (size_t k = 0; k < _ai.size (); ++k) {
+		AIRow&                           r  = _ai[k];
+		string const                     id = ai_id (k);
+		ArtesaAI::RestoreModelInfo       info;
+		ArtesaAI::RestoreModelEntry const* e = ArtesaAI::RestoreModels::find (id);
+		bool const ok = ArtesaAI::RestoreModels::installed (id, &info);
+		if (ok) {
+			r.state->set_markup (info.random_weights
+			                         ? string_compose ("<span foreground=\"#e05050\">%1</span>", _("test export (random weights)"))
+			                         : string_compose ("<small>%1 (%2)</small>", _("ready"), Glib::Markup::escape_text (info.license)));
+			r.prepare->hide ();
+		} else {
+			r.state->set_markup (string_compose ("<small>%1</small>",
+			                                     Glib::Markup::escape_text (string_compose (_("not prepared: downloads %1 once"),
+			                                                                               e ? e->download : string ("?")))));
+			r.prepare->show ();
+		}
+		if (!ok && r.check->get_active ()) {
+			r.check->set_active (false);
+		}
+		r.check->set_sensitive (ok);
+	}
+}
+
+void
+RestoreAudioDialog::prepare_model (size_t k)
+{
+	if (_job != None) {
+		return;
+	}
+	string const id = ai_id (k);
+	string       script;
+	PBD::Searchpath sp (ARDOUR::ardour_data_search_path ());
+	sp.add_subdirectory_to_paths ("artesa_ai");
+	if (!PBD::find_file (sp, "prepare.py", script)) {
+		_status.set_text (_("Cannot find artesa_ai/prepare.py in Artesa's data folders."));
+		return;
+	}
+	string const python = Glib::find_program_in_path ("python3");
+	if (python.empty ()) {
+		_status.set_text (_("Python 3 is needed to prepare the AI models: sudo apt install python3 python3-venv"));
+		return;
+	}
+	string const out_dir = ArtesaAI::Models::dir ();
+	_job = Prepare;
+	_progress.show ();
+	_status.set_text (string_compose (_("Preparing '%1': a Python environment of Artesa's own (once, about 1 GB), the "
+	                                    "original weights, and their conversion to ONNX. This takes a while."), id));
+	update_state ();
+
+	_runner.start ([this, python, script, id, out_dir] (ArtesaJob::Progress const& p, string& err) {
+		std::vector<string> argv = { python, "-u", script, "--model", id, "--out-dir", out_dir };
+		GPid pid   = 0;
+		int  out_fd = -1;
+		try {
+			Glib::spawn_async_with_pipes (string (), argv, Glib::SPAWN_DO_NOT_REAP_CHILD,
+			                              [] () {
+				                              setpgid (0, 0);          /* own group: cancel stops pip too */
+				                              dup2 (STDOUT_FILENO, STDERR_FILENO);
+			                              },
+			                              &pid, 0, &out_fd, 0);
+		} catch (Glib::Error const& e) {
+			err = e.what ();
+			return false;
+		}
+		FILE*              f = fdopen (out_fd, "r");
+		std::deque<string> tail;
+		char               line[4096];
+		bool               cancelled = false;
+		while (f && fgets (line, sizeof (line), f)) {
+			string l (line);
+			while (!l.empty () && (l.back () == '\n' || l.back () == '\r')) {
+				l.pop_back ();
+			}
+			if (l.compare (0, 9, "PROGRESS ") == 0) {
+				char*        end = 0;
+				double const fr  = strtod (l.c_str () + 9, &end);
+				string const txt = end && *end ? string (end + 1) : string ();
+				_runner.set_text (txt);
+				if (!p (fr) && !cancelled) {
+					cancelled = true;
+					kill (-pid, SIGTERM);
+				}
+			} else if (!l.empty ()) {
+				tail.push_back (l);
+				if (tail.size () > 12) {
+					tail.pop_front ();
+				}
+			}
+			if (!cancelled && _runner.cancel_requested ()) {
+				cancelled = true;
+				kill (-pid, SIGTERM);
+			}
+		}
+		if (f) {
+			fclose (f);
+		}
+		int status = 0;
+		waitpid (pid, &status, 0);
+		Glib::spawn_close_pid (pid);
+		if (cancelled) {
+			err = "cancelled";
+			return false;
+		}
+		if (!WIFEXITED (status) || WEXITSTATUS (status) != 0) {
+			for (auto const& t : tail) {
+				err += t + "\n";
+			}
+			if (err.empty ()) {
+				err = "prepare.py failed";
+			}
+			return false;
+		}
+		return true;
+	}, sigc::mem_fun (*this, &RestoreAudioDialog::job_finished), &_progress);
+}
+
+ChainSettings
+RestoreAudioDialog::chain_settings ()
+{
+	settings_from_ui ();
+	ChainSettings cs = _settings;
+	std::vector<std::pair<string, double> > models;
+	for (size_t k = 0; k < _ai.size (); ++k) {
+		if (_ai[k].check->get_active ()) {
+			models.push_back (std::make_pair (ai_id (k), _ai[k].mix.adj->get_value () / 100.0));
+		}
+	}
+	_ai_error = std::make_shared<string> ();
+	if (!models.empty ()) {
+		ArtesaAI::Device const dev  = ArtesaAI::device_from_name (Config->get_ai_device ());
+		string const           ort  = Config->get_ai_onnxruntime ();
+		std::shared_ptr<string> sink = _ai_error;
+		cs.ai_steps = (int)models.size () * 4; /* AI takes longer than the DSP modules */
+		cs.ai = [models, dev, ort, sink] (Planar& a, double rate, ArtesaRestore::Progress const& p, std::vector<string>& rep) {
+			if (!ArtesaAI::Runtime::instance ().load (ort)) {
+				*sink = ArtesaAI::Runtime::instance ().info ().error;
+				return false;
+			}
+			for (size_t k = 0; k < models.size (); ++k) {
+				auto sub = [&p, k, &models] (double f) { return p (((double)k + f) / (double)models.size ()); };
+				string r, e;
+				if (!ArtesaAI::Restorer::run (models[k].first, dev, a, rate, models[k].second, sub, r, e)) {
+					*sink = e;
+					return false;
+				}
+				rep.push_back (r);
+			}
+			return true;
+		};
+	}
+	return cs;
+}
+
+void
 RestoreAudioDialog::settings_from_ui ()
 {
+	for (size_t k = 0; k < _ai.size () && k < 3; ++k) {
+		_ai_settings.on[k]      = _ai[k].check->get_active ();
+		_ai_settings.variant[k] = _ai[k].variant ? std::max (0, _ai[k].variant->get_active_row_number ()) : 0;
+		_ai_settings.mix[k]     = _ai[k].mix.adj->get_value ();
+	}
 	ChainSettings& cs = _settings;
 	cs.dc        = _c_dc->get_active ();
 	cs.declip    = _c_clip->get_active ();
@@ -502,7 +727,17 @@ RestoreAudioDialog::update_state ()
 	_btn_prev_diff.set_sensitive (!busy);
 
 	settings_from_ui ();
-	_btn_apply->set_sensitive (!busy && _settings.enabled_count () > 0);
+	int ai_on = 0;
+	for (auto& r : _ai) {
+		bool const on = r.check->get_active ();
+		ai_on += on;
+		r.mix.widget->set_sensitive (on);
+		if (r.variant) {
+			r.variant->set_sensitive (!busy);
+		}
+		r.prepare->set_sensitive (!busy);
+	}
+	_btn_apply->set_sensitive (!busy && _settings.enabled_count () + ai_on > 0);
 	_btn_close->set_label (busy ? _("Cancel") : _("Close"));
 	_prev_valid = false;
 }
@@ -702,7 +937,7 @@ RestoreAudioDialog::preview (PreviewKind kind)
 			_preview_label.set_text (_("Playing the original..."));
 			return;
 		}
-		ChainSettings const cset = _settings;
+		ChainSettings const cset = chain_settings ();
 		_job = Preview;
 		_progress.show ();
 		_status.set_text (_("Rendering the preview..."));
@@ -717,7 +952,7 @@ RestoreAudioDialog::preview (PreviewKind kind)
 			}
 			std::vector<string> rep;
 			if (!ArtesaRestore::process (a, rate, cset, p, rep)) {
-				err = "cancelled";
+				err = (_ai_error && !_ai_error->empty ()) ? *_ai_error : string ("cancelled");
 				return false;
 			}
 			for (auto& ch : a) {
@@ -762,8 +997,7 @@ RestoreAudioDialog::start_apply ()
 		return;
 	}
 	stop_preview ();
-	settings_from_ui ();
-	if (_settings.enabled_count () == 0) {
+	if (chain_settings ().enabled_count () == 0) {
 		return;
 	}
 
@@ -780,7 +1014,7 @@ RestoreAudioDialog::start_apply ()
 		_work_rate.push_back (source_rate (r));
 	}
 
-	ChainSettings const cset = _settings;
+	ChainSettings const cset = chain_settings ();
 	_job = Apply;
 	_progress.show ();
 	_status.set_text (_("Restoring..."));
@@ -792,7 +1026,7 @@ RestoreAudioDialog::start_apply ()
 			ArtesaJob::Progress sub = [&p, i, n] (double f) { return p (((double)i + f) / (double)n); };
 			std::vector<string> rep;
 			if (!ArtesaRestore::process (_work_audio[i], _work_rate[i], cset, sub, rep)) {
-				err = "cancelled";
+				err = (_ai_error && !_ai_error->empty ()) ? *_ai_error : string ("cancelled");
 				return false;
 			}
 			if (n > 1) {
@@ -816,6 +1050,7 @@ RestoreAudioDialog::job_finished (bool ok, string const& err)
 	if (!ok) {
 		_status.set_text (err == "cancelled" ? string (_("Cancelled.")) : string_compose (_("Error: %1"), err));
 		_work_audio.clear ();
+		ai_update_state ();
 		update_state ();
 		return;
 	}
@@ -826,6 +1061,13 @@ RestoreAudioDialog::job_finished (bool ok, string const& err)
 		for (auto const& r : _reports) {
 			rep += (rep.empty () ? "" : "\n") + r;
 		}
+	}
+
+	if (job == Prepare) {
+		ai_update_state ();
+		update_state ();
+		_status.set_text (_("The model is ready: tick it to use it."));
+		return;
 	}
 
 	if (job == Preview) {

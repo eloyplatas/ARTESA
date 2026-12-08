@@ -160,9 +160,14 @@ FFT::inverse_real (Complex const* in, float* out) const
 		return;
 	}
 	Complex* z = _tmp.data ();
+	/* a real signal's DC and Nyquist bins are real: their imaginary parts
+	 * are ignored, as every C2R transform does */
+	auto bin = [in, h] (size_t k) {
+		return (k == 0 || k == h) ? Complex (in[k].real (), 0.f) : in[k];
+	};
 	for (size_t k = 0; k < h; ++k) {
-		Complex const a = in[k];
-		Complex const b = std::conj (in[h - k]);
+		Complex const a = bin (k);
+		Complex const b = std::conj (bin (h - k));
 		float const er = 0.5f * (a.real () + b.real ()), ei = 0.5f * (a.imag () + b.imag ());
 		float const dr = 0.5f * (a.real () - b.real ()), di = 0.5f * (a.imag () - b.imag ());
 		/* odd = (a - b)/2 * conj(w) */

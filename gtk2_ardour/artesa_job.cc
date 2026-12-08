@@ -50,6 +50,10 @@ ArtesaJob::start (Work work, Done done, Gtk::ProgressBar* bar)
 	_fraction = 0;
 	_on_done  = done;
 	_bar      = bar;
+	{
+		std::lock_guard<std::mutex> lm (_lock);
+		_text.clear ();
+	}
 	if (_bar) {
 		_bar->set_fraction (0);
 		_bar->set_text ("0%");
@@ -71,13 +75,25 @@ ArtesaJob::start (Work work, Done done, Gtk::ProgressBar* bar)
 	return true;
 }
 
+void
+ArtesaJob::set_text (std::string const& t)
+{
+	std::lock_guard<std::mutex> lm (_lock);
+	_text = t;
+}
+
 bool
 ArtesaJob::poll ()
 {
 	double const f = std::max (0.0, std::min (1.0, (double)_fraction));
 	if (_bar) {
+		std::string t;
+		{
+			std::lock_guard<std::mutex> lm (_lock);
+			t = _text;
+		}
 		_bar->set_fraction (f);
-		_bar->set_text (string_compose ("%1%%", (int)(100 * f)));
+		_bar->set_text (t.empty () ? string_compose ("%1%%", (int)(100 * f)) : string_compose ("%1%% - %2", (int)(100 * f), t));
 	}
 	if (!_done) {
 		return true;

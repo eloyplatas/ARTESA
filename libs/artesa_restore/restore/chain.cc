@@ -15,7 +15,7 @@ using namespace ArtesaRestore::Util;
 int
 ChainSettings::enabled_count () const
 {
-	return (int)dc + declip + declick + decrackle + dehum + deplosive + dewind + dehiss + dewow;
+	return (int)dc + declip + declick + decrackle + dehum + deplosive + dewind + dehiss + dewow + (ai ? ai_steps : 0);
 }
 
 bool
@@ -46,6 +46,16 @@ ArtesaRestore::process (Planar& a, double rate, ChainSettings const& cs, Progres
 	if (!step (cs.declick,   [&] (Progress const& p, std::string& rr) { return declick (a, rate, cs.click, p, rr); })) return false;
 	if (!step (cs.decrackle, [&] (Progress const& p, std::string& rr) { return decrackle (a, rate, cs.crackle, p, rr); })) return false;
 	if (!step (cs.dehum,     [&] (Progress const& p, std::string& rr) { return dehum (a, rate, cs.hum, p, rr); })) return false;
+	if (cs.ai && cs.ai_steps > 0) {
+		SubProgress sp (prog, (double)i / n, (double)cs.ai_steps / n);
+		Progress pp = [&sp] (double f) { return sp (f); };
+		std::vector<std::string> ar;
+		if (!cs.ai (a, rate, pp, ar)) {
+			return false;
+		}
+		reports.insert (reports.end (), ar.begin (), ar.end ());
+		i += cs.ai_steps;
+	}
 	if (!step (cs.deplosive, [&] (Progress const& p, std::string& rr) { return deplosive (a, rate, cs.plosive, p, rr); })) return false;
 	if (!step (cs.dewind,    [&] (Progress const& p, std::string& rr) { return dewind (a, rate, cs.wind, p, rr); })) return false;
 	if (!step (cs.dehiss,    [&] (Progress const& p, std::string& rr) { return dehiss (a, rate, cs.hiss, p, rr); })) return false;

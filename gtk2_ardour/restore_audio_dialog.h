@@ -51,7 +51,7 @@ protected:
 	bool on_delete_event (GdkEventAny*);
 
 private:
-	enum Job { None, Preview, Apply };
+	enum Job { None, Preview, Apply, Prepare };
 	enum PreviewKind { PreviewOriginal, PreviewRestored, PreviewRemoved };
 
 	struct Slider {
@@ -60,6 +60,28 @@ private:
 	};
 
 	void build ();
+
+	/* AI models (libartesa_ai): one row each, a variant to choose where
+	 * there are several, prepared once on this machine (prepare.py) */
+	struct AIRow {
+		Gtk::CheckButton*        check;
+		Gtk::ComboBoxText*       variant;
+		std::vector<std::string> ids;
+		Gtk::Label*              state;
+		Gtk::Button*             prepare;
+		Slider                   mix;
+	};
+	struct AISettings {
+		bool   on[3]      = { false, false, false };
+		int    variant[3] = { 0, 0, 0 };
+		double mix[3]     = { 100, 100, 100 };
+	};
+	void        add_ai_row (std::string const& title, std::string const& tip, std::vector<std::string> const& ids,
+	                        std::vector<std::string> const& variants);
+	std::string ai_id (size_t row) const;
+	void        ai_update_state ();
+	void        prepare_model (size_t row);
+	ArtesaRestore::ChainSettings chain_settings ();
 	Gtk::CheckButton* module_row (std::string const& title, std::string const& tip, Gtk::HBox*& params);
 	Slider slider (Gtk::HBox* box, std::string const& label, double lo, double hi, double step, int digits, double val, std::string const& unit = "");
 
@@ -82,6 +104,9 @@ private:
 
 	/* settings kept between uses (this run of Artesa) */
 	static ArtesaRestore::ChainSettings _settings;
+	static AISettings                   _ai_settings;
+	std::vector<AIRow>                  _ai;
+	std::shared_ptr<std::string>        _ai_error;
 
 	Gtk::Label _region_label;
 	Gtk::Table _table;

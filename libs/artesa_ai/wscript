@@ -10,6 +10,8 @@ sources = [
         'ai/runtime.cc',
         'ai/models.cc',
         'ai/stem_separator.cc',
+        'ai/custom_ops.cc',
+        'ai/restorer.cc',
 ]
 
 def options(opt):
@@ -30,7 +32,7 @@ def build(bld):
     obj.export_includes = ['.']
     obj.includes     = ['.']
     obj.uselib       = 'SAMPLERATE CURL DL SIGCPP GLIBMM XML'
-    obj.use          = [ 'libpbd' ]
+    obj.use          = [ 'libpbd', 'libartesa_restore' ]
     obj.name         = 'libartesa_ai'
     obj.target       = 'artesa_ai'
     obj.vnum         = ARTESA_AI_LIB_VERSION

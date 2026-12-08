@@ -181,6 +181,47 @@ reducción media…).
 
 Las pruebas sintéticas del módulo están en `libs/artesa_restore/tests/restore_test.cc`.
 
+### Modelos de IA en Restore Audio
+
+Entre De-hum y De-plosive hay tres filas de IA. Cada una tiene una mezcla (Mix, de 0 a
+100 %) con el original:
+
+| Fila | Modelo | Licencia | Para |
+|---|---|---|---|
+| AI voice isolation | Inworld Voice Isolator v1 (48 kHz) | Apache-2.0 | Voz y diálogo: quita ruido, música y gente de fondo |
+| AI music denoise | Mel-Band RoFormer de aufr33, normal o agresivo | MIT | Ruido de banda ancha en música |
+| AI de-reverb | RoFormer de anvuew: «Music and voice» o «Voice in a room» | GPL-3.0 | Quitar reverb |
+
+Cada modelo se **prepara una vez** con el botón *Prepare...*:
+
+1. Artesa crea un entorno de Python propio en `~/.local/share/artesa/pyenv`, con PyTorch
+   para CPU (alrededor de 1 GB, una sola vez).
+2. Descarga los pesos originales de sus autores.
+3. Los convierte a ONNX (`share/artesa_ai/export_*.py`) en la carpeta de modelos y borra
+   el checkpoint.
+
+Hace falta tener Python 3 y `python3-venv`:
+
+```bash
+sudo apt install python3 python3-venv
+```
+
+Desde la terminal:
+
+```bash
+python3 share/artesa_ai/prepare.py --model voice-isolator    # o denoise, denoise-aggr, dereverb, dereverb-room
+```
+
+Después los modelos corren con ONNX Runtime, en la GPU si la hay (Preferencias → AI).
+La conversión y el procesado en C++ (STFT/iSTFT, segmentos, solapes, remuestreo) están
+verificados contra el código original en PyTorch: la diferencia es de unos 1e-6.
+
+- **El RoFormer de música va de 1 a 3 veces el tiempo real en CPU.**
+- **Voice Isolator es mucho más pesado:** en CPU tarda varias veces la duración del audio.
+  Úsalo en las tomas de voz que lo necesiten, o con GPU.
+- **Su recurrencia Mamba es un operador propio de Artesa:** ONNX no tiene ese operador,
+  así que Artesa lo calcula en C++ con todos los núcleos.
+
 ## Plugins de Windows (Wine + yabridge)
 
 Artesa **no incluye** Wine ni yabridge: usa los del sistema y se encarga del resto

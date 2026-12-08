@@ -56,6 +56,13 @@ struct LIBARTESA_AI_API RuntimeInfo {
 
 class Runtime;
 
+/** How to open a model. */
+struct LIBARTESA_AI_API OpenOptions {
+	OpenOptions () : optimize (false), custom_ops (false) {}
+	bool optimize;   ///< ONNX Runtime's basic graph optimisations (off: see runtime.cc)
+	bool custom_ops; ///< register Artesa's custom operators (ArtesaSelectiveScan)
+};
+
 /** One loaded model. Thread-safe for run(). */
 class LIBARTESA_AI_API Session
 {
@@ -114,7 +121,8 @@ public:
 	static bool download_official (bool gpu, std::function<bool (double)> progress, std::string& error);
 
 	/** Load a model on the preferred device (falls back to the CPU). */
-	std::shared_ptr<Session> open (std::string const& model_path, Device preferred, std::string& error);
+	std::shared_ptr<Session> open (std::string const& model_path, Device preferred, std::string& error,
+	                               OpenOptions const& = OpenOptions ());
 
 	OrtApi const* api () const { return _api; }
 
@@ -122,7 +130,7 @@ private:
 	Runtime ();
 	bool try_library (std::string const& path, std::string& error);
 	bool append_provider (void* options, Device, std::string& error);
-	OrtSession* create_session (std::string const& model, Device, std::string& error);
+	OrtSession* create_session (std::string const& model, Device, OpenOptions const&, std::string& error);
 
 	mutable std::mutex _lock;
 	void*              _handle;

@@ -110,6 +110,12 @@ struct LIBARTESA_RESTORE_API ChainSettings {
 	bool dehiss = false;    HissParams    hiss;
 	bool dewow = false;     WowParams     wow;
 
+	/** AI models, run after de-hum and before de-plosive (set by the GUI,
+	 * which links the AI library): processes the audio in place, adds
+	 * report lines; `ai_steps` is how many models it runs (for progress). */
+	std::function<bool (Planar&, double rate, Progress const&, std::vector<std::string>& reports)> ai;
+	int ai_steps = 0;
+
 	int enabled_count () const;
 };
 

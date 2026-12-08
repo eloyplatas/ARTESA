@@ -40,6 +40,8 @@ public:
 	/** False if a job is already running. */
 	bool start (Work work, Done done, Gtk::ProgressBar* bar = 0);
 	void cancel () { _cancel = true; }
+	/** A line of text for the progress bar (any thread). */
+	void set_text (std::string const&);
 	bool running () const { return _running; }
 	bool cancel_requested () const { return _cancel; }
 
@@ -54,6 +56,7 @@ private:
 	std::mutex          _lock;
 	bool                _ok;
 	std::string         _error;
+	std::string         _text;
 	Done                _on_done;
 	Gtk::ProgressBar*   _bar;
 	sigc::connection    _poll;
