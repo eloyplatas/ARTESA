@@ -97,6 +97,7 @@
 #include "debug.h"
 #include "editing.h"
 #include "editor.h"
+#include "restore_audio_dialog.h"
 #include "stem_separation_dialog.h"
 #include "gtkmm2ext/doi.h"
 #include "editor_cursors.h"
@@ -5538,6 +5539,29 @@ Editor::separate_stems ()
 	}
 	StemSeparationDialog* d = new StemSeparationDialog (ar, _session);
 	d->signal_hide ().connect (sigc::bind (sigc::ptr_fun (&delete_when_idle<StemSeparationDialog>), d));
+	d->present ();
+}
+
+void
+Editor::restore_audio ()
+{
+	if (!_session) {
+		return;
+	}
+	RegionSelection rs = get_regions_from_selection_and_entered ();
+	std::vector<std::shared_ptr<AudioRegion> > regions;
+	for (auto const& rv : rs) {
+		if (std::shared_ptr<AudioRegion> ar = std::dynamic_pointer_cast<AudioRegion> (rv->region ())) {
+			regions.push_back (ar);
+		}
+	}
+	if (regions.empty ()) {
+		ArdourMessageDialog msg (_("Select one or more audio regions to restore."));
+		msg.run ();
+		return;
+	}
+	RestoreAudioDialog* d = new RestoreAudioDialog (regions, _session);
+	d->signal_hide ().connect (sigc::bind (sigc::ptr_fun (&delete_when_idle<RestoreAudioDialog>), d));
 	d->present ();
 }
 

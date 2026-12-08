@@ -79,10 +79,6 @@ StemSeparationDialog::StemSeparationDialog (std::shared_ptr<AudioRegion> r, ARDO
 	, _btn_model_download (_("Download model"))
 	, _mute_original (_("Mute the original region"))
 	, _job (None)
-	, _done (false)
-	, _cancel (false)
-	, _fraction (0)
-	, _ok (false)
 	, _rate (48000)
 {
 	set_session (s);
@@ -207,11 +203,7 @@ StemSeparationDialog::on_delete_event (GdkEventAny*)
 
 StemSeparationDialog::~StemSeparationDialog ()
 {
-	_cancel = true;
-	_poll_connection.disconnect ();
-	if (_worker.joinable ()) {
-		_worker.join ();
-	}
+	_runner.cancel ();
 }
 
 ModelInfo const*
@@ -298,7 +290,7 @@ void
 StemSeparationDialog::cancel_or_close ()
 {
 	if (_job != None) {
-		_cancel = true;
+		_runner.cancel ();
 		_status.set_text (_("Cancelling..."));
 		return;
 	}
@@ -312,23 +304,11 @@ StemSeparationDialog::download_runtime (bool gpu)
 		return;
 	}
 	_job = DownloadRuntime;
-	_done = false;
-	_cancel = false;
-	_fraction = 0;
 	_status.set_text (string_compose (_("Downloading %1"), Runtime::official_url (gpu)));
 	_progress.show ();
 	update_state ();
-	_worker = std::thread ([this, gpu] () {
-		string err;
-		bool ok = Runtime::download_official (gpu, [this] (double f) { _fraction = f; return !_cancel; }, err);
-		{
-			std::lock_guard<std::mutex> lm (_result_lock);
-			_ok = ok;
-			_error = err;
-		}
-		_done = true;
-	});
-	_poll_connection = Glib::signal_timeout ().connect (sigc::mem_fun (*this, &StemSeparationDialog::poll), 100);
+	_runner.start ([gpu] (ArtesaJob::Progress const& p, string& err) { return Runtime::download_official (gpu, p, err); },
+	               sigc::mem_fun (*this, &StemSeparationDialog::job_finished), &_progress);
 }
 
 void
@@ -339,24 +319,12 @@ StemSeparationDialog::download_model ()
 		return;
 	}
 	_job = DownloadModel;
-	_done = false;
-	_cancel = false;
-	_fraction = 0;
 	_status.set_text (string_compose (_("Downloading %1 to %2"), m->title, Models::dir ()));
 	_progress.show ();
 	update_state ();
 	ModelInfo const mi = *m;
-	_worker = std::thread ([this, mi] () {
-		string err;
-		bool ok = Models::download (mi, [this] (double f) { _fraction = f; return !_cancel; }, err);
-		{
-			std::lock_guard<std::mutex> lm (_result_lock);
-			_ok = ok;
-			_error = err;
-		}
-		_done = true;
-	});
-	_poll_connection = Glib::signal_timeout ().connect (sigc::mem_fun (*this, &StemSeparationDialog::poll), 100);
+	_runner.start ([mi] (ArtesaJob::Progress const& p, string& err) { return Models::download (mi, p, err); },
+	               sigc::mem_fun (*this, &StemSeparationDialog::job_finished), &_progress);
 }
 
 void
@@ -397,56 +365,24 @@ StemSeparationDialog::start_separation ()
 	_rate = _session->sample_rate ();
 
 	_job = Separate;
-	_done = false;
-	_cancel = false;
-	_fraction = 0;
 	_progress.show ();
 	_status.set_text (_("Separating... (this can take a few minutes on the CPU)"));
 	update_state ();
 
 	ModelInfo const mi = *m;
-	_worker = std::thread ([this, mi, dev] () {
-		string           err;
+	_runner.start ([this, mi, dev] (ArtesaJob::Progress const& p, string& err) {
 		SeparationResult res;
-		bool ok = StemSeparator::separate (mi, dev, _input, _rate, _wanted,
-		                                   [this] (double f) { _fraction = f; return !_cancel; }, res, err);
-		{
-			std::lock_guard<std::mutex> lm (_result_lock);
-			_ok = ok;
-			_error = err;
-			_result = std::move (res);
-		}
-		_done = true;
-	});
-	_poll_connection = Glib::signal_timeout ().connect (sigc::mem_fun (*this, &StemSeparationDialog::poll), 100);
-}
-
-bool
-StemSeparationDialog::poll ()
-{
-	_progress.set_fraction (std::max (0.0, std::min (1.0, (double)_fraction)));
-	_progress.set_text (string_compose ("%1%%", (int)(100 * _fraction)));
-	if (!_done) {
-		return true;
-	}
-	if (_worker.joinable ()) {
-		_worker.join ();
-	}
-	job_finished ();
-	return false;
+		bool ok = StemSeparator::separate (mi, dev, _input, _rate, _wanted, p, res, err);
+		std::lock_guard<std::mutex> lm (_result_lock);
+		_result = std::move (res);
+		return ok;
+	}, sigc::mem_fun (*this, &StemSeparationDialog::job_finished), &_progress);
 }
 
 void
-StemSeparationDialog::job_finished ()
+StemSeparationDialog::job_finished (bool ok, string const& err)
 {
 	Job const job = _job;
-	bool      ok;
-	string    err;
-	{
-		std::lock_guard<std::mutex> lm (_result_lock);
-		ok  = _ok;
-		err = _error;
-	}
 
 	if (job == Separate && ok) {
 		import_stems ();

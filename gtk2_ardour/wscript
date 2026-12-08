@@ -230,6 +230,8 @@ gtk2_ardour_sources = [
         'windows_bridge_ui.cc',
         'mcp_toggle.cc',
         'stem_separation_dialog.cc',
+        'restore_audio_dialog.cc',
+        'artesa_job.cc',
         'plugin_dspload_ui.cc',
         'plugin_dspload_window.cc',
         'plugin_window_proxy.cc',
@@ -551,6 +553,7 @@ def build(bld):
                 'libwaveview',
                 'libwidgets',
                 'libartesa_ai',
+                'libartesa_restore',
                 ]
         obj.defines = [
                 'NOMAIN',
@@ -644,6 +647,7 @@ def build(bld):
                      'libytkmm',
                      'libysfx',
                      'libartesa_ai',
+                     'libartesa_restore',
                      ]
 
     obj.defines = [

@@ -403,6 +403,7 @@ children = [
         # Artesa: JSFX host library
         'libs/ysfx',
         'libs/artesa_ai',
+        'libs/artesa_restore',
         #'libs/plugins/a-vapor.lv2',
         # arch independent data
         'share/export',

@@ -1197,6 +1197,7 @@ Editor::register_region_actions ()
 	/* Open the normalize dialogue to operate on the selected regions */
 	register_region_action (_region_actions, RegionActionTarget (SelectedRegions|EnteredRegions), "normalize-region", _("Normalize..."), sigc::mem_fun(*this, &Editor::normalize_region));
 	register_region_action (_region_actions, RegionActionTarget (SelectedRegions|EnteredRegions), "separate-stems", _("Separate Stems..."), sigc::mem_fun(*this, &Editor::separate_stems));
+	register_region_action (_region_actions, RegionActionTarget (SelectedRegions|EnteredRegions), "restore-audio", _("Restore Audio..."), sigc::mem_fun(*this, &Editor::restore_audio));
 
 	/* Reverse selected regions */
 	register_region_action (_region_actions, RegionActionTarget (SelectedRegions|EnteredRegions), "reverse-region", _("Reverse"), sigc::mem_fun (*this, &Editor::reverse_region));

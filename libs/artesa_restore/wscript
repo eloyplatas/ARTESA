@@ -1,0 +1,41 @@
+#!/usr/bin/env python
+from waflib.extras import autowaf as autowaf
+
+# Artesa audio restoration: offline DSP (de-click, de-crackle, de-clip,
+# de-hum, de-hiss, de-wow, de-wind, de-plosive, DC). Plain C++, no deps.
+
+ARTESA_RESTORE_LIB_VERSION = '0.1.0'
+
+sources = [
+        'restore/fft.cc',
+        'restore/dsp_util.cc',
+        'restore/simple.cc',
+        'restore/hum.cc',
+        'restore/click.cc',
+        'restore/clip.cc',
+        'restore/hiss.cc',
+        'restore/wow.cc',
+        'restore/chain.cc',
+]
+
+def options(opt):
+    pass
+
+def configure(conf):
+    pass
+
+def build(bld):
+    if bld.is_defined ('INTERNAL_SHARED_LIBS'):
+        obj = bld.shlib(features = 'cxx cxxshlib', source=sources)
+        obj.defines = [ 'LIBARTESA_RESTORE_DLL_EXPORTS=1' ]
+    else:
+        obj = bld.stlib(features = 'cxx cxxstlib', source=sources)
+        obj.cxxflags = [ bld.env['compiler_flags_dict']['pic'] ]
+        obj.defines = [ ]
+
+    obj.export_includes = ['.']
+    obj.includes     = ['.']
+    obj.name         = 'libartesa_restore'
+    obj.target       = 'artesa_restore'
+    obj.vnum         = ARTESA_RESTORE_LIB_VERSION
+    obj.install_path = bld.env['LIBDIR']

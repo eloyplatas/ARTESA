@@ -9,11 +9,9 @@
 
 #pragma once
 
-#include <atomic>
 #include <memory>
 #include <mutex>
 #include <string>
-#include <thread>
 #include <vector>
 
 #include <ytkmm/box.h>
@@ -26,6 +24,7 @@
 #include "ai/stem_separator.h"
 
 #include "ardour_dialog.h"
+#include "artesa_job.h"
 
 namespace ARDOUR {
 	class AudioRegion;
@@ -57,8 +56,7 @@ private:
 	void download_model ();
 	void start_separation ();
 	void cancel_or_close ();
-	bool poll ();
-	void job_finished ();
+	void job_finished (bool ok, std::string const& err);
 	void import_stems ();
 
 	ArtesaAI::ModelInfo const* model () const;
@@ -83,19 +81,13 @@ private:
 	Gtk::Button*      _btn_separate;
 
 	/* worker */
-	std::thread              _worker;
-	std::atomic<Job>         _job;
-	std::atomic<bool>        _done;
-	std::atomic<bool>        _cancel;
-	std::atomic<double>      _fraction;
+	Job                      _job;
 	std::mutex               _result_lock;
-	bool                     _ok;
-	std::string              _error;
 	ArtesaAI::SeparationResult _result;
 	std::vector<std::string> _wanted;
 	ArtesaAI::Planar         _input;
 	int                      _rate;
-	sigc::connection         _poll_connection;
+	ArtesaJob                _runner; /* last: joins the worker before the rest goes */
 };
 
 #include "option_editor.h"

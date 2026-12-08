@@ -419,6 +419,7 @@
         <menuitem action='show-region-list-editor'/>
       </menu>
       <menuitem action='separate-stems'/>
+      <menuitem action='restore-audio'/>
         <menu action='RegionMenuGain'>
         <menuitem action='toggle-opaque-region'/>
         <menuitem action='toggle-region-mute'/>
@@ -970,6 +971,7 @@
       <menuitem action='set-selection-from-region'/>
     </menu>
     <menuitem action='separate-stems'/>
+    <menuitem action='restore-audio'/>
         <menu action='RegionMenuGain'>
       <menuitem action='toggle-opaque-region'/>
       <menuitem action='toggle-region-mute'/>

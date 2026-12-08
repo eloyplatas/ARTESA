@@ -129,6 +129,58 @@ en C++, sin Python.
 - `libs/artesa_ai` es la base para futuras funciones de IA. `Runtime` y `Session` son
   genéricos para cualquier modelo ONNX.
 
+## Restauración de audio (nativa, CPU)
+
+*Region → Restore Audio...* (clic derecho en una o varias regiones de audio) limpia la
+región con una cadena de módulos que se activan por separado. El resultado sustituye a la
+región como cualquier operación de región: se deshace con Ctrl+Z y los ficheros originales
+se quedan en disco. Todo es DSP propio en C++ (`libs/artesa_restore`), sin dependencias y
+sin modelos que descargar.
+
+Los módulos actúan siempre en este orden:
+
+1. **DC / subsónico**: quita el offset de continua y lo que hay por debajo de 5 Hz.
+2. **De-clip**: reconstruye las crestas recortadas con A-SPADE (reconstrucción dispersa).
+   Solo cambian las muestras recortadas. El resultado puede pasar de 0 dBFS (la fuente es
+   float). Tiene tres calidades y usa todos los núcleos.
+3. **De-click / pop**: detecta con un modelo autorregresivo (error hacia delante y hacia
+   atrás) y rellena con interpolación AR por mínimos cuadrados (Janssen; Godsill y Rayner).
+   Protege los transitorios de batería y, en estéreo, repara el click en los dos canales.
+4. **De-crackle**: lo mismo, afinado para micro-clicks densos (vinilo, pizarra).
+5. **De-hum**: encuentra la red (50/60 Hz automático, o una frecuencia propia), sigue su
+   deriva por demodulación compleja y trata solo los armónicos que están de verdad.
+   - *Sustracción* (por defecto): estima el zumbido estable y lo resta, así que un bombo
+     a 50 Hz no se toca.
+   - *Notches*: filtros de fase cero, para zumbidos cuyo nivel cambia deprisa.
+   - En modo automático solo actúa si el zumbido se distingue claramente. Si está muy
+     tapado por la mezcla, elige *50 Hz* (España) y acepta armónicos más débiles. En una
+     mezcla hecha con loops exactos al tempo, la propia música tiene líneas estables en
+     múltiplos de 50 Hz: mejor limpia la pista grabada que trae el zumbido, antes de mezclar.
+6. **De-plosive**: atenúa la banda grave cuando de golpe domina con un golpe sin tono (p,
+   b). Pensado para voz.
+7. **De-wind**: un paso-altos adaptativo que solo sube mientras hay viento o golpes de
+   manipulación (graves sin tono). Pensado para voz y grabaciones de campo. Los dos
+   ignoran graves con altura (bombo, bajo), pero en una mezcla completa conviene
+   escucharlo antes.
+8. **De-hiss / ruido**: reducción de ruido de banda ancha (OM-LSA) con tres formas de
+   estimar el ruido:
+   - *perfil automático*: sale de los momentos más bajos de cada frecuencia, sin
+     confundir tonos sostenidos con ruido;
+   - *perfil aprendido*: selecciona con la herramienta Rango un trozo con solo ruido y
+     pulsa *Learn from range*;
+   - *adaptativo*: para ruido que cambia (MCRA).
+9. **De-wow**: mide las variaciones de velocidad de cinta o vinilo (todos los parciales
+   moviéndose juntos) y remuestrea para deshacerlas. Opcionalmente corrige también el
+   flutter. No sirve para una voz sola con vibrato.
+
+La **preescucha** reproduce 10 s desde el cursor (o desde el inicio de la región) en tres
+versiones: *Original*, *Restored* y *Removed only*. Esta última deja oír solo lo que se
+quita, para comprobar que no se va música. Los ajustes se conservan mientras Artesa está
+abierto, y el diálogo muestra un informe por módulo (clicks reparados, frecuencia de red,
+reducción media…).
+
+Las pruebas sintéticas del módulo están en `libs/artesa_restore/tests/restore_test.cc`.
+
 ## Plugins de Windows (Wine + yabridge)
 
 Artesa **no incluye** Wine ni yabridge: usa los del sistema y se encarga del resto
