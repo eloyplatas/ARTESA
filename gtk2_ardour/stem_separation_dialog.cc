@@ -32,8 +32,10 @@
 #include "ardour/track.h"
 
 #include "ai/models.h"
+#include "ai/restorer.h"
 #include "ai/runtime.h"
 
+#include "artesa_prepare.h"
 #include "editing.h"
 #include "public_editor.h"
 #include "stem_separation_dialog.h"
@@ -61,6 +63,13 @@ stem_title (string const& s)
 	if (s == "vocals") return _("Vocals");
 	if (s == "guitar") return _("Guitar");
 	if (s == "piano") return _("Piano");
+	if (s == "instrumental") return _("Instrumental");
+	if (s == "kick") return _("Kick");
+	if (s == "snare") return _("Snare");
+	if (s == "toms") return _("Toms");
+	if (s == "hh") return _("Hi-hat");
+	if (s == "ride") return _("Ride");
+	if (s == "crash") return _("Crash");
 	return s;
 }
 
@@ -270,19 +279,37 @@ StemSeparationDialog::update_state ()
 	_runtime_buttons.set_sensitive (!busy);
 
 	bool const installed = m && Models::installed (*m);
+	bool const prepared  = m && m->kind == ModelInfo::StemsPrepared;
+	/* models run by PyTorch need no ONNX Runtime */
+	bool needs_ort = true;
 	if (m) {
-		_model_label.set_markup (string_compose ("<small>%1\n%2</small>", Glib::Markup::escape_text (m->description),
-		                                         installed ? Glib::Markup::escape_text (_("Installed."))
-		                                                   : Glib::Markup::escape_text (string_compose (_("Not downloaded yet (%1)."), human_size (m->total_size ())))));
+		string state;
+		if (prepared && installed) {
+			RestoreModelInfo info;
+			RestoreModels::installed (m->id, &info);
+			needs_ort = info.kind != "python";
+			state = info.random_weights
+			            ? string_compose ("<span foreground=\"#e05050\">%1</span>", _("Test export (random weights): not for real use."))
+			            : string (Glib::Markup::escape_text (string_compose (_("Prepared. License: %1."), m->license)));
+		} else if (prepared) {
+			state = Glib::Markup::escape_text (string_compose (_("Not prepared yet: Prepare downloads %1 once and converts it "
+			                                                     "(needs python3 and python3-venv). License: %2."),
+			                                                   m->download, m->license));
+		} else {
+			state = Glib::Markup::escape_text (installed ? string (_("Installed."))
+			                                             : string_compose (_("Not downloaded yet (%1)."), human_size (m->total_size ())));
+		}
+		_model_label.set_markup (string_compose ("<small>%1\n%2</small>", Glib::Markup::escape_text (m->description), state));
+		_btn_model_download.set_label (prepared ? _("Prepare...") : _("Download model"));
 	}
 	_btn_model_download.set_visible (m && !installed);
 	_btn_model_download.set_sensitive (!busy);
 
 	_model_combo.set_sensitive (!busy);
 	_stems_box.set_sensitive (!busy);
-	_device_combo.set_sensitive (!busy && ri.loaded);
+	_device_combo.set_sensitive (!busy && ri.loaded && needs_ort);
 	_mute_original.set_sensitive (!busy);
-	_btn_separate->set_sensitive (!busy && ri.loaded && installed);
+	_btn_separate->set_sensitive (!busy && (ri.loaded || !needs_ort) && installed);
 	_btn_close->set_label (busy ? _("Cancel") : _("Close"));
 }
 
@@ -316,6 +343,25 @@ StemSeparationDialog::download_model ()
 {
 	ModelInfo const* m = model ();
 	if (!m || _job != None) {
+		return;
+	}
+	if (m->kind == ModelInfo::StemsPrepared) {
+		string python, script, err;
+		if (!ArtesaPrepare::find (python, script, err)) {
+			_status.set_text (err);
+			return;
+		}
+		string const id      = m->id;
+		string const out_dir = Models::dir ();
+		_job = PrepareModel;
+		_status.set_text (string_compose (_("Preparing %1: a Python environment of Artesa's own (once, about 1 GB), the "
+		                                    "original weights (%2), and their conversion. This takes a while."),
+		                                  m->title, m->download));
+		_progress.show ();
+		update_state ();
+		_runner.start ([this, python, script, id, out_dir] (ArtesaJob::Progress const& p, string& err) {
+			return ArtesaPrepare::run (python, script, id, out_dir, _runner, p, err);
+		}, sigc::mem_fun (*this, &StemSeparationDialog::job_finished), &_progress);
 		return;
 	}
 	_job = DownloadModel;
@@ -387,7 +433,9 @@ StemSeparationDialog::job_finished (bool ok, string const& err)
 	if (job == Separate && ok) {
 		import_stems ();
 	} else if (ok) {
-		_status.set_text (job == DownloadRuntime ? _("ONNX Runtime downloaded. Restart Artesa to use it.") : _("Model downloaded."));
+		_status.set_text (job == DownloadRuntime ? _("ONNX Runtime downloaded. Restart Artesa to use it.")
+		                  : job == PrepareModel  ? _("The model is ready.")
+		                                         : _("Model downloaded."));
 	} else {
 		_status.set_text (err == "cancelled" ? string (_("Cancelled.")) : string_compose (_("Error: %1"), err));
 		PBD::error << string_compose (_("Separate stems: %1"), err) << endmsg;
@@ -531,7 +579,9 @@ AIStatusPanel::update ()
 	m += "\n\n" + string_compose (_("<b>Models</b> in %1:"), Glib::Markup::escape_text (Models::dir ()));
 	for (auto const& mi : Models::catalog ()) {
 		m += "\n  " + Glib::Markup::escape_text (mi.title) + ": " +
-		     (Models::installed (mi) ? string (_("installed")) : string_compose (_("not downloaded (%1)"), human_size (mi.total_size ())));
+		     (Models::installed (mi) ? string (_("installed"))
+		      : mi.kind == ModelInfo::StemsPrepared ? string_compose (_("not prepared (downloads %1)"), mi.download)
+		                                            : string_compose (_("not downloaded (%1)"), human_size (mi.total_size ())));
 	}
 	_label.set_markup (m);
 }

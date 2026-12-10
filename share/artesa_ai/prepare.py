@@ -28,13 +28,20 @@ ENV = DATA / "pyenv"
 TORCH_INDEX = "https://download.pytorch.org/whl/cpu"
 BASE = ["numpy", "onnx", "pyyaml", "einops", "beartype", "rotary-embedding-torch", "librosa", "safetensors"]
 
-# id: (exporter, exporter arguments, extra packages installed without their dependencies)
+# id: (exporter, exporter arguments, extra packages installed without their dependencies,
+#      extra packages installed with them)
 MODELS = {
-    "voice-isolator": ("export_voice_isolator.py", [], ["inworld-voice-isolation==1.0.0"]),
-    "denoise": ("export_roformer.py", ["--model", "denoise"], []),
-    "denoise-aggr": ("export_roformer.py", ["--model", "denoise-aggr"], []),
-    "dereverb": ("export_roformer.py", ["--model", "dereverb"], []),
-    "dereverb-room": ("export_roformer.py", ["--model", "dereverb-room"], []),
+    "voice-isolator": ("export_voice_isolator.py", [], ["inworld-voice-isolation==1.0.0"], []),
+    "denoise": ("export_roformer.py", ["--model", "denoise"], [], []),
+    "denoise-aggr": ("export_roformer.py", ["--model", "denoise-aggr"], [], []),
+    "dereverb": ("export_roformer.py", ["--model", "dereverb"], [], []),
+    "dereverb-room": ("export_roformer.py", ["--model", "dereverb-room"], [], []),
+    # stem separation
+    "stems-bs-roformer-sw": ("export_roformer.py", ["--model", "stems-bs-roformer-sw"], [], []),
+    "stems-deux": ("export_roformer.py", ["--model", "stems-deux"], [], []),
+    "stems-guitar": ("export_roformer.py", ["--model", "stems-guitar"], [], []),
+    "stems-drumsep": ("export_roformer.py", ["--model", "stems-drumsep"], [], []),
+    "stems-mini": ("export_hf_separator.py", ["--model", "stems-mini"], [], ["transformers==4.55.4"]),
 }
 
 
@@ -59,7 +66,7 @@ def has(module):
                           stderr=subprocess.DEVNULL).returncode == 0
 
 
-def environment(extra):
+def environment(extra, extra_deps):
     if not python().exists():
         progress(0.02, f"creating the Python environment in {ENV}")
         try:
@@ -75,6 +82,9 @@ def environment(extra):
     run([python(), "-m", "pip", "install", "--upgrade-strategy", "only-if-needed"] + BASE, "installing packages")
     if extra:
         run([python(), "-m", "pip", "install", "--no-deps"] + extra, "installing the model's code")
+    if extra_deps:
+        run([python(), "-m", "pip", "install", "--upgrade-strategy", "only-if-needed"] + extra_deps,
+            "installing the model's packages")
 
 
 def main():
@@ -87,8 +97,8 @@ def main():
         for k in MODELS:
             print(k)
         return 0
-    script, xargs, extra = MODELS[args.model]
-    environment(extra)
+    script, xargs, extra, extra_deps = MODELS[args.model]
+    environment(extra, extra_deps)
     progress(0.3, "converting the model")
     cmd = [str(python()), "-u", str(HERE / script), "--out-dir", args.out_dir] + xargs
     cmd += os.environ.get("ARTESA_EXPORT_ARGS", "").split()  # tests: --random, --local-config ...

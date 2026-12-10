@@ -15,6 +15,7 @@
 
 #include <samplerate.h>
 
+#include "ai/restorer.h"
 #include "ai/stem_separator.h"
 
 using namespace ArtesaAI;
@@ -79,8 +80,11 @@ resample (std::vector<float> const& in, int in_rate, std::vector<float>& out, in
 void
 StemSeparator::release_sessions ()
 {
-	std::lock_guard<std::mutex> lm (cache_lock);
-	session_cache.clear ();
+	{
+		std::lock_guard<std::mutex> lm (cache_lock);
+		session_cache.clear ();
+	}
+	Restorer::release_sessions ();
 }
 
 bool
@@ -99,6 +103,16 @@ StemSeparator::separate (ModelInfo const& model, Device device,
 	if (!Models::installed (model)) {
 		error = "the model is not installed";
 		return false;
+	}
+	if (model.kind == ModelInfo::StemsPrepared) {
+		result.stems.clear ();
+		result.fallback.clear ();
+		if (!Restorer::separate (model.id, device, input, (double)sample_rate, wanted_in, progress,
+		                         result.stems, result.device, error)) {
+			return false;
+		}
+		result.seconds = std::chrono::duration<double> (std::chrono::steady_clock::now () - t0).count ();
+		return true;
 	}
 
 	std::vector<std::string> wanted = wanted_in.empty () ? model.sources : wanted_in;

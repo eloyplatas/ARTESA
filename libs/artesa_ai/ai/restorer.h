@@ -32,7 +32,11 @@ struct LIBARTESA_AI_API RestoreModelInfo {
 	int         n_fft, hop, win;
 	bool        custom_ops;
 	bool        random_weights; ///< a test export: not for real use
-	std::string onnx_path;
+	std::string onnx_path;      ///< (python) the model's folder
+	std::vector<std::string> stems; ///< the network's outputs, in order (restoration models: one)
+	std::string residual;       ///< the mix minus the stems, when a model has one target ("other")
+	std::string python;         ///< (python) the interpreter that runs the model
+	std::string runner;         ///< (python) the runner script in the model's folder
 };
 
 /** The AI restoration models Artesa knows how to prepare. */
@@ -75,7 +79,27 @@ public:
 	static bool process (RestoreModelInfo const&, Device, Planar const& in, Planar& out,
 	                     std::function<bool (double)> progress, std::string& error);
 
+	/** Several stems of a "roformer" or "python" model over a whole signal at
+	 * the model rate: out[i] is stem keep[i]; with `total`, the sum of all the
+	 * model's stems too (for a residual). */
+	static bool process_stems (RestoreModelInfo const&, Device, Planar const& in, std::vector<size_t> const& keep,
+	                           std::vector<Planar>& out, Planar* total,
+	                           std::function<bool (double)> progress, std::string& error);
+
+	/** Stem separation with a prepared model (Region > Separate Stems): any
+	 * rate, 1 or 2 channels in, stereo stems out at the input's rate and
+	 * length. `wanted` from the model's stems and its residual (empty: all). */
+	static bool separate (std::string const& id, Device device, Planar const& input, double rate,
+	                      std::vector<std::string> const& wanted, std::function<bool (double)> progress,
+	                      std::map<std::string, Planar>& stems, std::string& device_used, std::string& error);
+
 	static void release_sessions ();
+
+private:
+	static bool segment_stems (RestoreModelInfo const&, Session&, Planar const& in, std::vector<size_t> const& keep,
+	                           std::vector<Planar>& outs, Planar* total, std::string& error);
+	static bool run_python (RestoreModelInfo const&, Planar const& in, std::vector<size_t> const& keep,
+	                        std::vector<Planar>& out, Planar* total, std::function<bool (double)> progress, std::string& error);
 };
 
 } // namespace ArtesaAI

@@ -11,12 +11,23 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <map>
 #include <mutex>
 #include <sstream>
+
+#include <csignal>
+#include <deque>
+
+#include <sys/wait.h>
+#include <unistd.h>
+
+#include <glibmm/fileutils.h>
+#include <glibmm/miscutils.h>
+#include <glibmm/spawn.h>
 
 #include <samplerate.h>
 
@@ -180,6 +191,28 @@ RestoreModels::read_info (std::string const& json_path, RestoreModelInfo& info, 
 	info.win      = (int)num ("win", info.n_fft);
 	info.custom_ops     = !txt ("custom_ops").empty ();
 	info.random_weights = txt ("random_weights") == "true";
+	info.residual       = txt ("residual");
+	info.python         = txt ("python");
+	info.runner         = txt ("runner");
+	info.stems.clear ();
+	{
+		std::string const s = txt ("stems");
+		size_t            b = 0;
+		while (b < s.size ()) {
+			size_t const e = s.find (',', b);
+			std::string  w = s.substr (b, e == std::string::npos ? std::string::npos : e - b);
+			if (!w.empty ()) {
+				info.stems.push_back (w);
+			}
+			if (e == std::string::npos) {
+				break;
+			}
+			b = e + 1;
+		}
+	}
+	if (info.stems.empty ()) {
+		info.stems.push_back (info.target.empty () ? std::string ("target") : info.target);
+	}
 	if (info.input.empty ()) {
 		info.input = info.kind == "roformer" ? "mix_spec" : "audio";
 	}
@@ -187,7 +220,8 @@ RestoreModels::read_info (std::string const& json_path, RestoreModelInfo& info, 
 		info.output = info.kind == "roformer" ? "stems_spec" : "voice";
 	}
 	info.onnx_path = (fs::path (json_path).parent_path () / info.file).string ();
-	if ((info.kind != "roformer" && info.kind != "wave") || info.segment <= 0 || info.channels < 1 || info.channels > 2) {
+	if ((info.kind != "roformer" && info.kind != "wave" && info.kind != "python") || info.segment <= 0 || info.channels < 1 ||
+	    info.channels > 2 || (info.kind == "python" && (info.python.empty () || info.runner.empty ()))) {
 		error = json_path + ": unknown model description";
 		return false;
 	}
@@ -209,7 +243,13 @@ RestoreModels::installed (std::string const& id, RestoreModelInfo* info, std::st
 		if (error) *error = err;
 		return false;
 	}
-	if (!fs::is_regular_file (i.onnx_path, ec)) {
+	if (i.kind == "python") {
+		std::string const r = (fs::path (i.onnx_path) / i.runner).string ();
+		if (!fs::is_regular_file (r, ec) || !fs::exists (i.python, ec)) {
+			if (error) *error = (fs::exists (i.python, ec) ? r : i.python) + " is missing";
+			return false;
+		}
+	} else if (!fs::is_regular_file (i.onnx_path, ec)) {
 		if (error) *error = i.onnx_path + " is missing";
 		return false;
 	}
@@ -242,6 +282,7 @@ get_session (RestoreModelInfo const& m, Device d, std::string& error)
 	OpenOptions oo;
 	oo.optimize   = true;
 	oo.custom_ops = m.custom_ops;
+	oo.low_memory = m.kind == "roformer";
 	std::shared_ptr<Session> s = Runtime::instance ().open (m.onnx_path, d, error, oo);
 	if (s) {
 		std::lock_guard<std::mutex> lm (cache_lock);
@@ -412,8 +453,24 @@ Restorer::run_segment (RestoreModelInfo const& m, Device d, Planar const& in, Pl
 	}
 
 	/* roformer: STFT in, STFT out */
+	std::vector<Planar> outs;
+	if (!segment_stems (m, *s, in, { 0 }, outs, 0, error)) {
+		return false;
+	}
+	out = std::move (outs[0]);
+	return true;
+}
+
+bool
+Restorer::segment_stems (RestoreModelInfo const& m, Session& s, Planar const& in, std::vector<size_t> const& keep,
+                         std::vector<Planar>& outs, Planar* total, std::string& error)
+{
+	/* STFT in [1, 2C, F, T], every stem's STFT out [1, S·2C, F, T] */
+	long const L = m.segment;
+	int const  C = m.channels;
 	int const  F = m.n_fft / 2 + 1;
 	long const T = 1 + L / m.hop;
+	size_t const S = m.stems.size ();
 	FFT const  fft ((size_t)m.n_fft);
 	std::vector<float> const w = stft_window (m.n_fft, m.win);
 	std::vector<float> spec ((size_t)2 * C * F * T);
@@ -422,19 +479,42 @@ Restorer::run_segment (RestoreModelInfo const& m, Device d, Planar const& in, Pl
 		float* im = spec.data () + (size_t)(2 * c + 1) * F * T;
 		stft (in[c].data (), L, m.n_fft, m.hop, w, fft, re, im, T);
 	}
+	std::vector<float>   result;
+	std::vector<int64_t> rshape;
 	std::vector<int64_t> shape = { 1, (int64_t)(2 * C), (int64_t)F, (int64_t)T };
-	if (!s->run (m.input, shape, spec.data (), m.output, result, rshape, error)) {
+	if (!s.run (m.input, shape, spec.data (), m.output, result, rshape, error)) {
 		return false;
 	}
-	if (result.size () < spec.size ()) {
+	if (result.size () < S * spec.size ()) {
 		error = "unexpected model output";
 		return false;
 	}
-	out.assign (C, std::vector<float> ((size_t)L));
-	for (int c = 0; c < C; ++c) {
-		float const* re = result.data () + (size_t)(2 * c) * F * T;
-		float const* im = result.data () + (size_t)(2 * c + 1) * F * T;
-		istft (re, im, T, m.n_fft, m.hop, w, fft, out[c].data (), L);
+	size_t const plane = (size_t)F * T;
+	auto         rebuild = [&] (size_t k, Planar& o) {
+		o.assign (C, std::vector<float> ((size_t)L));
+		for (int c = 0; c < C; ++c) {
+			float const* re = result.data () + (k * 2 * C + 2 * c) * plane;
+			float const* im = result.data () + (k * 2 * C + 2 * c + 1) * plane;
+			istft (re, im, T, m.n_fft, m.hop, w, fft, o[c].data (), L);
+		}
+	};
+	outs.assign (keep.size (), Planar ());
+	for (size_t i = 0; i < keep.size (); ++i) {
+		if (keep[i] >= S) {
+			error = "no such stem";
+			return false;
+		}
+		rebuild (keep[i], outs[i]);
+	}
+	if (total) {
+		/* the iSTFT is linear: one of the summed spectra */
+		for (size_t k = 1; k < S; ++k) {
+			float const* a = result.data () + k * 2 * C * plane;
+			for (size_t j = 0; j < 2 * C * plane; ++j) {
+				result[j] += a[j];
+			}
+		}
+		rebuild (0, *total);
 	}
 	return true;
 }
@@ -516,8 +596,53 @@ Restorer::process (RestoreModelInfo const& m, Device d, Planar const& in, Planar
 		return true;
 	}
 
-	/* roformer: ZFTurbo's demix() (utils/model_utils.py): segments every
-	 * step * L, fades of L/10, the input reflected L - hop out on each side */
+	std::vector<Planar> outs;
+	if (!process_stems (m, d, in, { 0 }, outs, 0, progress, error)) {
+		return false;
+	}
+	out = std::move (outs[0]);
+	return true;
+}
+
+bool
+Restorer::process_stems (RestoreModelInfo const& m, Device d, Planar const& in, std::vector<size_t> const& keep,
+                         std::vector<Planar>& out, Planar* total,
+                         std::function<bool (double)> progress, std::string& error)
+{
+	int const  C = m.channels;
+	long const N = in.empty () ? 0 : (long)in[0].size ();
+	long const L = m.segment;
+	if ((int)in.size () != C) {
+		error = "wrong channel count";
+		return false;
+	}
+	for (size_t k : keep) {
+		if (k >= m.stems.size ()) {
+			error = "no such stem";
+			return false;
+		}
+	}
+	if (m.kind == "python") {
+		return run_python (m, in, keep, out, total, progress, error);
+	}
+	if (m.kind != "roformer") {
+		error = "the model has no stems";
+		return false;
+	}
+	out.assign (keep.size (), Planar (C, std::vector<float> ((size_t)N, 0.f)));
+	if (total) {
+		total->assign (C, std::vector<float> ((size_t)N, 0.f));
+	}
+	if (N == 0) {
+		return true;
+	}
+	std::shared_ptr<Session> session = get_session (m, d, error);
+	if (!session) {
+		return false;
+	}
+
+	/* ZFTurbo's demix() (utils/model_utils.py): segments every step * L,
+	 * fades of L/10, the input reflected L - hop out on each side */
 	long const hop    = std::max (1L, (long)(L * m.step));
 	long const border = L - hop;
 	bool const wide   = N > 2 * border && border > 0;
@@ -530,12 +655,15 @@ Restorer::process (RestoreModelInfo const& m, Device d, Planar const& in, Planar
 	}
 	long const fade = L / 10;
 	long const nseg = std::max (1L, (M - L + hop - 1) / hop + 1);
-	std::vector<double> acc ((size_t)C * M, 0.0), wsum ((size_t)M, 0.0);
+	/* float accumulators (six stems of a long region add up), the weights in double */
+	size_t const        nacc = keep.size () + (total ? 1 : 0);
+	std::vector<Planar> acc (nacc, Planar (C, std::vector<float> ((size_t)M, 0.f)));
+	std::vector<double> wsum ((size_t)M, 0.0);
 	std::vector<double> const fin = linspace (0, 1, fade), fout = linspace (1, 0, fade);
 	for (long k = 0; k < nseg; ++k) {
 		long const s = k * hop;
 		long const n = std::min (L, M - s);
-		Planar     seg (C, std::vector<float> ((size_t)L, 0.f)), y;
+		Planar     seg (C, std::vector<float> ((size_t)L, 0.f));
 		for (int c = 0; c < C; ++c) {
 			for (long i = 0; i < n; ++i) seg[c][i] = x[c][s + i];
 			if (n < L && n > L / 2) {
@@ -543,8 +671,13 @@ Restorer::process (RestoreModelInfo const& m, Device d, Planar const& in, Planar
 				for (long i = n; i < L; ++i) seg[c][i] = x[c][s + reflect (i, n)];
 			}
 		}
-		if (!run_segment (m, d, seg, y, error)) {
+		std::vector<Planar> ys;
+		Planar              ysum;
+		if (!segment_stems (m, *session, seg, keep, ys, total ? &ysum : 0, error)) {
 			return false;
+		}
+		if (total) {
+			ys.push_back (std::move (ysum));
 		}
 		std::vector<double> wt ((size_t)L, 1.0);
 		if (k > 0) {
@@ -553,9 +686,13 @@ Restorer::process (RestoreModelInfo const& m, Device d, Planar const& in, Planar
 		if (k < nseg - 1) {
 			for (long i = 0; i < fade; ++i) wt[L - fade + i] = fout[i];
 		}
-		for (int c = 0; c < C; ++c) {
-			for (long i = 0; i < n; ++i) {
-				acc[(size_t)c * M + s + i] += y[c][i] * wt[i];
+		for (size_t j = 0; j < nacc; ++j) {
+			for (int c = 0; c < C; ++c) {
+				float*       a = acc[j][c].data () + s;
+				float const* y = ys[j][c].data ();
+				for (long i = 0; i < n; ++i) {
+					a[i] += (float)(y[i] * wt[i]);
+				}
 			}
 		}
 		for (long i = 0; i < n; ++i) {
@@ -567,10 +704,15 @@ Restorer::process (RestoreModelInfo const& m, Device d, Planar const& in, Planar
 		}
 	}
 	long const off = wide ? border : 0;
-	for (int c = 0; c < C; ++c) {
-		for (long i = 0; i < N; ++i) {
-			double const ws = wsum[off + i];
-			out[c][i] = (float)(acc[(size_t)c * M + off + i] / (ws > 0 ? ws : 1.0));
+	for (size_t j = 0; j < nacc; ++j) {
+		Planar& o = j < keep.size () ? out[j] : *total;
+		for (int c = 0; c < C; ++c) {
+			for (long i = 0; i < N; ++i) {
+				double const ws = wsum[off + i];
+				o[c][i] = (float)(acc[j][c][off + i] / (ws > 0 ? ws : 1.0));
+			}
+			acc[j][c].clear ();
+			acc[j][c].shrink_to_fit ();
 		}
 	}
 	return true;
@@ -671,6 +813,255 @@ Restorer::run (std::string const& id, Device device, Planar& audio, double rate,
 	}
 	if (m.random_weights) {
 		report += " (TEST EXPORT, random weights)";
+	}
+	return true;
+}
+
+/* ****************************************************************************/
+/* models run by PyTorch in Artesa's Python environment (share/artesa_ai/run_hf_separator.py) */
+
+bool
+Restorer::run_python (RestoreModelInfo const& m, Planar const& in, std::vector<size_t> const& keep,
+                      std::vector<Planar>& out, Planar* total, std::function<bool (double)> progress, std::string& error)
+{
+	int const    C = m.channels;
+	long const   N = in.empty () ? 0 : (long)in[0].size ();
+	size_t const S = m.stems.size ();
+	out.assign (keep.size (), Planar (C, std::vector<float> ((size_t)N, 0.f)));
+	if (total) {
+		total->assign (C, std::vector<float> ((size_t)N, 0.f));
+	}
+	if (N == 0) {
+		return true;
+	}
+
+	/* the signal to a file, planar float32 */
+	std::string tmpl = Glib::build_filename (Glib::get_tmp_dir (), "artesa-ai-XXXXXX");
+	std::vector<char> dir (tmpl.begin (), tmpl.end ());
+	dir.push_back ('\0');
+	if (!mkdtemp (dir.data ())) {
+		error = "cannot create a temporary folder";
+		return false;
+	}
+	std::string const tmp      = dir.data ();
+	std::string const in_path  = Glib::build_filename (tmp, "in.f32");
+	std::string const out_path = Glib::build_filename (tmp, "out.f32");
+	struct Cleanup {
+		std::string a, b, d;
+		~Cleanup () { ::unlink (a.c_str ()); ::unlink (b.c_str ()); ::rmdir (d.c_str ()); }
+	} cleanup{ in_path, out_path, tmp };
+	{
+		FILE* f = fopen (in_path.c_str (), "wb");
+		bool  ok = f != 0;
+		for (int c = 0; ok && c < C; ++c) {
+			ok = fwrite (in[c].data (), sizeof (float), (size_t)N, f) == (size_t)N;
+		}
+		if (f && fclose (f) != 0) {
+			ok = false;
+		}
+		if (!ok) {
+			error = "cannot write " + in_path;
+			return false;
+		}
+	}
+
+	std::vector<std::string> argv = {
+		m.python, "-u", Glib::build_filename (m.onnx_path, m.runner),
+		"--model-dir", m.onnx_path, "--input", in_path, "--output", out_path,
+		"--channels", std::to_string (C), "--frames", std::to_string (N),
+		"--segment", std::to_string (m.segment), "--step", std::to_string (m.step)
+	};
+	GPid pid    = 0;
+	int  out_fd = -1;
+	try {
+		Glib::spawn_async_with_pipes (m.onnx_path, argv, Glib::SPAWN_DO_NOT_REAP_CHILD,
+		                              [] () {
+			                              setpgid (0, 0);
+			                              dup2 (STDOUT_FILENO, STDERR_FILENO);
+		                              },
+		                              &pid, 0, &out_fd, 0);
+	} catch (Glib::Error const& e) {
+		error = e.what ();
+		return false;
+	}
+	FILE*                   f = fdopen (out_fd, "r");
+	std::deque<std::string> tail;
+	char                    line[4096];
+	bool                    cancelled = false;
+	while (f && fgets (line, sizeof (line), f)) {
+		std::string l (line);
+		while (!l.empty () && (l.back () == '\n' || l.back () == '\r')) {
+			l.pop_back ();
+		}
+		if (l.compare (0, 9, "PROGRESS ") == 0) {
+			if (progress && !progress (atof (l.c_str () + 9)) && !cancelled) {
+				cancelled = true;
+				kill (-pid, SIGTERM);
+			}
+		} else if (!l.empty ()) {
+			tail.push_back (l);
+			if (tail.size () > 8) {
+				tail.pop_front ();
+			}
+		}
+	}
+	if (f) {
+		fclose (f);
+	}
+	int status = 0;
+	waitpid (pid, &status, 0);
+	Glib::spawn_close_pid (pid);
+	if (cancelled) {
+		error = "cancelled";
+		return false;
+	}
+	if (!WIFEXITED (status) || WEXITSTATUS (status) != 0) {
+		error = m.id + " (Python) failed:";
+		for (auto const& t : tail) {
+			error += "\n" + t;
+		}
+		return false;
+	}
+
+	/* stems x channels x frames */
+	FILE* r = fopen (out_path.c_str (), "rb");
+	if (!r) {
+		error = "the model wrote no output";
+		return false;
+	}
+	std::vector<float> buf ((size_t)N);
+	bool               ok = true;
+	for (size_t k = 0; ok && k < S; ++k) {
+		for (int c = 0; ok && c < C; ++c) {
+			if (fread (buf.data (), sizeof (float), (size_t)N, r) != (size_t)N) {
+				ok = false;
+				break;
+			}
+			for (size_t i = 0; i < keep.size (); ++i) {
+				if (keep[i] == k) {
+					out[i][c] = buf;
+				}
+			}
+			if (total) {
+				float* t = (*total)[c].data ();
+				for (long j = 0; j < N; ++j) {
+					t[j] += buf[j];
+				}
+			}
+		}
+	}
+	fclose (r);
+	if (!ok) {
+		error = "the model's output is short";
+		return false;
+	}
+	return true;
+}
+
+/* ****************************************************************************/
+/* stem separation */
+
+bool
+Restorer::separate (std::string const& id, Device device, Planar const& input, double rate,
+                    std::vector<std::string> const& wanted_in, std::function<bool (double)> progress,
+                    std::map<std::string, Planar>& stems, std::string& device_used, std::string& error)
+{
+	RestoreModelInfo m;
+	if (!RestoreModels::installed (id, &m, &error)) {
+		error = id + ": " + error;
+		return false;
+	}
+	if (input.empty () || input[0].empty ()) {
+		error = "no audio";
+		return false;
+	}
+	if (m.kind != "python" && !Runtime::instance ().loaded () && !Runtime::instance ().load ()) {
+		error = Runtime::instance ().info ().error;
+		return false;
+	}
+
+	/* which network outputs, and the residual */
+	std::vector<std::string> wanted = wanted_in;
+	if (wanted.empty ()) {
+		wanted = m.stems;
+		if (!m.residual.empty ()) {
+			wanted.push_back (m.residual);
+		}
+	}
+	std::vector<size_t> keep;
+	bool                residual = false;
+	for (auto const& w : wanted) {
+		auto const i = std::find (m.stems.begin (), m.stems.end (), w);
+		if (i != m.stems.end ()) {
+			keep.push_back ((size_t)(i - m.stems.begin ()));
+		} else if (!m.residual.empty () && w == m.residual) {
+			residual = true;
+		} else {
+			error = "the model has no stem '" + w + "'";
+			return false;
+		}
+	}
+
+	/* stereo (or mono) at the model's rate */
+	long const N  = (long)input[0].size ();
+	long const Nm = (long)llround ((double)N * m.rate / rate);
+	Planar     src (m.channels);
+	for (int c = 0; c < m.channels; ++c) {
+		std::vector<float> ch = input[std::min<size_t> ((size_t)c, input.size () - 1)];
+		if (m.channels == 1 && input.size () > 1) {
+			for (long i = 0; i < N; ++i) {
+				ch[i] = 0.5f * (input[0][i] + input[1][i]);
+			}
+		}
+		if (!resample_channel (ch, rate, src[c], m.rate, Nm, error)) {
+			return false;
+		}
+	}
+
+	std::vector<Planar> outs;
+	Planar              sum;
+	if (!process_stems (m, device, src, keep, outs, residual ? &sum : 0, progress, error)) {
+		return false;
+	}
+	if (residual) {
+		for (int c = 0; c < m.channels; ++c) {
+			for (long i = 0; i < Nm; ++i) {
+				sum[c][i] = src[c][i] - sum[c][i];
+			}
+		}
+	}
+	src.clear ();
+
+	/* back to the input's rate, stereo */
+	auto place = [&] (std::string const& name, Planar& o) -> bool {
+		Planar p (2);
+		for (int c = 0; c < 2; ++c) {
+			if (!resample_channel (o[std::min (c, m.channels - 1)], m.rate, p[c], rate, N, error)) {
+				return false;
+			}
+		}
+		o.clear ();
+		stems[name] = std::move (p);
+		return true;
+	};
+	for (size_t i = 0; i < keep.size (); ++i) {
+		if (!place (m.stems[keep[i]], outs[i])) {
+			return false;
+		}
+	}
+	if (residual && !place (m.residual, sum)) {
+		return false;
+	}
+
+	if (m.kind == "python") {
+		device_used = "CPU (PyTorch)";
+	} else {
+		std::string              e;
+		std::shared_ptr<Session> s = get_session (m, device, e);
+		device_used = s ? s->device () : std::string ("?");
+	}
+	if (m.random_weights) {
+		device_used += " - TEST EXPORT, random weights";
 	}
 	return true;
 }

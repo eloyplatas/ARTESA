@@ -17,6 +17,7 @@
 #include "pbd/ccurl.h"
 
 #include "ai/models.h"
+#include "ai/restorer.h"
 
 using namespace ArtesaAI;
 namespace fs = std::filesystem;
@@ -66,6 +67,54 @@ make_catalog ()
 		                     hf + "htdemucs-ft-" + s + "-onnx/resolve/main/htdemucs_ft_" + s + "_fp16weights.onnx",
 		                     165000000, s });
 	}
+	c.push_back (m);
+
+	/* converted on this machine by share/artesa_ai/prepare.py (PyTorch
+	 * checkpoints): the sources are the stems the exporters write, lower case */
+	m.files.clear ();
+	m.kind        = ModelInfo::StemsPrepared;
+	m.input       = "";
+	m.output      = "";
+	m.segment     = 0;
+
+	m.id          = "stems-bs-roformer-sw";
+	m.title       = "6 stems - best quality (BS-RoFormer SW)";
+	m.description = "Bass, drums, other, vocals, guitar, piano. About 3 dB cleaner than HT-Demucs on vocals, bass and drums; slow on the CPU.";
+	m.license     = "CC BY-NC-SA 4.0 (jarredou; non-commercial)";
+	m.sources     = { "bass", "drums", "other", "vocals", "guitar", "piano" };
+	m.download    = "~700 MB";
+	c.push_back (m);
+
+	m.id          = "stems-mini";
+	m.title       = "4 stems - light (Mini-BS-RoFormer V2)";
+	m.description = "Bass, drums, other, vocals. A small BS-RoFormer (46.8 M parameters), run by PyTorch on the CPU.";
+	m.license     = "CC BY-NC 4.0 (HiDolen; non-commercial)";
+	m.sources     = { "bass", "drums", "other", "vocals" };
+	m.download    = "~190 MB";
+	c.push_back (m);
+
+	m.id          = "stems-deux";
+	m.title       = "Vocals / instrumental (Mel-Band RoFormer deux)";
+	m.description = "Two stems, both from the network: cleaner vocals than any multi-stem model.";
+	m.license     = "CC BY-NC 4.0 (becruily; non-commercial)";
+	m.sources     = { "vocals", "instrumental" };
+	m.download    = "~900 MB";
+	c.push_back (m);
+
+	m.id          = "stems-guitar";
+	m.title       = "Guitar / rest (Mel-Band RoFormer guitar)";
+	m.description = "The guitars, and everything else (the mix minus the guitars).";
+	m.license     = "no license stated (becruily; personal use)";
+	m.sources     = { "guitar", "other" };
+	m.download    = "~100 MB";
+	c.push_back (m);
+
+	m.id          = "stems-drumsep";
+	m.title       = "Drum parts (DrumSep MDX23C)";
+	m.description = "Kick, snare, toms, hi-hat, ride, crash. For a drum track or a drums stem, not a full mix.";
+	m.license     = "no license stated (aufr33 and jarredou; personal use)";
+	m.sources     = { "kick", "snare", "toms", "hh", "ride", "crash" };
+	m.download    = "~440 MB";
 	c.push_back (m);
 
 	return c;
@@ -137,6 +186,9 @@ Models::path (ModelFile const& f)
 bool
 Models::installed (ModelInfo const& m)
 {
+	if (m.kind == ModelInfo::StemsPrepared) {
+		return RestoreModels::installed (m.id);
+	}
 	std::error_code ec;
 	for (auto const& f : m.files) {
 		if (!fs::is_regular_file (path (f), ec)) {
@@ -151,6 +203,14 @@ Models::remove (ModelInfo const& m)
 {
 	std::error_code ec;
 	bool            ok = true;
+	if (m.kind == ModelInfo::StemsPrepared) {
+		RestoreModelInfo info;
+		if (RestoreModels::installed (m.id, &info)) {
+			fs::remove_all (info.onnx_path, ec);
+		}
+		fs::remove (fs::path (dir ()) / (m.id + ".json"), ec);
+		return !ec;
+	}
 	for (auto const& f : m.files) {
 		if (fs::exists (path (f), ec) && !fs::remove (path (f), ec)) {
 			ok = false;
@@ -197,6 +257,10 @@ progress_cb (void* user, curl_off_t dltotal, curl_off_t dlnow, curl_off_t, curl_
 bool
 Models::download (ModelInfo const& m, std::function<bool (double)> progress, std::string& error)
 {
+	if (m.kind == ModelInfo::StemsPrepared) {
+		error = "this model is prepared (converted) on this machine: use Prepare";
+		return false;
+	}
 	std::error_code ec;
 	fs::create_directories (dir (), ec);
 	if (ec) {

@@ -53,6 +53,7 @@
 #include "widgets/tooltips.h"
 
 #include "public_editor.h"
+#include "artesa_prepare.h"
 #include "restore_audio_dialog.h"
 #include "selection.h"
 #include "time_selection.h"
@@ -502,16 +503,9 @@ RestoreAudioDialog::prepare_model (size_t k)
 		return;
 	}
 	string const id = ai_id (k);
-	string       script;
-	PBD::Searchpath sp (ARDOUR::ardour_data_search_path ());
-	sp.add_subdirectory_to_paths ("artesa_ai");
-	if (!PBD::find_file (sp, "prepare.py", script)) {
-		_status.set_text (_("Cannot find artesa_ai/prepare.py in Artesa's data folders."));
-		return;
-	}
-	string const python = Glib::find_program_in_path ("python3");
-	if (python.empty ()) {
-		_status.set_text (_("Python 3 is needed to prepare the AI models: sudo apt install python3 python3-venv"));
+	string       python, script, err;
+	if (!ArtesaPrepare::find (python, script, err)) {
+		_status.set_text (err);
 		return;
 	}
 	string const out_dir = ArtesaAI::Models::dir ();
@@ -522,69 +516,7 @@ RestoreAudioDialog::prepare_model (size_t k)
 	update_state ();
 
 	_runner.start ([this, python, script, id, out_dir] (ArtesaJob::Progress const& p, string& err) {
-		std::vector<string> argv = { python, "-u", script, "--model", id, "--out-dir", out_dir };
-		GPid pid   = 0;
-		int  out_fd = -1;
-		try {
-			Glib::spawn_async_with_pipes (string (), argv, Glib::SPAWN_DO_NOT_REAP_CHILD,
-			                              [] () {
-				                              setpgid (0, 0);          /* own group: cancel stops pip too */
-				                              dup2 (STDOUT_FILENO, STDERR_FILENO);
-			                              },
-			                              &pid, 0, &out_fd, 0);
-		} catch (Glib::Error const& e) {
-			err = e.what ();
-			return false;
-		}
-		FILE*              f = fdopen (out_fd, "r");
-		std::deque<string> tail;
-		char               line[4096];
-		bool               cancelled = false;
-		while (f && fgets (line, sizeof (line), f)) {
-			string l (line);
-			while (!l.empty () && (l.back () == '\n' || l.back () == '\r')) {
-				l.pop_back ();
-			}
-			if (l.compare (0, 9, "PROGRESS ") == 0) {
-				char*        end = 0;
-				double const fr  = strtod (l.c_str () + 9, &end);
-				string const txt = end && *end ? string (end + 1) : string ();
-				_runner.set_text (txt);
-				if (!p (fr) && !cancelled) {
-					cancelled = true;
-					kill (-pid, SIGTERM);
-				}
-			} else if (!l.empty ()) {
-				tail.push_back (l);
-				if (tail.size () > 12) {
-					tail.pop_front ();
-				}
-			}
-			if (!cancelled && _runner.cancel_requested ()) {
-				cancelled = true;
-				kill (-pid, SIGTERM);
-			}
-		}
-		if (f) {
-			fclose (f);
-		}
-		int status = 0;
-		waitpid (pid, &status, 0);
-		Glib::spawn_close_pid (pid);
-		if (cancelled) {
-			err = "cancelled";
-			return false;
-		}
-		if (!WIFEXITED (status) || WEXITSTATUS (status) != 0) {
-			for (auto const& t : tail) {
-				err += t + "\n";
-			}
-			if (err.empty ()) {
-				err = "prepare.py failed";
-			}
-			return false;
-		}
-		return true;
+		return ArtesaPrepare::run (python, script, id, out_dir, _runner, p, err);
 	}, sigc::mem_fun (*this, &RestoreAudioDialog::job_finished), &_progress);
 }
 

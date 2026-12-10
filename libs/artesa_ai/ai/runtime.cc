@@ -423,6 +423,12 @@ Runtime::create_session (std::string const& model, Device d, OpenOptions const& 
 	std::string ignored;
 	failed (_api, _api->SetSessionGraphOptimizationLevel (opts, oo.optimize ? ORT_ENABLE_BASIC : ORT_DISABLE_ALL), ignored);
 	failed (_api, _api->SetIntraOpNumThreads (opts, 0), ignored); /* 0 = all physical cores */
+	if (oo.low_memory) {
+		/* the arena keeps every block it ever grew to: with the RoFormers'
+		 * large activations that is several GB more than they need */
+		failed (_api, _api->DisableCpuMemArena (opts), ignored);
+		failed (_api, _api->DisableMemPattern (opts), ignored);
+	}
 	if (oo.custom_ops) {
 		OrtCustomOpDomain* dom = custom_op_domain (_api, _info.api_version, error);
 		if (!dom || failed (_api, _api->AddCustomOpDomain (opts, dom), error)) {

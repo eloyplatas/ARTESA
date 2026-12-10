@@ -30,6 +30,7 @@ struct LIBARTESA_AI_API ModelInfo {
 	enum Kind {
 		StemsSingle,     ///< one network, all stems (htdemucs, htdemucs_6s)
 		StemsSpecialist, ///< one network per stem (htdemucs_ft bag)
+		StemsPrepared,   ///< converted on this machine by share/artesa_ai/prepare.py; run by Restorer
 	};
 
 	std::string              id;          ///< "htdemucs"
@@ -43,6 +44,7 @@ struct LIBARTESA_AI_API ModelInfo {
 	int64_t                  segment;     ///< samples per inference call (fixed in the exported graph)
 	std::string              input;       ///< tensor names
 	std::string              output;
+	std::string              download;    ///< (prepared) approximate download, for the UI
 
 	uint64_t total_size () const;
 };

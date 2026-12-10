@@ -58,9 +58,10 @@ class Runtime;
 
 /** How to open a model. */
 struct LIBARTESA_AI_API OpenOptions {
-	OpenOptions () : optimize (false), custom_ops (false) {}
+	OpenOptions () : optimize (false), custom_ops (false), low_memory (false) {}
 	bool optimize;   ///< ONNX Runtime's basic graph optimisations (off: see runtime.cc)
 	bool custom_ops; ///< register Artesa's custom operators (ArtesaSelectiveScan)
+	bool low_memory; ///< no CPU memory arena nor memory pattern: large models need GBs less
 };
 
 /** One loaded model. Thread-safe for run(). */

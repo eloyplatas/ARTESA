@@ -129,6 +129,40 @@ en C++, sin Python.
 - `libs/artesa_ai` es la base para futuras funciones de IA. `Runtime` y `Session` son
   genéricos para cualquier modelo ONNX.
 
+### Modelos que se preparan en tu equipo
+
+Además de los Demucs, el mismo diálogo ofrece estos modelos. Se publican como checkpoints
+de PyTorch, así que se **preparan** una vez con el botón *Prepare...*: Artesa los descarga de
+sus autores y los convierte a ONNX con `share/artesa_ai/prepare.py`. Es el mismo mecanismo que
+usan los modelos de IA de *Restore Audio* (ver más abajo): hace falta
+`sudo apt install python3 python3-venv`, y el entorno de Python ocupa alrededor de 1 GB y se
+crea una sola vez.
+
+| Modelo | Stems | Descarga | Licencia |
+|---|---|---|---|
+| BS-RoFormer SW (jarredou) | bajo, batería, otros, voz, guitarra, piano | ~700 MB | CC BY-NC-SA 4.0 |
+| Mini-BS-RoFormer V2 (HiDolen) | bajo, batería, otros, voz | ~190 MB | CC BY-NC 4.0 |
+| Mel-Band RoFormer «deux» (becruily) | voz, instrumental | ~900 MB | CC BY-NC 4.0 |
+| Mel-Band RoFormer guitar (becruily) | guitarra, y el resto | ~100 MB | sin licencia publicada |
+| DrumSep MDX23C (aufr33 y jarredou) | bombo, caja, toms, hi-hat, ride, crash | ~440 MB | sin licencia publicada |
+
+Todas las licencias son no comerciales o no están publicadas. Sirven para uso personal.
+
+- **BS-RoFormer SW** es el de mejor calidad: en el banco de pruebas Multisong de MVSep saca
+  unos 3 dB más que HT-Demucs en voz, bajo y batería. También es el más pesado: en la CPU
+  tarda varias veces la duración del audio y usa unos 4 GB de RAM. Con GPU va mucho más rápido.
+- **Mini-BS-RoFormer V2** no se puede convertir a ONNX (hace la STFT y las máscaras complejas
+  dentro de la red). Artesa lo ejecuta con PyTorch en su propio entorno de Python
+  (`run_hf_separator.py`), solo en la CPU.
+- **deux** saca la voz y el instrumental de la red, sin restar uno del otro.
+- **guitar** saca la guitarra, y «otros» es la mezcla menos la guitarra.
+- **DrumSep** es para una pista de batería o un stem de batería, no para una mezcla
+  completa. Lo normal es separar primero la batería con otro modelo y luego aplicar DrumSep
+  a esa región.
+
+La conversión y el proceso en C++ (STFT, segmentos, solapes, residuo) están verificados
+contra el código original en PyTorch, con pesos aleatorios: la diferencia es de 1e-6 a 1e-5.
+
 ## Restauración de audio (nativa, CPU)
 
 *Region → Restore Audio...* (clic derecho en una o varias regiones de audio) limpia la

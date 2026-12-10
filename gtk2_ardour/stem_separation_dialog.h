@@ -30,7 +30,8 @@ namespace ARDOUR {
 	class AudioRegion;
 }
 
-/** Artesa: Region > Separate Stems... (Demucs v4 via ONNX Runtime, CPU or GPU).
+/** Artesa: Region > Separate Stems... (Demucs v4, and the RoFormer / MDX23C models
+ * prepared on this machine, via ONNX Runtime, CPU or GPU).
  * Separation runs on a worker thread; the stems are imported as new tracks
  * aligned with the region and put in a route group. */
 class StemSeparationDialog : public ArdourDialog
@@ -47,7 +48,7 @@ protected:
 	bool on_delete_event (GdkEventAny*);
 
 private:
-	enum Job { None, DownloadRuntime, DownloadModel, Separate };
+	enum Job { None, DownloadRuntime, DownloadModel, PrepareModel, Separate };
 
 	void model_changed ();
 	void rebuild_stems ();

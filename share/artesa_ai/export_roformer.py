@@ -30,11 +30,28 @@ import sys
 import urllib.request
 from pathlib import Path
 
-REPO = "https://raw.githubusercontent.com/ZFTurbo/Music-Source-Separation-Training/84b1eac0887756b4f1a9d7a1ff49105939749ed2/"
+REPO = "https://raw.githubusercontent.com/ZFTurbo/Music-Source-Separation-Training/bb773113b6c897491f163dc798f12287b333639f/"
 ZF = "https://github.com/ZFTurbo/Music-Source-Separation-Training/releases/download/v.1.0.7/"
+HF = "https://huggingface.co/"
+MIRLAB = "https://github.com/openmirlab/mdxnet-infer/releases/download/weights-drumsep-v1/"
 
 # id: (checkpoint URL, SHA-256 or None, config (path in REPO or URL), class, title, license)
 MODELS = {
+    # stem separation (Region > Separate Stems)
+    "stems-bs-roformer-sw": (HF + "enerjazzer/BS-ROFO-SW-Fixed/resolve/a443a2985534b3bc815ef54a5d446c6a0390f974/BS-Rofo-SW-Fixed.ckpt", None,
+                             HF + "enerjazzer/BS-ROFO-SW-Fixed/resolve/a443a2985534b3bc815ef54a5d446c6a0390f974/BS-Rofo-SW-Fixed.yaml",
+                             "BSRoformer", "6 stems (BS-RoFormer SW, jarredou)", "CC BY-NC-SA 4.0 (non-commercial)"),
+    "stems-deux": (HF + "becruily/mel-band-roformer-deux/resolve/402dd9a19baaed8c6f1b54458ce6ae2ae19f354e/becruily_deux.ckpt", None,
+                   HF + "becruily/mel-band-roformer-deux/resolve/402dd9a19baaed8c6f1b54458ce6ae2ae19f354e/config_deux_becruily.yaml",
+                   "MelBandRoformer", "Vocals / instrumental (Mel-Band RoFormer deux, becruily)", "CC BY-NC 4.0 (non-commercial)"),
+    "stems-guitar": (HF + "becruily/mel-band-roformer-guitar/resolve/e9624f565871f933ac48b7b2af3fbadf763bf438/becruily_guitar.ckpt", None,
+                     HF + "becruily/mel-band-roformer-guitar/resolve/e9624f565871f933ac48b7b2af3fbadf763bf438/config_guitar_becruily.yaml",
+                     "MelBandRoformer", "Guitar (Mel-Band RoFormer, becruily)", "no license stated (personal use)"),
+    "stems-drumsep": (MIRLAB + "aufr33-jarredou_DrumSep_model_mdx23c_ep_141_sdr_10.8059.ckpt",
+                      "d2a4aa53eb584d21eead358a4e66d1882ad182911be018f052b5da73be9096d0",
+                      MIRLAB + "aufr33-jarredou_DrumSep_model_mdx23c_ep_141_sdr_10.8059.yaml",
+                      "MDX23C", "Drum parts (DrumSep MDX23C, aufr33 and jarredou)", "no license stated (personal use)"),
+    # restoration (Audio > Restore)
     "denoise": (ZF + "denoise_mel_band_roformer_aufr33_sdr_27.9959.ckpt", None,
                 ZF + "model_mel_band_roformer_denoise.yaml", "MelBandRoformer",
                 "Music denoise (Mel-Band RoFormer, aufr33)", "MIT"),
@@ -50,7 +67,18 @@ MODELS = {
                       "BSRoformer", "Voice de-reverb, rooms (BS-RoFormer, anvuew)", "GPL-3.0"),
 }
 SEGMENT = 352800  # set from the config by main()
-STEM = 0          # index of the target stem's mask estimator, set by main()
+STEMS = [0]       # the mask estimators (stems) exported, in order; set by main()
+
+
+class Attr(dict):
+    """A config as nested attributes (what the MDX23C code reads: config.model.num_channels ...)"""
+    __getattr__ = dict.__getitem__
+
+    @staticmethod
+    def of(v):
+        if isinstance(v, dict):
+            return Attr({k: Attr.of(x) for k, x in v.items()})
+        return v
 
 
 def progress(f, text):
@@ -79,25 +107,46 @@ def load(src, name, local_config=None, random=False):
     (pkg.parent / "__init__.py").touch()
     (pkg / "__init__.py").touch()
     code_dir = os.environ.get("ARTESA_ROFORMER_CODE")  # a local checkout, for offline tests
-    for f in ("mel_band_roformer.py", "bs_roformer.py", "attend.py"):
+    url, sha, config, cls, _, _ = MODELS[name]
+    files = ["models/bs_roformer/" + f for f in ("mel_band_roformer.py", "bs_roformer.py", "attend.py")]
+    if cls == "MDX23C":
+        files.append("models/mdx23c_tfc_tdf_v3.py")
+    for f in files:
+        dst = src / "roformer_code" / f
         if code_dir:
-            (pkg / f).write_text((Path(code_dir) / "models" / "bs_roformer" / f).read_text())
+            dst.write_text((Path(code_dir) / f).read_text())
         else:
-            fetch(REPO + "models/bs_roformer/" + f, pkg / f)
+            fetch(REPO + f, dst)
+    if cls == "MDX23C":
+        # the one import from the training code: the stems the network outputs
+        p = src / "roformer_code" / "models" / "mdx23c_tfc_tdf_v3.py"
+        p.write_text(p.read_text().replace(
+            "from utils.model_utils import prefer_target_instrument",
+            "def prefer_target_instrument(config):\n"
+            "    t = config.training.get('target_instrument')\n"
+            "    return [t] if t else list(config.training.instruments)"))
     sys.path.insert(0, str(src / "roformer_code"))
     sys.dont_write_bytecode = True
-    from models.bs_roformer.mel_band_roformer import MelBandRoformer
-    from models.bs_roformer.bs_roformer import BSRoformer
 
     class Loader(yaml.SafeLoader): pass  # the configs' resolutions are a !!python/tuple
     Loader.add_constructor("tag:yaml.org,2002:python/tuple", lambda l, n: tuple(l.construct_sequence(n)))
-    url, sha, config, cls, _, _ = MODELS[name]
     if local_config:
         cfg_text = Path(local_config).read_text()
     else:
         cfg_text = fetch(config if "://" in config else REPO + config, src / Path(config).name).read_text()
     cfg = yaml.load(cfg_text, Loader=Loader)
-    model = {"MelBandRoformer": MelBandRoformer, "BSRoformer": BSRoformer}[cls](**cfg["model"])
+    if cls == "MDX23C":
+        from models.mdx23c_tfc_tdf_v3 import TFC_TDF_net
+        model = TFC_TDF_net(Attr.of(cfg))
+        a = cfg["audio"]
+        # what the helpers below read from a RoFormer: MDX23C's STFT is torch.stft with a periodic Hann window
+        model.stft_kwargs = dict(n_fft=a["n_fft"], hop_length=a["hop_length"], win_length=a["n_fft"], normalized=False)
+        model.stft_window_fn = lambda n=a["n_fft"]: torch.hann_window(n)
+        model.audio_channels = a["num_channels"]
+    else:
+        from models.bs_roformer.mel_band_roformer import MelBandRoformer
+        from models.bs_roformer.bs_roformer import BSRoformer
+        model = {"MelBandRoformer": MelBandRoformer, "BSRoformer": BSRoformer}[cls](**cfg["model"])
     if not random:
         ckpt = fetch(url, src / Path(url).name)
         if sha:
@@ -214,27 +263,14 @@ class Core:
                 # BS-RoFormer's one norm after the transformers (Mel-Band RoFormer's end each transformer)
                 fn = getattr(model, "final_norm", None)
                 s.final = nn.Parameter(rms(fn).float(), requires_grad=False) if fn is not None else None
-                # mask estimator (one stem): its MLP's linear layers before the last batched over bands (their shapes
-                # alike), the last by group, then GLU
-                me = model.mask_estimators[STEM].to_freqs
-                lin = [[m for m in me[b][0] if isinstance(m, nn.Linear)] for b in range(len(nf))]
-                s.mw = nn.ParameterList([nn.Parameter(torch.stack([l[i].weight.detach().T for l in lin]), requires_grad=False) for i in range(len(lin[0]) - 1)])
-                s.mb = nn.ParameterList([nn.Parameter(torch.stack([l[i].bias.detach() for l in lin])[:, None], requires_grad=False) for i in range(len(lin[0]) - 1)])
-                s.m2_w, s.m2_b = nn.ParameterList(), nn.ParameterList()
+                # mask estimators (one per exported stem): each MLP's linear layers before the last batched over
+                # bands (their shapes alike), the last by group, then GLU
+                s.masks = nn.ModuleList([Mask(model.mask_estimators[k].to_freqs) for k in STEMS])
                 col, cols = 0, {}
                 for b0, b1, W in G:
-                    H = lin[0][-1].in_features
-                    w = torch.zeros(b1 - b0, H, 2 * W)
-                    bias = torch.zeros(b1 - b0, 1, 2 * W)
                     for j, b in enumerate(range(b0, b1)):
-                        l2 = lin[b][-1]
-                        n = widths[b]
-                        w[j, :, :n], w[j, :, W:W + n] = l2.weight.detach()[:n].T, l2.weight.detach()[n:].T
-                        bias[j, 0, :n], bias[j, 0, W:W + n] = l2.bias.detach()[:n], l2.bias.detach()[n:]
-                        for e in range(n):
+                        for e in range(widths[b]):
                             cols.setdefault(pos[b][e], []).append(col + j * W + e)
-                    s.m2_w.append(nn.Parameter(w, requires_grad=False))
-                    s.m2_b.append(nn.Parameter(bias, requires_grad=False))
                     col += (b1 - b0) * W
                 # each output column's sources among the masks (at most two bands overlap), the zero column for none,
                 # and its weight: 1 over the bands that cover it, 0 at DC
@@ -269,6 +305,39 @@ class Core:
                     x = sliced(freq, x.transpose(0, 1)).transpose(0, 1)  # over bands, one per frame
                 if s.final is not None:
                     x = x / x.norm(dim=-1, keepdim=True).clamp(min=1e-12) * s.final
+                e = E.reshape(T_, Fq, S, 2)
+                er, ei = e[..., 0], e[..., 1]
+                outs = []
+                for mk in s.masks:
+                    M = torch.cat([mk(x, T_), torch.zeros(T_, 1)], 1)   # (T, columns + 1)
+                    m = ((M[:, s.i1] + M[:, s.i2]) * s.wt).reshape(T_, Fq, S, 2)  # (T, F, S, 2)
+                    mr, mi = m[..., 0], m[..., 1]
+                    out = torch.stack([er * mr - ei * mi, er * mi + ei * mr], -1)  # (T, F, S, 2)
+                    outs.append(out.permute(2, 3, 1, 0).reshape(2 * S, Fq, T_))
+                return torch.cat(outs, 0)[None]                         # (1, stems·2S, F, T)
+
+        class Mask(nn.Module):
+            """One stem's mask estimator: x (bands, T, D) -> its columns (T, columns)"""
+
+            def __init__(s, me):
+                super().__init__()
+                ls = [[m for m in me[b][0] if isinstance(m, nn.Linear)] for b in range(len(nf))]
+                s.mw = nn.ParameterList([nn.Parameter(torch.stack([l[i].weight.detach().T for l in ls]), requires_grad=False) for i in range(len(ls[0]) - 1)])
+                s.mb = nn.ParameterList([nn.Parameter(torch.stack([l[i].bias.detach() for l in ls])[:, None], requires_grad=False) for i in range(len(ls[0]) - 1)])
+                s.m2_w, s.m2_b = nn.ParameterList(), nn.ParameterList()
+                for b0, b1, W in G:
+                    H = ls[0][-1].in_features
+                    w = torch.zeros(b1 - b0, H, 2 * W)
+                    bias = torch.zeros(b1 - b0, 1, 2 * W)
+                    for j, b in enumerate(range(b0, b1)):
+                        l2 = ls[b][-1]
+                        n = widths[b]
+                        w[j, :, :n], w[j, :, W:W + n] = l2.weight.detach()[:n].T, l2.weight.detach()[n:].T
+                        bias[j, 0, :n], bias[j, 0, W:W + n] = l2.bias.detach()[:n], l2.bias.detach()[n:]
+                    s.m2_w.append(nn.Parameter(w, requires_grad=False))
+                    s.m2_b.append(nn.Parameter(bias, requires_grad=False))
+
+            def forward(s, x, T_):
                 ms = []
                 for k, (lo, hi, W) in enumerate(G):
                     h = x[lo:hi]
@@ -277,13 +346,7 @@ class Core:
                     y = lin(h, s.m2_w[k]) + s.m2_b[k]               # (nb, T, 2W)
                     m = y[..., :W] * torch.sigmoid(y[..., W:])      # GLU
                     ms.append(m.permute(1, 0, 2).reshape(T_, (hi - lo) * W))
-                M = torch.cat(ms + [torch.zeros(T_, 1)], 1)         # (T, columns + 1)
-                mask = (M[:, s.i1] + M[:, s.i2]) * s.wt             # (T, F·S·2)
-                e = E.reshape(T_, Fq, S, 2)
-                mk = mask.reshape(T_, Fq, S, 2)
-                er, ei, mr, mi = e[..., 0], e[..., 1], mk[..., 0], mk[..., 1]
-                out = torch.stack([er * mr - ei * mi, er * mi + ei * mr], -1)   # (T, F, S, 2)
-                return out.permute(2, 3, 1, 0).reshape(1, 2 * S, Fq, T_)
+                return torch.cat(ms, 1)
 
         class Block(nn.Module):
             """One Transformer of the model (its layers and output norm) over sequences of n: x (batch, n, D)."""
@@ -357,6 +420,54 @@ class Core:
         return Mod().eval()
 
 
+class MDXCore:
+    """MDX23C (TFC-TDF v3, kuielab / ZFTurbo) between its STFT and its iSTFT: its forward without the two, the
+    bins above dim_f cut on the way in and zero on the way out (as its own STFT class does)."""
+
+    @staticmethod
+    def build(model):
+        import torch
+        import torch.nn as nn
+
+        class Mod(nn.Module):
+            def __init__(s):
+                super().__init__()
+                s.m = model
+                s.dim_f = model.config.audio.dim_f
+
+            def forward(s, mix_spec):
+                m = s.m
+                _, C2, Fq, T_ = mix_spec.shape
+                mix = x = m.cac2cws(mix_spec[:, :, :s.dim_f])
+                first = x = m.first_conv(x)
+                x = x.transpose(-1, -2)
+                skips = []
+                for block in m.encoder_blocks:
+                    x = block.tfc_tdf(x)
+                    skips.append(x)
+                    x = block.downscale(x)
+                x = m.bottleneck_block(x)
+                for block in m.decoder_blocks:
+                    x = block.upscale(x)
+                    x = torch.cat([x, skips.pop()], 1)
+                    x = block.tfc_tdf(x)
+                x = x.transpose(-1, -2) * first
+                x = m.cws2cac(m.final_conv(torch.cat([mix, x], 1)))       # (1, stems·2C, dim_f, T)
+                x = x.reshape(m.num_target_instruments, C2, s.dim_f, T_)[STEMS]
+                x = torch.cat([x, torch.zeros(len(STEMS), C2, Fq - s.dim_f, T_)], 2)
+                return x.reshape(1, len(STEMS) * C2, Fq, T_)
+
+        return Mod().eval()
+
+
+def build_core(model, T):
+    return MDXCore.build(model) if hasattr(model, "cac2cws") else Core.build(model, T)
+
+
+def num_stems(model):
+    return model.num_target_instruments if hasattr(model, "cac2cws") else len(model.mask_estimators)
+
+
 def frames(model):
     import torch
 
@@ -383,8 +494,8 @@ def verify(model, run, label, tol, rate):
     for name, mix in (("noise", 0.1 * torch.randn(1, C, SEGMENT)), ("tones", 0.2 * torch.stack([tone, 0.8 * tone][:C])[None])):
         with torch.no_grad():
             want = model(mix)
-            want = (want[:, STEM] if want.ndim == 4 else want).numpy()
-            got = istft(model, torch.as_tensor(run(stft(model, mix))), SEGMENT)[:, 0].numpy()
+            want = (want[:, STEMS] if want.ndim == 4 else want[:, None]).numpy()   # (1, stems, C, L)
+            got = istft(model, torch.as_tensor(run(stft(model, mix))), SEGMENT).numpy()
         want = want[..., :got.shape[-1]]
         rel = np.abs(got - want).max() / max(np.abs(want).max(), 1e-12)
         print(f"  verify {label} {name}: max|diff|/max|y| = {rel:.2e} " + ("OK" if rel < tol else "FAIL"), flush=True)
@@ -393,7 +504,7 @@ def verify(model, run, label, tol, rate):
 
 
 def main():
-    global SEGMENT, STEM
+    global SEGMENT, STEMS
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--model", required=True, choices=list(MODELS))
     ap.add_argument("--out-dir", default=str(Path.home() / ".local" / "share" / "artesa" / "models"))
@@ -419,14 +530,28 @@ def main():
     overlap = int(cfg.get("inference", {}).get("num_overlap", 2))
     training = cfg.get("training", {})
     instruments = list(training.get("instruments", []))
-    target = training.get("target_instrument") or (instruments[0] if instruments else "target")
-    STEM = instruments.index(target) if (len(model.mask_estimators) > 1 and target in instruments) else 0
+    target = training.get("target_instrument")
+    S = num_stems(model)
+    if target or S == 1:
+        # one stem: the target (restoration models, single-instrument models); the rest of the mix is its residual
+        target = target or (instruments[0] if instruments else "target")
+        STEMS = [instruments.index(target) if (S > 1 and target in instruments) else 0]
+        stems = [target]
+        rest = [i for i in instruments if i != target]
+        residual = rest[0] if len(rest) == 1 else "other"
+    else:
+        # every stem the network has, in its order
+        STEMS = list(range(S))
+        stems = instruments[:S] if len(instruments) >= S else [f"stem{i}" for i in range(S)]
+        target, residual = stems[0], ""
+    stems = [s.lower() for s in stems]
+    residual = residual.lower()
 
     import torch
 
     progress(0.55, "building the graph")
     T = frames(model)
-    core = Core.build(model, T)
+    core = build_core(model, T)
     spec = stft(model, torch.randn(1, model.audio_channels, SEGMENT))
     path = out_dir / f"{args.model}.onnx"
     tmp = out_dir / f"{args.model}.onnx.part"
@@ -449,7 +574,7 @@ def main():
         "file": path.name, "sample_rate": rate, "channels": model.audio_channels, "segment": SEGMENT,
         "step": 1.0 / max(1, overlap), "n_fft": kw["n_fft"], "hop": kw["hop_length"],
         "win": kw.get("win_length") or kw["n_fft"], "frames": T, "freqs": spec.shape[2],
-        "target": target, "random_weights": bool(args.random),
+        "target": target.lower(), "stems": stems, "residual": residual, "random_weights": bool(args.random),
     }
     (out_dir / f"{args.model}.json").write_text(json.dumps(meta, indent=1))
     if not args.keep_checkpoint and not args.random:
