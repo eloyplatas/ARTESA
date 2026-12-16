@@ -295,7 +295,10 @@ class eel_string_context_state
      for (x=0;x<sz;x++)
      {
        EEL_STRING_STORAGECLASS *s = m_literal_strings.Get(x);
-       if (ns->GetLength() == l && !strcmp(s->Get(),ns->Get())) break;
+       // Artesa: compare the stored string's length and every byte. The original compared ns's length with
+       // itself and stopped at the first NUL (strcmp), so binary literals that start alike (such as the
+       // coefficient tables JSFX like ReEQ3 pack in strings) were pooled into one and read wrong data.
+       if (s->GetLength() == l && !memcmp(s->Get(),ns->Get(),l)) break;
      }
      if (x<sz) delete ns;
      else m_literal_strings.Add(ns);
