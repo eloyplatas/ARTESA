@@ -87,8 +87,9 @@ Los nombres quedan separados de Ardour: ejecutable `artesa-9.x`, lanzador `artes
       Así no se rompe el bus ni los medidores.
 - **Servidor MCP para IA** (`libs/surfaces/mcp_http`): **apagado por defecto**. Se enciende y apaga
   con *Edit → MCP Server for Claude* (o en *Preferencias → Control Surfaces*), y recuerda el
-  estado. Punto de acceso: `http://127.0.0.1:4820/mcp`. Admite el tipo `jsfx` para listar e
-  insertar plugins.
+  estado. Punto de acceso: `http://127.0.0.1:4820/mcp` (solo escucha en esta máquina). Admite el
+  tipo `jsfx` para listar e insertar plugins, y añade unas 45 herramientas propias de Artesa al
+  centenar de Ardour (ver *Conectar Claude (MCP)*).
 - **Vídeo de Ardour** (restaurado): línea de tiempo de vídeo con fotogramas, monitor de vídeo
   (xjadeo), servidor de vídeo (harvid), abrir vídeo e importar su audio, exportar a fichero de
   vídeo, bloqueo de regiones a vídeo y la página *Preferencias → Video*. Necesita los programas
@@ -306,6 +307,47 @@ Con el servidor encendido (*Edit → MCP Server for Claude*), añade el servidor
 ```sh
 claude mcp add --transport http artesa http://127.0.0.1:4820/mcp
 ```
+
+El servidor solo acepta conexiones de esta máquina (`127.0.0.1`): no tiene contraseña.
+
+Además de las herramientas de Ardour (sesión, transporte, marcadores, pistas, regiones, plugins,
+MIDI), Artesa añade las suyas. Se ejecutan en el hilo de la interfaz, como si se usaran a mano, y
+las que cambian algo se pueden deshacer.
+
+**Acceso general (llega a casi todo):**
+
+- `actions/list`, `actions/execute`: cualquier acción de los menús y de los atajos de teclado
+  (más de 2000). Las que abren un diálogo lo muestran en pantalla.
+- `controls/list`, `controls/get`, `controls/set`: cualquier parámetro automatizable (ganancia,
+  trim, mute, solo, fase, panorama y anchura, envíos, VCA y todos los parámetros de los plugins:
+  LV2, VST, VST3, LADSPA, Lua y JSFX). Valor nativo, posición de fader 0..1, dB, valor con nombre
+  u on/off.
+- `automation/get`, `automation/set_state`, `automation/add_points`, `automation/clear`.
+- `lua/execute`: Lua con las mismas funciones que *Window → Scripting* (`Session`, `Editor`…), para
+  lo que no tenga herramienta propia. Corre en el hilo de la interfaz: mejor código corto.
+
+**Funciones de Artesa y de la sesión:**
+
+- `restore/describe`, `restore/apply`, `restore/prepare_model`: la restauración (*Region → Restore
+  Audio*), módulos DSP y modelos de IA.
+- `stems/models`, `stems/separate`, `stems/get_model`: la separación de stems.
+- `jobs/list`, `jobs/status`, `jobs/cancel`: las tareas largas (restauración, stems, descargas)
+  se lanzan como trabajos y se consultan aquí.
+- `presets/list`, `presets/load`, `presets/save`, `presets/delete`: presets de cualquier plugin.
+- `export/presets`, `export/mix`, `export/stems`: exportar la mezcla o cada pista, con un preset de
+  exportación y normalización opcional (LUFS + true peak, o dBFS). Devuelve los ficheros y su
+  análisis.
+- `analysis/loudness`: mide la mezcla o cada pista (pico, true peak, LUFS integrado, rango de
+  sonoridad, máximos a corto plazo y momentáneo) sin dejar ficheros. Va más rápido que el tiempo
+  real.
+- `video/info`, `video/open`, `video/close`, `video/set_offset`, `video/monitor`, `video/export`.
+- `groups/list`, `groups/create`, `groups/modify`, `groups/delete`: grupos de pistas.
+- `vca/list`, `vca/create`, `vca/assign`, `vca/delete`.
+- `ports/list`, `ports/connect`, `ports/disconnect`: conexiones de audio y MIDI (pistas, buses y
+  entradas y salidas físicas).
+
+El código está en `gtk2_ardour/artesa_remote*.cc`, y el registro que lee el servidor está en
+`libs/ardour/artesa_remote.cc`.
 
 ## Licencias
 

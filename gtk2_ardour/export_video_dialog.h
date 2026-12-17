@@ -17,6 +17,7 @@
  */
 #pragma once
 
+#include <functional>
 #include <string>
 
 #include <ytkmm/box.h>
@@ -54,6 +55,14 @@ public:
 
 	void apply_state (TimeSelection& tme, bool range);
 
+	/* Artesa remote control (MCP): export without user interaction.
+	 * range: 0 session, 1 video, 2 the selection given to apply_state.
+	 * `done` is called on the GUI thread when it ends. */
+	typedef std::function<void (bool ok, std::string const& message)> RemoteDone;
+	bool   remote_export (std::string const& outfile, int range, bool normalize, bool overwrite, RemoteDone done, std::string& error);
+	double remote_progress () { return pbar.get_fraction (); }
+	void   remote_abort () { abort_clicked (); }
+
 	XMLNode& get_state () const;
 	void     set_state (const XMLNode&);
 
@@ -73,6 +82,9 @@ private:
 
 	bool _aborted;
 	bool _normalize;
+
+	RemoteDone       _remote_done;
+	sigc::connection _remote_response;
 
 	std::shared_ptr<ARDOUR::ExportStatus> status;
 

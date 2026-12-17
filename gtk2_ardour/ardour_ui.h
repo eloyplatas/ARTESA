@@ -347,6 +347,8 @@ public:
 
 	void add_video (Gtk::Window* float_window);
 	void remove_video ();
+	/* Artesa remote control (MCP): Session > Open Video without the dialogs */
+	bool remote_open_video (std::string const& path, bool extract_audio, bool auto_fps, bool monitor, std::string& error);
 	void start_video_server_menu (Gtk::Window* float_window);
 	bool start_video_server (Gtk::Window* float_window, bool popup_msg);
 	void stop_video_server (bool ask_confirm=false);

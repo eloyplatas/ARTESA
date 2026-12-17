@@ -133,7 +133,7 @@ source_rate (std::shared_ptr<AudioRegion> const& r)
 
 /* ****************************************************************************/
 
-RestoreAudioDialog::RestoreAudioDialog (std::vector<std::shared_ptr<AudioRegion> > const& regions, Session* s)
+RestoreAudioDialog::RestoreAudioDialog (std::vector<std::shared_ptr<AudioRegion> > const& regions, Session* s, bool visible)
 	: ArdourDialog (_("Restore Audio"))
 	, _regions (regions)
 	, _table (1, 2, false)
@@ -155,6 +155,8 @@ RestoreAudioDialog::RestoreAudioDialog (std::vector<std::shared_ptr<AudioRegion>
 	, _prev_valid (false)
 	, _prev_want (PreviewRestored)
 	, _job (None)
+	, _visible (visible)
+	, _remote (false)
 {
 	set_session (s);
 	build ();
@@ -397,7 +399,11 @@ RestoreAudioDialog::build ()
 	_btn_close = add_button (Gtk::Stock::CLOSE, Gtk::RESPONSE_CLOSE);
 	_btn_apply = add_button (_("Restore"), Gtk::RESPONSE_OK);
 
-	show_all ();
+	if (_visible) {
+		show_all ();
+	} else {
+		get_vbox ()->show_all (); /* remote control: never shown */
+	}
 }
 
 void
@@ -523,12 +529,18 @@ RestoreAudioDialog::prepare_model (size_t k)
 ChainSettings
 RestoreAudioDialog::chain_settings ()
 {
-	settings_from_ui ();
-	ChainSettings cs = _settings;
+	ChainSettings cs;
 	std::vector<std::pair<string, double> > models;
-	for (size_t k = 0; k < _ai.size (); ++k) {
-		if (_ai[k].check->get_active ()) {
-			models.push_back (std::make_pair (ai_id (k), _ai[k].mix.adj->get_value () / 100.0));
+	if (_remote) {
+		cs     = _remote_cs;
+		models = _remote_ai;
+	} else {
+		settings_from_ui ();
+		cs = _settings;
+		for (size_t k = 0; k < _ai.size (); ++k) {
+			if (_ai[k].check->get_active ()) {
+				models.push_back (std::make_pair (ai_id (k), _ai[k].mix.adj->get_value () / 100.0));
+			}
 		}
 	}
 	_ai_error = std::make_shared<string> ();
@@ -984,6 +996,9 @@ RestoreAudioDialog::job_finished (bool ok, string const& err)
 		_work_audio.clear ();
 		ai_update_state ();
 		update_state ();
+		if (_remote_done && job != Preview) {
+			_remote_done (false, err);
+		}
 		return;
 	}
 
@@ -999,6 +1014,9 @@ RestoreAudioDialog::job_finished (bool ok, string const& err)
 		ai_update_state ();
 		update_state ();
 		_status.set_text (_("The model is ready: tick it to use it."));
+		if (_remote_done) {
+			_remote_done (true, _("The model is ready."));
+		}
 		return;
 	}
 
@@ -1015,6 +1033,70 @@ RestoreAudioDialog::job_finished (bool ok, string const& err)
 	_status.set_text (rep);
 	PBD::info << string_compose (_("Restore Audio:\n%1"), rep) << endmsg;
 	update_state ();
+	if (_remote_done) {
+		_remote_done (true, rep);
+	}
+}
+
+double
+RestoreAudioDialog::remote_progress () const
+{
+	return const_cast<Gtk::ProgressBar&> (_progress).get_fraction ();
+}
+
+bool
+RestoreAudioDialog::remote_apply (ChainSettings const& cs, std::vector<std::pair<string, double> > const& ai, RemoteDone done, string& error)
+{
+	if (_job != None) {
+		error = "busy";
+		return false;
+	}
+	for (auto const& m : ai) {
+		if (!ArtesaAI::RestoreModels::find (m.first)) {
+			error = string_compose ("unknown AI model '%1'", m.first);
+			return false;
+		}
+		if (!ArtesaAI::RestoreModels::installed (m.first)) {
+			error = string_compose ("AI model '%1' is not prepared on this machine (use restore/prepare_model)", m.first);
+			return false;
+		}
+	}
+	_remote      = true;
+	_remote_cs   = cs;
+	_remote_ai   = ai;
+	_remote_done = done;
+	start_apply ();
+	if (_job != Apply) {
+		error  = _status.get_text ().empty () ? string ("nothing to do (no module enabled)") : string (_status.get_text ());
+		_remote_done = RemoteDone ();
+		return false;
+	}
+	return true;
+}
+
+bool
+RestoreAudioDialog::remote_prepare (string const& id, RemoteDone done, string& error)
+{
+	for (size_t k = 0; k < _ai.size (); ++k) {
+		for (size_t v = 0; v < _ai[k].ids.size (); ++v) {
+			if (_ai[k].ids[v] != id) {
+				continue;
+			}
+			if (_ai[k].variant) {
+				_ai[k].variant->set_active ((int)v);
+			}
+			_remote_done = done;
+			prepare_model (k);
+			if (_job != Prepare) {
+				error        = _status.get_text ();
+				_remote_done = RemoteDone ();
+				return false;
+			}
+			return true;
+		}
+	}
+	error = string_compose ("unknown AI model '%1'", id);
+	return false;
 }
 
 void

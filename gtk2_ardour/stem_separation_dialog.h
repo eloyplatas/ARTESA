@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -37,8 +38,17 @@ namespace ARDOUR {
 class StemSeparationDialog : public ArdourDialog
 {
 public:
-	StemSeparationDialog (std::shared_ptr<ARDOUR::AudioRegion>, ARDOUR::Session*);
+	StemSeparationDialog (std::shared_ptr<ARDOUR::AudioRegion>, ARDOUR::Session*, bool visible = true);
 	~StemSeparationDialog ();
+
+	/* Artesa remote control (MCP): the same work without the window.
+	 * `done` is called on the GUI thread when the job ends. */
+	typedef std::function<void (bool ok, std::string const& message)> RemoteDone;
+	bool   remote_separate (std::string const& model_id, std::vector<std::string> const& stems, std::string const& device,
+	                        int mute_original, RemoteDone done, std::string& error);
+	bool   remote_get_model (std::string const& model_id, RemoteDone done, std::string& error);
+	double remote_progress () const;
+	void   remote_cancel () { _runner.cancel (); }
 
 	/** Load ONNX Runtime and apply the AI preferences (models folder). Safe to call often. */
 	static bool ensure_runtime ();
@@ -88,6 +98,7 @@ private:
 	std::vector<std::string> _wanted;
 	ArtesaAI::Planar         _input;
 	int                      _rate;
+	RemoteDone               _remote_done;
 	ArtesaJob                _runner; /* last: joins the worker before the rest goes */
 };
 

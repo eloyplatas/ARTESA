@@ -47,6 +47,8 @@
 #include "pbd/stateful_diff_command.h"
 #include "pbd/xml++.h"
 
+#include <glibmm/main.h>
+
 #include "gtkmm2ext/gtk_ui.h"
 
 #include "ardour/amp.h"
@@ -3071,22 +3073,28 @@ artesa_call_tool (ARDOUR::ArtesaRemote::Tool const& tool, std::string const& arg
 	std::shared_ptr<State>                    st (new State);
 	ARDOUR::ArtesaRemote::Handler const handler = tool.handler;
 
+	/* Run the tool from an idle callback on the GUI thread, not inside the
+	 * UI request handler: GLib does not re-enter a source that is being
+	 * dispatched, so code that waits for GUI requests (ffprobe in the video
+	 * export, for example) would never see them there. */
 	ui->call_slot (MISSING_INVALIDATOR, [st, handler, args] () {
-		std::string r, e;
-		bool        ok = false;
-		try {
-			ok = handler (args, r, e);
-		} catch (std::exception const& x) {
-			e = x.what ();
-		} catch (...) {
-			e = "unknown error";
-		}
-		std::lock_guard<std::mutex> lm (st->lock);
-		st->ok     = ok;
-		st->result = r;
-		st->error  = e;
-		st->done   = true;
-		st->cond.notify_all ();
+		Glib::signal_idle ().connect_once ([st, handler, args] () {
+			std::string r, e;
+			bool        ok = false;
+			try {
+				ok = handler (args, r, e);
+			} catch (std::exception const& x) {
+				e = x.what ();
+			} catch (...) {
+				e = "unknown error";
+			}
+			std::lock_guard<std::mutex> lm (st->lock);
+			st->ok     = ok;
+			st->result = r;
+			st->error  = e;
+			st->done   = true;
+			st->cond.notify_all ();
+		});
 	});
 
 	std::unique_lock<std::mutex> lm (st->lock);

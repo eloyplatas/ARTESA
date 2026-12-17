@@ -828,3 +828,43 @@ ExportVideoDialog::open_invid_dialog ()
 		}
 	}
 }
+
+bool
+ExportVideoDialog::remote_export (std::string const& outfile, int range, bool normalize, bool overwrite, RemoteDone done, std::string& error)
+{
+	if (!_session) {
+		error = "No session loaded";
+		return false;
+	}
+	if (outfile.empty ()) {
+		error = "Missing output file";
+		return false;
+	}
+	if (Glib::file_test (outfile, Glib::FILE_TEST_EXISTS)) {
+		if (!overwrite) {
+			error = "The output file exists (set overwrite=true)";
+			return false;
+		}
+		::g_unlink (outfile.c_str ());
+	}
+	int const n = insnd_combo.get_model ()->children ().size ();
+	if (range < 0 || range >= n) {
+		error = n > 2 ? "range must be session, video or selection" : "range must be session or video (no selection)";
+		return false;
+	}
+	insnd_combo.set_active (range);
+	outfn_path_entry.set_text (outfile);
+	normalize_checkbox.set_active (normalize);
+
+	_remote_done     = done;
+	_remote_response = signal_response ().connect ([this] (int r) {
+		_remote_response.disconnect ();
+		RemoteDone d = _remote_done;
+		_remote_done = RemoteDone ();
+		if (d) {
+			d (r == RESPONSE_ACCEPT, r == RESPONSE_ACCEPT ? std::string (outfn_path_entry.get_text ()) : std::string (_aborted ? "cancelled" : "the video export failed (see the Log window)"));
+		}
+	});
+	launch_export ();
+	return true;
+}

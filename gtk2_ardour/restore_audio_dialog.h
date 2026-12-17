@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -43,8 +44,17 @@ namespace ARDOUR {
 class RestoreAudioDialog : public ArdourDialog
 {
 public:
-	RestoreAudioDialog (std::vector<std::shared_ptr<ARDOUR::AudioRegion> > const&, ARDOUR::Session*);
+	RestoreAudioDialog (std::vector<std::shared_ptr<ARDOUR::AudioRegion> > const&, ARDOUR::Session*, bool visible = true);
 	~RestoreAudioDialog ();
+
+	/* Artesa remote control (MCP): the same work without the window.
+	 * `done` is called on the GUI thread when the job ends. */
+	typedef std::function<void (bool ok, std::string const& message)> RemoteDone;
+	bool   remote_apply (ArtesaRestore::ChainSettings const&, std::vector<std::pair<std::string, double> > const& ai_models,
+	                     RemoteDone done, std::string& error);
+	bool   remote_prepare (std::string const& ai_model, RemoteDone done, std::string& error);
+	double remote_progress () const;
+	void   remote_cancel () { _runner.cancel (); }
 
 protected:
 	void on_response (int);
@@ -146,5 +156,12 @@ private:
 	std::vector<ArtesaRestore::Planar> _work_audio; ///< per region (apply)
 	std::vector<double>   _work_rate;
 	std::vector<std::string> _reports;
+	/* remote control */
+	bool                                       _visible;
+	bool                                       _remote;
+	ArtesaRestore::ChainSettings               _remote_cs;
+	std::vector<std::pair<std::string, double> > _remote_ai;
+	RemoteDone                                 _remote_done;
+
 	ArtesaJob             _runner; /* last: joins the worker first */
 };

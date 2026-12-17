@@ -80,7 +80,7 @@ StemSeparationDialog::ensure_runtime ()
 	return Runtime::instance ().load (Config->get_ai_onnxruntime ());
 }
 
-StemSeparationDialog::StemSeparationDialog (std::shared_ptr<AudioRegion> r, ARDOUR::Session* s)
+StemSeparationDialog::StemSeparationDialog (std::shared_ptr<AudioRegion> r, ARDOUR::Session* s, bool visible)
 	: ArdourDialog (_("Separate Stems"), false)
 	, _region (r)
 	, _btn_runtime_cpu (_("Download ONNX Runtime (CPU)"))
@@ -183,7 +183,11 @@ StemSeparationDialog::StemSeparationDialog (std::shared_ptr<AudioRegion> r, ARDO
 	}
 
 	rebuild_stems ();
-	show_all ();
+	if (visible) {
+		show_all ();
+	} else {
+		get_vbox ()->show_all (); /* remote control: never shown */
+	}
 	_runtime_buttons.set_visible (!Runtime::instance ().loaded ());
 	if (!Runtime::instance ().loaded ()) {
 		_btn_runtime_cpu.show ();
@@ -445,6 +449,122 @@ StemSeparationDialog::job_finished (bool ok, string const& err)
 	_job = None;
 	_progress.hide ();
 	update_state ();
+	if (_remote_done) {
+		RemoteDone d = _remote_done;
+		_remote_done = RemoteDone ();
+		d (ok, ok ? string (_status.get_text ()) : err);
+	}
+}
+
+double
+StemSeparationDialog::remote_progress () const
+{
+	return const_cast<Gtk::ProgressBar&> (_progress).get_fraction ();
+}
+
+static int
+catalog_index (string const& id)
+{
+	std::vector<ModelInfo> const& cat = Models::catalog ();
+	for (size_t i = 0; i < cat.size (); ++i) {
+		if (cat[i].id == id) {
+			return (int)i;
+		}
+	}
+	return -1;
+}
+
+bool
+StemSeparationDialog::remote_separate (string const& model_id, std::vector<string> const& stems, string const& device,
+                                       int mute_original, RemoteDone done, string& error)
+{
+	if (_job != None) {
+		error = "busy";
+		return false;
+	}
+	if (!model_id.empty ()) {
+		int const i = catalog_index (model_id);
+		if (i < 0) {
+			error = string_compose ("unknown model '%1' (see stems/models)", model_id);
+			return false;
+		}
+		_model_combo.set_active (i);
+	}
+	ModelInfo const* m = model ();
+	if (!m || !Models::installed (*m)) {
+		error = string_compose ("model '%1' is not installed (use stems/get_model)", m ? m->id : model_id);
+		return false;
+	}
+	if (!stems.empty ()) {
+		for (auto const& s : stems) {
+			if (std::find (m->sources.begin (), m->sources.end (), s) == m->sources.end ()) {
+				string have;
+				for (auto const& x : m->sources) {
+					have += (have.empty () ? "" : ", ") + x;
+				}
+				error = string_compose ("model '%1' has no stem '%2' (it has: %3)", m->id, s, have);
+				return false;
+			}
+		}
+		for (auto b : _stem_buttons) {
+			b->set_active (std::find (stems.begin (), stems.end (), string (b->get_name ())) != stems.end ());
+		}
+	}
+	if (!device.empty ()) {
+		bool found = device == "auto" || device == "Auto";
+		if (found) {
+			_device_combo.set_active (0);
+		}
+		RuntimeInfo const ri = Runtime::instance ().info ();
+		for (size_t i = 0; !found && i < ri.devices.size (); ++i) {
+			if (device_name (ri.devices[i]) == device) {
+				_device_combo.set_active ((int)i + 1);
+				found = true;
+			}
+		}
+		if (!found) {
+			error = string_compose ("device '%1' is not available", device);
+			return false;
+		}
+	}
+	if (mute_original >= 0) {
+		_mute_original.set_active (mute_original > 0);
+	}
+	_remote_done = done;
+	start_separation ();
+	if (_job != Separate) {
+		error        = _status.get_text ().empty () ? string ("could not start (is ONNX Runtime installed?)") : string (_status.get_text ());
+		_remote_done = RemoteDone ();
+		return false;
+	}
+	return true;
+}
+
+bool
+StemSeparationDialog::remote_get_model (string const& model_id, RemoteDone done, string& error)
+{
+	if (_job != None) {
+		error = "busy";
+		return false;
+	}
+	int const i = catalog_index (model_id);
+	if (i < 0) {
+		error = string_compose ("unknown model '%1' (see stems/models)", model_id);
+		return false;
+	}
+	_model_combo.set_active (i);
+	if (Models::installed (Models::catalog ()[i])) {
+		error = "already installed";
+		return false;
+	}
+	_remote_done = done;
+	download_model ();
+	if (_job == None) {
+		error        = _status.get_text ();
+		_remote_done = RemoteDone ();
+		return false;
+	}
+	return true;
 }
 
 void

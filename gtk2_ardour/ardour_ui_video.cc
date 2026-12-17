@@ -43,7 +43,9 @@
 #include "pbd/error.h"
 #include "pbd/openuri.h"
 
+#include "ardour/filesystem_paths.h"
 #include "ardour/ltc_file_reader.h"
+#include "ardour/rc_configuration.h"
 #include "ardour/session_directory.h"
 
 #include "add_video_dialog.h"
@@ -416,4 +418,97 @@ ARDOUR_UI::export_video (bool range)
 	export_video_dialog->apply_state(editor->get_selection().time, range);
 	export_video_dialog->run ();
 	export_video_dialog->hide ();
+}
+
+bool
+ARDOUR_UI::remote_open_video (std::string const& in_path, bool extract_audio, bool auto_fps, bool monitor, std::string& error)
+{
+	if (!_session) {
+		error = "No session loaded";
+		return false;
+	}
+	if (!Glib::file_test (in_path, Glib::FILE_TEST_EXISTS)) {
+		error = string_compose (_("could not open %1"), in_path);
+		return false;
+	}
+
+	/* no "start the video server?" question: start it */
+	bool const ask = Config->get_show_video_server_dialog ();
+	Config->set_show_video_server_dialog (false);
+	bool const server = start_video_server (0, false);
+	Config->set_show_video_server_dialog (ask);
+	if (!server) {
+		error = _("Could not connect to the Video Server (harvid). Install it, or configure its access URL in Preferences.");
+		return false;
+	}
+
+	if (extract_audio) {
+		std::string ffmpeg, ffprobe;
+		if (!ArdourVideoToolPaths::transcoder_exe (ffmpeg, ffprobe) || ffmpeg.empty ()) {
+			error = _("ffmpeg was not found: cannot extract the audio");
+			return false;
+		}
+		std::string base = Glib::path_get_basename (in_path);
+		base             = base.substr (0, base.find_last_of ('.'));
+		std::string const wav = Glib::build_filename (_session->session_directory ().sound_path (), base + "-video-audio.wav");
+		std::vector<std::string> argv;
+		argv.push_back (ffmpeg);
+		argv.push_back ("-y");
+		argv.push_back ("-loglevel");
+		argv.push_back ("error");
+		argv.push_back ("-i");
+		argv.push_back (in_path);
+		argv.push_back ("-vn");
+		argv.push_back ("-acodec");
+		argv.push_back ("pcm_s24le");
+		argv.push_back (wav);
+		int         status = -1;
+		std::string sout, serr;
+		try {
+			Glib::spawn_sync ("", argv, Glib::SPAWN_DEFAULT, sigc::slot<void> (), &sout, &serr, &status);
+		} catch (Glib::Error const& e) {
+			error = e.what ();
+			return false;
+		}
+		if (status != 0 || !Glib::file_test (wav, Glib::FILE_TEST_EXISTS)) {
+			error = string_compose (_("ffmpeg could not extract the audio: %1"), serr);
+			return false;
+		}
+		editor->embed_audio_from_video (wav, video_timeline->get_offset (), true);
+	}
+
+	std::string path = in_path;
+	if (!path.compare (0, _session->session_directory ().video_path ().size (), _session->session_directory ().video_path ())) {
+		path = path.substr (_session->session_directory ().video_path ().size ());
+		if (path.at (0) == G_DIR_SEPARATOR) {
+			path = path.substr (1);
+		}
+	}
+
+	video_timeline->set_update_session_fps (auto_fps);
+	if (!video_timeline->video_file_info (path, true)) {
+		error = _("The video server could not read the file");
+		return false;
+	}
+
+	XMLNode* node = new XMLNode (X_("Videotimeline"));
+	node->set_property (X_("Filename"), path);
+	node->set_property (X_("AutoFPS"), auto_fps);
+	node->set_property (X_("LocalFile"), true);
+	node->set_property (X_("OriginalVideoFile"), in_path);
+	_session->add_extra_xml (*node);
+	_session->set_dirty ();
+
+	_session->maybe_update_session_range (
+	    timepos_t (std::max (video_timeline->get_offset (), (sampleoffset_t)0)),
+	    timepos_t (std::max (video_timeline->get_offset () + video_timeline->get_duration (), (sampleoffset_t)0)));
+
+	if (monitor) {
+		editor->set_xjadeo_sensitive (true);
+		editor->toggle_xjadeo_proc (1);
+	} else {
+		editor->toggle_xjadeo_proc (0);
+	}
+	editor->toggle_ruler_video (true);
+	return true;
 }
