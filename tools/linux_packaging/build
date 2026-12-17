@@ -94,8 +94,7 @@ while [ $# -gt 0 ] ; do
 		X42PLUGINS="$X42PLUGINS x42-testsignal x42-nodelay"
 		shift ;;
 	--public)
-		WITH_HARRISON_LV2=1 ;
-		WITH_GMSYNYTH=1
+		# Artesa: no bundled third-party plugins
 		WITH_HARVID=1
 		WITH_XJADEO=1
 		WITH_NLS=1 ;

@@ -392,19 +392,10 @@ children = [
         'libs/canvas',
         'libs/widgets',
         'libs/waveview',
-        # plugins
-        'libs/plugins/reasonablesynth.lv2',
-        'libs/plugins/a-comp.lv2',
-        'libs/plugins/a-exp.lv2',
-        'libs/plugins/a-delay.lv2',
-        'libs/plugins/a-eq.lv2',
-        'libs/plugins/a-reverb.lv2',
-        'libs/plugins/a-fluidsynth.lv2',
         # Artesa: JSFX host library
         'libs/ysfx',
         'libs/artesa_restore',
         'libs/artesa_ai',
-        #'libs/plugins/a-vapor.lv2',
         # arch independent data
         'share/export',
         'share/media',
