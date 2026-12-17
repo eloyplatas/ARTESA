@@ -19,6 +19,7 @@
 #include "control_protocol/control_protocol.h"
 
 #include "actions.h"
+#include "artesa_remote.h"
 #include "gui_thread.h"
 #include "mcp_toggle.h"
 
@@ -117,6 +118,8 @@ ArtesaMCP::register_actions (Glib::RefPtr<Gtk::ActionGroup> common)
 {
 	mcp_action = ActionManager::register_toggle_action (common, X_("toggle-mcp-server"), _("MCP Server for Claude"), sigc::ptr_fun (&toggled));
 	ActionManager::session_sensitive_actions.push_back (mcp_action);
+	/* the extra tools the MCP server offers (actions, parameters, automation, Lua, Artesa's own) */
+	ArtesaRemoteGUI::init ();
 }
 
 void

@@ -47,7 +47,10 @@
 #include "pbd/stateful_diff_command.h"
 #include "pbd/xml++.h"
 
+#include "gtkmm2ext/gtk_ui.h"
+
 #include "ardour/amp.h"
+#include "ardour/artesa_remote.h"
 #include "ardour/audio_track.h"
 #include "ardour/audioregion.h"
 #include "ardour/dB.h"
@@ -3017,6 +3020,123 @@ region_info_json (
 
 } // namespace
 
+/* ****************************************************************************
+ * Artesa: tools registered by the GUI (ARDOUR::ArtesaRemote)
+ */
+
+static std::string
+artesa_tools_list_json (std::string const& builtin)
+{
+	std::vector<ARDOUR::ArtesaRemote::Tool> const tools = ARDOUR::ArtesaRemote::tools ();
+	if (tools.empty ()) {
+		return builtin;
+	}
+	std::ostringstream extra;
+	for (auto const& t : tools) {
+		extra << ",{\"name\":\"" << json_escape (ARDOUR::ArtesaRemote::normalize_name (t.name)) << "\""
+		      << ",\"title\":\"" << json_escape (t.title) << "\""
+		      << ",\"description\":\"" << json_escape (t.description) << "\""
+		      << ",\"inputSchema\":" << (t.input_schema.empty () ? std::string ("{\"type\":\"object\"}") : t.input_schema)
+		      << "}";
+	}
+	/* insert before the closing "]" of the "tools" array */
+	std::string::size_type const close = builtin.rfind (']');
+	if (close == std::string::npos) {
+		return builtin;
+	}
+	return builtin.substr (0, close) + extra.str () + builtin.substr (close);
+}
+
+static bool
+artesa_call_tool (ARDOUR::ArtesaRemote::Tool const& tool, std::string const& args, std::string& result, std::string& error)
+{
+	if (!tool.gui_thread) {
+		return tool.handler (args, result, error);
+	}
+
+	Gtkmm2ext::UI* ui = Gtkmm2ext::UI::instance ();
+	if (!ui) {
+		error = "The GUI is not running";
+		return false;
+	}
+
+	struct State {
+		std::mutex              lock;
+		std::condition_variable cond;
+		bool                    done = false;
+		bool                    ok   = false;
+		std::string             result;
+		std::string             error;
+	};
+	std::shared_ptr<State>                    st (new State);
+	ARDOUR::ArtesaRemote::Handler const handler = tool.handler;
+
+	ui->call_slot (MISSING_INVALIDATOR, [st, handler, args] () {
+		std::string r, e;
+		bool        ok = false;
+		try {
+			ok = handler (args, r, e);
+		} catch (std::exception const& x) {
+			e = x.what ();
+		} catch (...) {
+			e = "unknown error";
+		}
+		std::lock_guard<std::mutex> lm (st->lock);
+		st->ok     = ok;
+		st->result = r;
+		st->error  = e;
+		st->done   = true;
+		st->cond.notify_all ();
+	});
+
+	std::unique_lock<std::mutex> lm (st->lock);
+	if (!st->cond.wait_for (lm, std::chrono::seconds (std::max (1, tool.timeout_s)), [&st] { return st->done; })) {
+		error = "Timed out waiting for the GUI (it may be showing a dialog that waits for the user); the request may still complete";
+		return false;
+	}
+	result = st->result;
+	error  = st->error;
+	return st->ok;
+}
+
+static bool
+dispatch_artesa_tool_call (const std::string& raw_name, const pt::ptree& root, const std::string& id, std::string& response)
+{
+	ARDOUR::ArtesaRemote::Tool tool;
+	if (!ARDOUR::ArtesaRemote::find (raw_name, tool)) {
+		return false;
+	}
+
+	std::string args = "{}";
+	if (boost::optional<const pt::ptree&> a = root.get_child_optional ("params.arguments")) {
+		std::ostringstream ss;
+		pt::write_json (ss, *a, false);
+		args = ss.str ();
+		if (args.empty () || args == "\"\"\n") {
+			args = "{}";
+		}
+	}
+	/* write_json turns numbers and booleans into strings; tools accept both */
+
+	std::string result, error;
+	if (!artesa_call_tool (tool, args, result, error)) {
+		response = jsonrpc_result (
+		    id,
+		    std::string ("{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"") + json_escape (error.empty () ? std::string ("failed") : error) + "\"}]}");
+		return true;
+	}
+	if (result.empty ()) {
+		result = "{}";
+	}
+	std::string const first = result.substr (result.find_first_not_of (" \t\r\n") == std::string::npos ? 0 : result.find_first_not_of (" \t\r\n"), 1);
+	if (first != "{") {
+		/* structuredContent must be an object */
+		result = std::string ("{\"result\":") + result + "}";
+	}
+	response = jsonrpc_result (id, std::string ("{\"content\":[],\"structuredContent\":") + result + "}");
+	return true;
+}
+
 MCPHttpServer::MCPHttpServer (ARDOUR::Session& session, uint16_t port, int debug_level, PBD::EventLoop* event_loop)
 	: _session (session)
 	, _port (port)
@@ -3052,6 +3172,8 @@ MCPHttpServer::start ()
 #endif
 
 	_info.port      = _port;
+	/* Artesa: only this machine may connect (there is no authentication) */
+	_info.iface     = "127.0.0.1";
 	_info.protocols = _protocols;
 	_info.gid       = -1;
 	_info.uid       = -1;
@@ -8063,7 +8185,7 @@ MCPHttpServer::dispatch_jsonrpc (const std::string& payload) const
 
 		return jsonrpc_result (
 		    id,
-		    std::string (tools_list));
+		    artesa_tools_list_json (std::string (tools_list)));
 	}
 
 	if (method == "tools/call") {
@@ -8114,6 +8236,11 @@ MCPHttpServer::dispatch_jsonrpc (const std::string& payload) const
 		std::string midi_region_tool_response;
 		if (dispatch_midi_region_tool_call (_session, tool_name, root, id, midi_region_tool_response)) {
 			return midi_region_tool_response;
+		}
+
+		std::string artesa_tool_response;
+		if (dispatch_artesa_tool_call (root.get<std::string> ("params.name", ""), root, id, artesa_tool_response)) {
+			return artesa_tool_response;
 		}
 
 		return jsonrpc_error (id, -32602, "Unknown tool name");
