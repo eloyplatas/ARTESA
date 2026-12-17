@@ -102,6 +102,35 @@ Los nombres quedan separados de Ardour: ejecutable `artesa-9.x`, lanzador `artes
   **efectos por región**: forman parte del núcleo de Ardour y se mantienen activos.
 - Identidad propia: nombre, icono, pantalla de bienvenida y temas `*-artesa.colors`.
 
+## Página Cue (clips)
+
+Además de lo que trae Ardour, la página Cue de Artesa tiene:
+
+- **32 escenas** (Ardour tiene 16): de la A a la Z y de la AA a la AF. Las sesiones guardadas con
+  16 se abren con el resto de filas vacías.
+- **Tempo y compás por escena:** clic derecho en el botón de una escena → *Scene Tempo and
+  Meter…*. Al lanzar la escena (con el ratón, un controlador o MCP), el tempo y el compás que
+  rigen en la posición del cursor pasan a esos valores, como el tempo de escena de Live. Los
+  marcadores Cue de la línea de tiempo no lo aplican: ahí manda el mapa de tempo. El tooltip del
+  botón muestra el tempo y el compás de la escena.
+- **Grabar los clips en el arreglo:** botón *Rec Clips* en la barra de transporte (junto a *Rec
+  Cues*, si están visibles los controles de Cue) o *Transport → Record Clips to Arrangement*. Con
+  la sesión grabando, lo que suena en cada pista desde la página Cue queda anotado y, al parar el
+  transporte, se convierte en regiones en esa pista: el clip repetido mientras sonó, cortado donde
+  paró, con su ganancia. Los clips de audio que se estiran al tempo se estiran también en el arreglo
+  (con Rubber Band). Se deshace de una vez (*record clips*). No hace falta armar pistas: basta con
+  activar la grabación global.
+- **Separar stems de un clip:** clic derecho en un clip de audio → *Separate Stems…*. Los stems se
+  colocan en la misma fila, en pistas nuevas agrupadas, con los ajustes de lanzamiento del clip
+  original (estilo, cuantización, acciones de seguimiento, estirado y número de pulsos).
+- **Warp a la rejilla por transitorios:** clic derecho en un clip de audio → *Warp to Grid
+  (Transients)…*. Encuentra los ataques (con el detector de Ardour y uno de energía propio,
+  comprobando cada ataque en la forma de onda) y lleva cada uno a la línea de rejilla más cercana
+  (1/8, 1/16 o 1/32, según el número de pulsos del clip), con una fuerza de 0 a 100 %. Corta el clip
+  en cada ataque y estira cada trozo por separado con Rubber Band (motor R3), como el modo *Beats* de
+  Live, así que cada golpe empieza justo en su sitio y el clip conserva su longitud. Escribe un
+  fichero nuevo; *Unwarp* (en el mismo menú) devuelve el original mientras Artesa siga abierto.
+
 ## IA: separación de stems (nativa, CPU y GPU)
 
 *Region → Separate Stems...* (clic derecho en una región de audio) separa la región en

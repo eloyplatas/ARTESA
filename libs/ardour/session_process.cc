@@ -32,6 +32,7 @@
 
 #include "temporal/tempo.h"
 
+#include "ardour/artesa_clips.h"
 #include "ardour/audioengine.h"
 #include "ardour/auditioner.h"
 #include "ardour/butler.h"
@@ -1746,6 +1747,8 @@ Session::cue_marker_change (Location* /* ignored */)
 void
 Session::trigger_cue_row (int32_t cue)
 {
+	/* Artesa: the scene's own tempo and meter */
+	ArtesaClips::apply_scene (*this, cue);
 	_pending_cue.store (cue);
 	request_transport_speed (1.0);
 }

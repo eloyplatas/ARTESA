@@ -102,6 +102,7 @@
       <menuitem action='record-roll'/>
       <menuitem action='ToggleRollForgetCapture'/>
       <menuitem action='Record'/>
+      <menuitem action='ToggleClipRecording'/>
       <menuitem action='RecordPreroll'/>
       <menuitem action='RecordCountIn'/>
 #if 0

@@ -230,6 +230,7 @@ gtk2_ardour_sources = [
         'jsfx_plugin_ui.cc',
         'windows_bridge_ui.cc',
         'mcp_toggle.cc',
+        'artesa_clip_tools.cc',
         'artesa_remote.cc',
         'artesa_remote_core.cc',
         'artesa_remote_features.cc',

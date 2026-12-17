@@ -38,6 +38,7 @@
 #include "gtkmm2ext/utils.h"
 
 #include "ardour_ui.h"
+#include "artesa_clip_tools.h"
 #include "cuebox_ui.h"
 #include "gui_thread.h"
 #include "public_editor.h"
@@ -298,6 +299,15 @@ CueBoxUI::context_menu (GdkEventButton* ev, uint64_t idx)
 	items.push_back (MenuElem (_("Set All Colors..."), sigc::bind (sigc::mem_fun (*this, &CueBoxUI::set_all_colors), idx)));
 	items.push_back (SeparatorElem());
 	items.push_back (MenuElem (_("Clear All..."), sigc::bind (sigc::mem_fun (*this, &CueBoxUI::clear_all_triggers), idx)));
+
+	/* Artesa: the scene's own tempo and meter (shown in the scene buttons' tooltips) */
+	auto update_tips = [this] () {
+		for (size_t n = 0; n < _slots.size (); ++n) {
+			_slots[n]->set_tooltip (ArtesaClipTools::scene_tooltip (_session, (int32_t)n));
+		}
+	};
+	update_tips ();
+	ArtesaClipTools::add_scene_menu_items (items, (int32_t)idx, _session, update_tips);
 
 	_context_menu->popup (ev->button, gtk_get_current_event_time ());
 }

@@ -102,6 +102,8 @@ private:
 	void cue_ffwd_state_clicked ();
 	void cue_rec_state_changed ();
 	void cue_rec_state_clicked ();
+	void clip_rec_state_changed ();
+	void clip_rec_state_clicked ();
 
 	void reset_peak_display ();
 	void reset_route_peak_display (ARDOUR::Route*);
@@ -146,6 +148,7 @@ private:
 	ArdourWidgets::ArdourButton   _monitor_mute_button;
 	ArdourWidgets::ArdourVSpacer  _cuectrl_spacer;
 	ArdourWidgets::ArdourButton   _cue_rec_enable;
+	ArdourWidgets::ArdourButton   _clip_rec_enable;
 	ArdourWidgets::ArdourButton   _cue_play_enable;
 	Gtk::HBox                     _left_hbox;
 	Gtk::HBox                     _transport_hbox;

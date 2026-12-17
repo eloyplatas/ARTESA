@@ -841,6 +841,22 @@ struct CueRecord {
 
 typedef PBD::RingBuffer<CueRecord> CueRecords;
 
+class TriggerBox;
+
+/** Artesa: which clip a TriggerBox starts playing (slot >= 0) or that it
+ * stopped (slot < 0), and when; written in the process thread while
+ * recording clips to the arrangement. */
+struct ClipRecord {
+	TriggerBox* box;
+	int32_t     slot;
+	samplepos_t when;
+
+	ClipRecord (TriggerBox* b, int32_t s, samplepos_t w) : box (b), slot (s), when (w) {}
+	ClipRecord () : box (0), slot (-1), when (0) {}
+};
+
+typedef PBD::RingBuffer<ClipRecord> ClipRecords;
+
 struct SlotArmInfo {
 	SlotArmInfo ();
 	~SlotArmInfo();
@@ -869,7 +885,8 @@ class LIBARDOUR_API TriggerBox : public Processor, public std::enable_shared_fro
 #ifdef MIXBUS
 	static const int32_t default_triggers_per_box = 8;
 #else
-	static const int32_t default_triggers_per_box = 16;
+	/* Artesa: 32 scenes (Ardour has 16; FollowAction::Targets allows 64) */
+	static const int32_t default_triggers_per_box = 32;
 #endif
 
 	TriggerBox (Session&, DataType dt);
@@ -879,6 +896,12 @@ class LIBARDOUR_API TriggerBox : public Processor, public std::enable_shared_fro
 	static bool cue_recording () { return _cue_recording; }
 	static void set_cue_recording (bool yn);
 	static PBD::Signal<void()> CueRecordingChanged;
+
+	/* Artesa: record clip launches to the arrangement (as regions) */
+	static ClipRecords clip_records;
+	static bool clip_recording () { return _clip_recording; }
+	static void set_clip_recording (bool yn);
+	static PBD::Signal<void()> ClipRecordingChanged;
 
 	void set_record_enabled (bool yn);
 	bool rec_enabled() const;
@@ -1139,6 +1162,10 @@ class LIBARDOUR_API TriggerBox : public Processor, public std::enable_shared_fro
 
 	static std::atomic<int> active_trigger_boxes;
 	static std::atomic<bool> _cue_recording;
+	static std::atomic<bool> _clip_recording;
+	int32_t  _clip_rec_slot;
+	Trigger* _clip_rec_trigger;
+	void note_clip_for_recording (samplepos_t start, samplepos_t end);
 	static bool roll_requested;
 	static void maybe_request_roll (Session&);
 };

@@ -22,6 +22,7 @@ libardour_sources = [
         'audio_playlist.cc',
         'audio_playlist_source.cc',
         'audio_port.cc',
+        'artesa_clips.cc',
         'artesa_remote.cc',
         'audio_track.cc',
         'audioanalyser.cc',

@@ -52,6 +52,7 @@
 #include "region_view.h"
 #include "slot_properties_box.h"
 #include "trigger_jump_dialog.h"
+#include "artesa_clip_tools.h"
 #include "trigger_ui.h"
 #include "ui_config.h"
 
@@ -413,6 +414,11 @@ TriggerUI::context_menu ()
 	items.push_back (SeparatorElem());
 	items.push_back (MenuElem (_("MIDI Learn"), sigc::mem_fun (*this, &TriggerUI::trigger_midi_learn)));
 	items.push_back (MenuElem (_("MIDI un-Learn"), sigc::mem_fun (*this, &TriggerUI::trigger_midi_unlearn)));
+
+	/* Artesa: stems, warp */
+	if (trigger ()) {
+		ArtesaClipTools::add_clip_menu_items (items, trigger (), tref.box () ? &tref.box ()->session () : 0);
+	}
 
 	_context_menu->popup (1, gtk_get_current_event_time ());
 }

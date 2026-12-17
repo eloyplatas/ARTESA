@@ -86,6 +86,7 @@
 
 #include "ardour/control_protocol_manager.h"
 #include "ardour/session.h"
+#include "ardour/triggerbox.h"
 #include "ardour/profile.h"
 #include "ardour/audioengine.h"
 #include "ardour/lv2_plugin.h"
@@ -527,6 +528,18 @@ ARDOUR_UI::install_actions ()
 	act->set_short_label (_("In/Out"));
 	ActionManager::session_sensitive_actions.push_back (act);
 	ActionManager::transport_sensitive_actions.push_back (act);
+	/* Artesa: clips launched while recording become regions in the arrangement */
+	act = ActionManager::register_toggle_action (transport_actions, X_("ToggleClipRecording"), _("Record Clips to Arrangement"), [] () {
+		Glib::RefPtr<Gtk::ToggleAction> ta = ActionManager::get_toggle_action (X_("Transport"), X_("ToggleClipRecording"));
+		ARDOUR::TriggerBox::set_clip_recording (ta->get_active ());
+	});
+	ActionManager::session_sensitive_actions.push_back (act);
+	ARDOUR::TriggerBox::ClipRecordingChanged.connect (forever_connections, MISSING_INVALIDATOR, [] () {
+		Glib::RefPtr<Gtk::ToggleAction> ta = ActionManager::get_toggle_action (X_("Transport"), X_("ToggleClipRecording"), false);
+		if (ta && ta->get_active () != ARDOUR::TriggerBox::clip_recording ()) {
+			ta->set_active (ARDOUR::TriggerBox::clip_recording ());
+		}
+	}, gui_context ());
 	act = ActionManager::register_toggle_action (transport_actions, X_("ToggleClick"), _("Click"), sigc::mem_fun(*this, &ARDOUR_UI::click_action_toggled));
 	ActionManager::session_sensitive_actions.push_back (act);
 	ActionManager::transport_sensitive_actions.push_back (act);

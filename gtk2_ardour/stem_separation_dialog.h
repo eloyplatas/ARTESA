@@ -28,6 +28,7 @@
 #include "artesa_job.h"
 
 namespace ARDOUR {
+	class Trigger;
 	class AudioRegion;
 }
 
@@ -48,6 +49,10 @@ public:
 	                        int mute_original, RemoteDone done, std::string& error);
 	bool   remote_get_model (std::string const& model_id, RemoteDone done, std::string& error);
 	double remote_progress () const;
+
+	/** Artesa: separate a clip of the cue page; each stem goes to the same
+	 * slot of a new track, with the clip's launch settings. */
+	void set_clip_source (std::shared_ptr<ARDOUR::Trigger>);
 	void   remote_cancel () { _runner.cancel (); }
 
 	/** Load ONNX Runtime and apply the AI preferences (models folder). Safe to call often. */
@@ -99,6 +104,7 @@ private:
 	ArtesaAI::Planar         _input;
 	int                      _rate;
 	RemoteDone               _remote_done;
+	std::shared_ptr<ARDOUR::Trigger> _clip_source;
 	ArtesaJob                _runner; /* last: joins the worker before the rest goes */
 };
 

@@ -29,7 +29,9 @@
 #include "ardour/rc_configuration.h"
 #include "ardour/route_group.h"
 #include "ardour/session.h"
+#include "ardour/playlist.h"
 #include "ardour/track.h"
+#include "ardour/triggerbox.h"
 
 #include "ai/models.h"
 #include "ai/restorer.h"
@@ -617,9 +619,55 @@ StemSeparationDialog::import_stems ()
 		before.insert (r->id ());
 	}
 
-	Temporal::timepos_t pos (_region->position ());
+	Temporal::timepos_t pos (_clip_source ? Temporal::timepos_t () : _region->position ());
 	PublicEditor::instance ().do_import (paths, Editing::ImportDistinctFiles, Editing::ImportAsTrack, ARDOUR::SrcBest,
 	                                     ARDOUR::SMFTrackName, ARDOUR::SMFTempoIgnore, pos);
+
+	if (_clip_source) {
+		/* clip mode: move each new track's region into the clip's slot */
+		uint32_t const                     slot = _clip_source->index ();
+		Trigger::UIState                   st;
+		_clip_source->get_ui_state (st);
+		AudioTrigger const* const          at   = dynamic_cast<AudioTrigger const*> (_clip_source.get ());
+		double const                       beats = at ? const_cast<AudioTrigger*> (at)->segment_beatcnt () : 0;
+		for (auto const& r : *_session->get_routes ()) {
+			std::shared_ptr<Track> t = std::dynamic_pointer_cast<Track> (r);
+			if (!t || before.find (r->id ()) != before.end () || !t->triggerbox () || !t->playlist ()) {
+				continue;
+			}
+			std::shared_ptr<RegionList> regs = t->playlist ()->region_list ();
+			if (regs->empty ()) {
+				continue;
+			}
+			std::shared_ptr<Region> reg = regs->front ();
+			t->playlist ()->clear_changes ();
+			t->playlist ()->remove_region (reg);
+			std::shared_ptr<Trigger::UIState> ust (new Trigger::UIState ());
+			*ust      = st;
+			ust->name = reg->name ();
+			t->triggerbox ()->enqueue_trigger_state_for_region (reg, ust);
+			t->triggerbox ()->set_from_selection (slot, reg);
+			if (beats > 0) {
+				/* keep the clip's beat count once the slot has loaded */
+				std::weak_ptr<TriggerBox> wb (t->triggerbox ());
+				std::weak_ptr<Region>     wr (reg);
+				int                       tries = 50;
+				Glib::signal_timeout ().connect ([wb, wr, slot, beats, tries] () mutable {
+					std::shared_ptr<TriggerBox> b = wb.lock ();
+					if (!b || --tries < 0) {
+						return false;
+					}
+					TriggerPtr tr = b->trigger (slot);
+					AudioTrigger* a = tr ? dynamic_cast<AudioTrigger*> (tr.get ()) : 0;
+					if (!a || tr->the_region () != wr.lock ()) {
+						return true;
+					}
+					a->set_segment_beatcnt (beats);
+					return false;
+				}, 100);
+			}
+		}
+	}
 
 	std::shared_ptr<RouteGroup> rg = _session->new_route_group (string_compose (_("Stems: %1"), _region->name ()));
 	int added = 0;
@@ -630,7 +678,7 @@ StemSeparationDialog::import_stems ()
 		}
 	}
 
-	if (_mute_original.get_active () && added) {
+	if (!_clip_source && _mute_original.get_active () && added) {
 		_region->set_muted (true);
 	}
 
@@ -704,4 +752,12 @@ AIStatusPanel::update ()
 		                                            : string_compose (_("not downloaded (%1)"), human_size (mi.total_size ())));
 	}
 	_label.set_markup (m);
+}
+
+void
+StemSeparationDialog::set_clip_source (std::shared_ptr<Trigger> t)
+{
+	_clip_source = t;
+	set_title (string_compose (_("Separate Stems: clip %1"), t ? t->name () : string ()));
+	_mute_original.hide ();
 }

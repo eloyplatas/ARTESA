@@ -178,6 +178,14 @@ ARDOUR::cue_marker_name (int32_t index)
 	case 25: return string (_("Z"));
 	}
 
+	/* Artesa: more than 26 scenes: AA, AB, ... */
+	if (index >= 26 && index < 26 * 27) {
+		string n;
+		n += (char)('A' + index / 26 - 1);
+		n += (char)('A' + index % 26);
+		return n;
+	}
+
 	return string();
 }
 
@@ -3673,6 +3681,9 @@ TriggerBoxThread* TriggerBox::worker = 0;
 CueRecords TriggerBox::cue_records (256);
 std::atomic<bool> TriggerBox::_cue_recording (false);
 PBD::Signal<void()> TriggerBox::CueRecordingChanged;
+ClipRecords TriggerBox::clip_records (8192);
+std::atomic<bool> TriggerBox::_clip_recording (false);
+PBD::Signal<void()> TriggerBox::ClipRecordingChanged;
 PBD::Signal<void(Trigger const *)> TriggerBox::RegionCaptured;
 PBD::Signal<void(Temporal::Beats)> TriggerBox::CountIn;
 bool TriggerBox::roll_requested = false;
@@ -3737,6 +3748,8 @@ TriggerBox::TriggerBox (Session& s, DataType dt)
 	, _arm_info (nullptr)
 	, _gui_feed_fifo (std::min<size_t> (64000, std::max<size_t> (s.sample_rate() / 10, 2 * AudioEngine::instance()->raw_buffer_size (DataType::MIDI))))
 {
+	_clip_rec_slot    = -1;
+	_clip_rec_trigger = 0;
 	set_display_to_user (false);
 
 	/* default number of possible triggers. call ::add_trigger() to increase */
@@ -4099,6 +4112,56 @@ TriggerBox::set_record_enabled (bool yn)
 	}
 
 	RecEnableChanged (); /* EMIT SIGNAL */
+}
+
+void
+TriggerBox::set_clip_recording (bool yn)
+{
+	if (yn != _clip_recording) {
+		_clip_recording = yn;
+		ClipRecordingChanged (); /* EMIT SIGNAL */
+	}
+}
+
+void
+TriggerBox::note_clip_for_recording (samplepos_t start, samplepos_t end)
+{
+	/* process thread: log when the clip that sounds changes */
+	if (!_clip_recording || !_session.actively_recording ()) {
+		_clip_rec_slot    = -1;
+		_clip_rec_trigger = 0;
+		return;
+	}
+
+	Trigger* t    = _currently_playing.get ();
+	int32_t  slot = -1;
+	if (t) {
+		switch (t->state ()) {
+			case Trigger::Running:
+			case Trigger::WaitingForRetrigger:
+			case Trigger::WaitingToSwitch:
+			case Trigger::WaitingToStop:
+			case Trigger::Stopping:
+				slot = (int32_t)t->index ();
+				break;
+			default:
+				break;
+		}
+	}
+	if (slot == _clip_rec_slot && (slot < 0 || t == _clip_rec_trigger)) {
+		return;
+	}
+
+	/* the exact start (or stop) is where the trigger's transition fell */
+	Trigger*    ref  = slot >= 0 ? t : _clip_rec_trigger;
+	samplepos_t when = start;
+	if (ref && ref->transition_samples >= start && ref->transition_samples < end) {
+		when = ref->transition_samples;
+	}
+	ClipRecord cr (this, slot, when);
+	clip_records.write (&cr, 1);
+	_clip_rec_slot    = slot;
+	_clip_rec_trigger = slot >= 0 ? t : 0;
 }
 
 void
@@ -5153,6 +5216,7 @@ TriggerBox::run (BufferSet& bufs, samplepos_t start_sample, samplepos_t end_samp
 
 	if (!loop_loc) {
 		run_cycle (bufs, start_sample, end_sample, speed, nframes);
+		note_clip_for_recording (start_sample, end_sample);
 	} else {
 		const samplepos_t loop_start = loop_loc->start_sample ();
 		const samplepos_t loop_end   = loop_loc->end_sample ();
@@ -5170,6 +5234,7 @@ TriggerBox::run (BufferSet& bufs, samplepos_t start_sample, samplepos_t end_samp
 			samplecnt_t move = std::min (remain, loop_end - start_pos);
 
 			run_cycle (bufs, start_pos, start_pos + move, speed, move);
+			note_clip_for_recording (start_pos, start_pos + move);
 
 			remain -= move;
 			start_pos += move;
@@ -5761,6 +5826,17 @@ TriggerBox::set_state (const XMLNode& node, int version)
 			if (trig->playable ()) {
 				_active_slots++;
 			}
+		}
+
+		/* Artesa: sessions saved with fewer slots get the rest empty */
+		while (all_triggers.size () < (size_t)default_triggers_per_box) {
+			TriggerPtr trig;
+			if (_data_type == DataType::MIDI) {
+				trig.reset (new MIDITrigger (all_triggers.size (), *this), Trigger::request_trigger_delete);
+			} else {
+				trig.reset (new AudioTrigger (all_triggers.size (), *this), Trigger::request_trigger_delete);
+			}
+			all_triggers.push_back (trig);
 		}
 	}
 

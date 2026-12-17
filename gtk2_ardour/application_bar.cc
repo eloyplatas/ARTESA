@@ -121,6 +121,7 @@ ApplicationBar::ApplicationBar ()
 	, _solo_alert_button (_("Solo"))
 	, _feedback_alert_button (_("Feedback"))
 	, _cue_rec_enable (_("Rec Cues"), ArdourButton::led_default_elements)
+	, _clip_rec_enable (_("Rec Clips"), ArdourButton::led_default_elements)
 	, _cue_play_enable (_("Play Cues"), ArdourButton::led_default_elements)
 	, _time_info_box (0)
 	, _editor_meter_peak_display()
@@ -203,6 +204,7 @@ ApplicationBar::on_parent_changed (Gtk::Widget*)
 	_monitor_mute_button.set_text (_("Mute All"));
 
 	_cue_rec_enable.signal_clicked.connect(sigc::mem_fun(*this, &ApplicationBar::cue_rec_state_clicked));
+	_clip_rec_enable.signal_clicked.connect(sigc::mem_fun(*this, &ApplicationBar::clip_rec_state_clicked));
 	_cue_play_enable.signal_clicked.connect(sigc::mem_fun(*this, &ApplicationBar::cue_ffwd_state_clicked));
 	_auditioning_alert_button.signal_clicked.connect (sigc::mem_fun(*this,&ApplicationBar::audition_alert_clicked));
 
@@ -270,6 +272,8 @@ ApplicationBar::on_parent_changed (Gtk::Widget*)
 	_table.attach (_cue_rec_enable, TCOL, 0, 1 , FILL, FILL, 3, 0);
 	_table.attach (_cue_play_enable, TCOL, 1, 2 , FILL, FILL, 3, 0);
 	++col;
+	_table.attach (_clip_rec_enable, TCOL, 0, 1 , FILL, FILL, 3, 0);
+	++col;
 
 	/* editor-meter, mini-timeline and selection clock are options in the transport_hbox */
 	_transport_hbox.set_spacing (3);
@@ -316,6 +320,7 @@ ApplicationBar::on_parent_changed (Gtk::Widget*)
 	_monitor_mono_button.set_no_show_all ();
 	_monitor_mute_button.set_no_show_all ();
 	_cue_rec_enable.set_no_show_all ();
+	_clip_rec_enable.set_no_show_all ();
 	_cue_play_enable.set_no_show_all ();
 	_cuectrl_spacer.set_no_show_all ();
 	_mini_timeline.set_no_show_all();
@@ -394,6 +399,7 @@ ApplicationBar::on_parent_changed (Gtk::Widget*)
 	_feedback_alert_button.set_sizing_text (_("Feedgeek")); //< longest of "Feedback" and "No Align", include descender
 
 	_cue_rec_enable.set_name ("record enable button");
+	_clip_rec_enable.set_name ("record enable button");
 	_cue_play_enable.set_name ("transport option button");
 
 	/* indicate global latency compensation en/disable */
@@ -403,6 +409,8 @@ ApplicationBar::on_parent_changed (Gtk::Widget*)
 
 	TriggerBox::CueRecordingChanged.connect (_forever_connections, MISSING_INVALIDATOR, std::bind (&ApplicationBar::cue_rec_state_changed, this), gui_context ());
 	cue_rec_state_changed();
+	TriggerBox::ClipRecordingChanged.connect (_forever_connections, MISSING_INVALIDATOR, std::bind (&ApplicationBar::clip_rec_state_changed, this), gui_context ());
+	clip_rec_state_changed ();
 
 	/* initialize */
 	update_clock_visibility ();
@@ -434,6 +442,7 @@ ApplicationBar::setup_tooltips ()
 	Gtkmm2ext::UI::instance()->set_tip (_auditioning_alert_button, _("When active, auditioning is taking place.\nClick to stop the audition"));
 	Gtkmm2ext::UI::instance()->set_tip (_feedback_alert_button, _("When lit, there is a ports connection issue, leading to feedback loop or ambiguous alignment.\nThis is caused by connecting an output back to some input (feedback), or by multiple connections from a source to the same output via different paths (ambiguous latency, record alignment)."));
 	Gtkmm2ext::UI::instance()->set_tip (_cue_rec_enable, _("<b>When enabled</b>, triggering Cues will result in Cue Markers added to the timeline"));
+	Gtkmm2ext::UI::instance()->set_tip (_clip_rec_enable, _("<b>When enabled</b>, the clips that play while the session records are added to their tracks as regions when the transport stops"));
 	Gtkmm2ext::UI::instance()->set_tip (_cue_play_enable, _("<b>When enabled</b>, Cue Markers will trigger the associated Cue when passed on the timeline"));
 	Gtkmm2ext::UI::instance()->set_tip (_editor_meter_peak_display, _("Reset All Peak Meters"));
 }
@@ -574,10 +583,12 @@ ApplicationBar::repack_transport_hbox ()
 	bool show_cue = UIConfiguration::instance().get_show_toolbar_cuectrl ();
 	if (show_cue) {
 		_cue_rec_enable.show ();
+		_clip_rec_enable.show ();
 		_cue_play_enable.show ();
 		_cuectrl_spacer.show ();
 	} else {
 		_cue_rec_enable.hide ();
+		_clip_rec_enable.hide ();
 		_cue_play_enable.hide ();
 		_cuectrl_spacer.hide ();
 	}
@@ -1030,6 +1041,18 @@ void
 ApplicationBar::cue_rec_state_clicked ()
 {
 	TriggerBox::set_cue_recording(!TriggerBox::cue_recording());
+}
+
+void
+ApplicationBar::clip_rec_state_clicked ()
+{
+	TriggerBox::set_clip_recording (!TriggerBox::clip_recording ());
+}
+
+void
+ApplicationBar::clip_rec_state_changed ()
+{
+	_clip_rec_enable.set_active_state (TriggerBox::clip_recording () ? Gtkmm2ext::ExplicitActive : Gtkmm2ext::Off);
 }
 
 void

@@ -44,6 +44,7 @@
 #include "midi++/port.h"
 
 #include "ardour/audio_backend.h"
+#include "ardour/artesa_clips.h"
 #include "ardour/audioengine.h"
 #include "ardour/auditioner.h"
 #include "ardour/automation_watch.h"
@@ -1444,6 +1445,8 @@ Session::non_realtime_stop (bool abort, int on_entry, bool& finished, bool will_
 	 */
 
 	flush_cue_recording ();
+	/* Artesa: clips launched while recording become regions */
+	ArtesaClips::flush_clip_recording (*this);
 
 	if (did_record) {
 		begin_reversible_command (Operations::capture);

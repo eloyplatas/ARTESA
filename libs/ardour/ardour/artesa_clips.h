@@ -1,0 +1,45 @@
+/*
+ * Copyright (C) 2026 Artesa
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 2 of the License, or
+ * (at your option) any later version.
+ */
+
+#pragma once
+
+#include <cstdint>
+
+#include "ardour/libardour_visibility.h"
+
+namespace ARDOUR {
+
+class Session;
+
+/** Artesa: additions to the clip (cue) page. */
+namespace ArtesaClips {
+
+/** A scene's own tempo and meter, applied when the scene is launched.
+ * bpm == 0 / divisions == 0 mean "leave as is". */
+struct LIBARDOUR_API SceneInfo {
+	double bpm       = 0;
+	int    divisions = 0; ///< beats per bar
+	int    note      = 4; ///< note value of a beat
+
+	bool empty () const { return bpm <= 0 && divisions <= 0; }
+};
+
+LIBARDOUR_API SceneInfo scene_info (Session&, int32_t scene);
+LIBARDOUR_API void      set_scene_info (Session&, int32_t scene, SceneInfo const&);
+
+/** Called when a scene is launched (Session::trigger_cue_row): change the
+ * tempo and meter in effect at the playhead, like Live's scene tempo. */
+LIBARDOUR_API void apply_scene (Session&, int32_t scene);
+
+/** Called when the transport stops: turn the clip launches logged while
+ * recording (TriggerBox::clip_records) into regions on the tracks. */
+LIBARDOUR_API void flush_clip_recording (Session&);
+
+} // namespace ArtesaClips
+} // namespace ARDOUR
