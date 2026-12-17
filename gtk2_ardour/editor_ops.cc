@@ -7567,7 +7567,9 @@ Editor::place_transient()
 	begin_reversible_command (_("place transient"));
 
 	for (RegionSelection::iterator r = rs.begin(); r != rs.end(); ++r) {
+		(*r)->region()->clear_changes ();
 		(*r)->region()->add_transient (where.samples());
+		_session->add_command(new StatefulDiffCommand ((*r)->region()));
 	}
 
 	commit_reversible_command ();
@@ -7583,8 +7585,12 @@ Editor::remove_transient(ArdourCanvas::Item* item)
 	ArdourCanvas::Line* _line = reinterpret_cast<ArdourCanvas::Line*> (item);
 	assert (_line);
 
-	AudioRegionView* _arv = reinterpret_cast<AudioRegionView*> (item->get_data ("regionview"));
-	_arv->remove_transient (*(float*) _line->get_data ("position"));
+	AudioRegionView* arv = reinterpret_cast<AudioRegionView*> (item->get_data ("regionview"));
+	begin_reversible_command (_("remove transient"));
+	arv->region()->clear_changes ();
+	arv->remove_transient (*(float*) _line->get_data ("position"));
+	_session->add_command(new StatefulDiffCommand (arv->region()));
+	commit_reversible_command ();
 }
 
 void
