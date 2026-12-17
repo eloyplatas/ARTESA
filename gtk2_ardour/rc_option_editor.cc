@@ -1888,6 +1888,165 @@ class ControlSurfacesOptions : public OptionEditorMiniPage
 		uint32_t _protocol_change;
 };
 
+class VideoTimelineOptions : public OptionEditorMiniPage
+{
+	public:
+		VideoTimelineOptions (RCConfiguration* c)
+			: _rc_config (c)
+			, _show_video_server_dialog_button (_("Show Video Server Startup Dialog"))
+			, _video_advanced_setup_button (_("Advanced Setup (remote video server)"))
+			, _xjadeo_browse_button (_("Browse..."))
+		{
+			Table* t = &table;
+			int n = table.property_n_rows();
+
+			t->attach (_show_video_server_dialog_button, 1, 4, n, n + 1);
+			_show_video_server_dialog_button.signal_toggled().connect (sigc::mem_fun (*this, &VideoTimelineOptions::show_video_server_dialog_toggled));
+			Gtkmm2ext::UI::instance()->set_tip (_show_video_server_dialog_button,
+					_("<b>When enabled</b> the video server is never launched automatically without confirmation"));
+			++n;
+
+			t->attach (_video_advanced_setup_button, 1, 4, n, n + 1, FILL);
+			_video_advanced_setup_button.signal_toggled().connect (sigc::mem_fun (*this, &VideoTimelineOptions::video_advanced_setup_toggled));
+			Gtkmm2ext::UI::instance()->set_tip (_video_advanced_setup_button,
+					_("<b>When enabled</b> you can specify a custom video-server URL and docroot. - Do not enable this option unless you know what you are doing."));
+			++n;
+
+			Label* l = manage (new Label (_("Video Server URL:")));
+			l->set_alignment (0, 0.5);
+			t->attach (*l, 1, 2, n, n + 1, FILL);
+			t->attach (_video_server_url_entry, 2, 4, n, n + 1, FILL);
+			Gtkmm2ext::UI::instance()->set_tip (_video_server_url_entry,
+					_("Base URL of the video-server including http prefix. This is usually 'http://hostname.example.org:1554/' and defaults to 'http://localhost:1554/' when the video-server is running locally"));
+			++n;
+
+			l = manage (new Label (_("Video Folder:")));
+			l->set_alignment (0, 0.5);
+			t->attach (*l, 1, 2, n, n + 1, FILL);
+			t->attach (_video_server_docroot_entry, 2, 4, n, n + 1);
+			Gtkmm2ext::UI::instance()->set_tip (_video_server_docroot_entry,
+					_("Local path to the video-server document-root. Only files below this directory will be accessible by the video-server. If the server run on a remote host, it should point to a network mounted folder of the server's docroot or be left empty if it is unavailable. It is used for the local video-monitor and file-browsing when opening/adding a video file."));
+			++n;
+
+			l = manage (new Label (""));
+			t->attach (*l, 0, 4, n, n + 1, EXPAND | FILL);
+			++n;
+
+			l = manage (new Label (string_compose ("<b>%1</b>", _("Video Monitor"))));
+			l->set_use_markup (true);
+			l->set_alignment (0, 0.5);
+			t->attach (*l, 0, 4, n, n + 1, EXPAND | FILL);
+			++n;
+
+			l = manage (new Label (string_compose (_("Custom Path to Video Monitor (%1) - leave empty for default:"),
+#ifdef __APPLE__
+							"Jadeo.app"
+#elif defined PLATFORM_WINDOWS
+							"xjadeo.exe"
+#else
+							"xjadeo"
+#endif
+							)));
+			l->set_alignment (0, 0.5);
+			t->attach (*l, 1, 4, n, n + 1, FILL);
+			++n;
+
+			t->attach (_custom_xjadeo_path, 2, 3, n, n + 1, EXPAND|FILL);
+			Gtkmm2ext::UI::instance()->set_tip (_custom_xjadeo_path, _("Set a custom path to the Video Monitor Executable, changing this requires a restart."));
+			t->attach (_xjadeo_browse_button, 3, 4, n, n + 1, FILL);
+
+			_video_server_url_entry.signal_changed().connect (sigc::mem_fun(*this, &VideoTimelineOptions::server_url_changed));
+			_video_server_url_entry.signal_activate().connect (sigc::mem_fun(*this, &VideoTimelineOptions::server_url_changed));
+			_video_server_docroot_entry.signal_changed().connect (sigc::mem_fun(*this, &VideoTimelineOptions::server_docroot_changed));
+			_video_server_docroot_entry.signal_activate().connect (sigc::mem_fun(*this, &VideoTimelineOptions::server_docroot_changed));
+			_custom_xjadeo_path.signal_changed().connect (sigc::mem_fun (*this, &VideoTimelineOptions::custom_xjadeo_path_changed));
+			_xjadeo_browse_button.signal_clicked ().connect (sigc::mem_fun (*this, &VideoTimelineOptions::xjadeo_browse_clicked));
+		}
+
+		void server_url_changed ()
+		{
+			_rc_config->set_video_server_url (_video_server_url_entry.get_text());
+		}
+
+		void server_docroot_changed ()
+		{
+			_rc_config->set_video_server_docroot (_video_server_docroot_entry.get_text());
+		}
+
+		void show_video_server_dialog_toggled ()
+		{
+			bool const x = _show_video_server_dialog_button.get_active ();
+			_rc_config->set_show_video_server_dialog (x);
+		}
+
+		void video_advanced_setup_toggled ()
+		{
+			bool const x = _video_advanced_setup_button.get_active ();
+			_rc_config->set_video_advanced_setup(x);
+		}
+
+		void custom_xjadeo_path_changed ()
+		{
+			_rc_config->set_xjadeo_binary (_custom_xjadeo_path.get_text());
+		}
+
+		void xjadeo_browse_clicked ()
+		{
+			Gtk::FileChooserDialog dialog(_("Set Video Monitor Executable"), Gtk::FILE_CHOOSER_ACTION_OPEN);
+			dialog.set_filename (_rc_config->get_xjadeo_binary());
+			dialog.add_button(Gtk::Stock::CANCEL, Gtk::RESPONSE_CANCEL);
+			dialog.add_button(Gtk::Stock::OK, Gtk::RESPONSE_OK);
+			if (dialog.run () == Gtk::RESPONSE_OK) {
+				const std::string& filename = dialog.get_filename();
+				if (!filename.empty() && (
+#ifdef __APPLE__
+							Glib::file_test (filename + "/Contents/MacOS/xjadeo", Glib::FILE_TEST_EXISTS|Glib::FILE_TEST_IS_EXECUTABLE) ||
+#endif
+							Glib::file_test (filename, Glib::FILE_TEST_EXISTS|Glib::FILE_TEST_IS_EXECUTABLE)
+							)) {
+					_rc_config->set_xjadeo_binary (filename);
+				}
+			}
+		}
+
+		void parameter_changed (string const & p)
+		{
+			if (p == "video-server-url") {
+				_video_server_url_entry.set_text (_rc_config->get_video_server_url());
+			} else if (p == "video-server-docroot") {
+				_video_server_docroot_entry.set_text (_rc_config->get_video_server_docroot());
+			} else if (p == "show-video-server-dialog") {
+				bool const x = _rc_config->get_show_video_server_dialog();
+				_show_video_server_dialog_button.set_active (x);
+			} else if (p == "video-advanced-setup") {
+				bool const x = _rc_config->get_video_advanced_setup();
+				_video_advanced_setup_button.set_active(x);
+				_video_server_docroot_entry.set_sensitive(x);
+				_video_server_url_entry.set_sensitive(x);
+			} else if (p == "xjadeo-binary") {
+				_custom_xjadeo_path.set_text (_rc_config->get_xjadeo_binary());
+			}
+		}
+
+		void set_state_from_config ()
+		{
+			parameter_changed ("video-server-url");
+			parameter_changed ("video-server-docroot");
+			parameter_changed ("video-monitor-setup-dialog");
+			parameter_changed ("show-video-server-dialog");
+			parameter_changed ("video-advanced-setup");
+			parameter_changed ("xjadeo-binary");
+		}
+
+	private:
+		RCConfiguration* _rc_config;
+		Entry _video_server_url_entry;
+		Entry _video_server_docroot_entry;
+		Entry _custom_xjadeo_path;
+		CheckButton _show_video_server_dialog_button;
+		CheckButton _video_advanced_setup_button;
+		Button _xjadeo_browse_button;
+};
 
 class ColumVisibilityOption : public Option
 {
@@ -5324,6 +5483,10 @@ These settings will only take effect after %1 is restarted.\n\
 			);
 	eo->set_note (_("Empty: ~/.local/share/artesa/models"));
 	add_option (_("AI"), eo);
+
+	/* VIDEO Timeline */
+	add_option (_("Video"), new OptionEditorHeading (_("Video Server")));
+	add_option (_("Video"), new VideoTimelineOptions (_rc_config));
 
 	/* trigger launcing */
 

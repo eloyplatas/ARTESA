@@ -74,6 +74,7 @@
 #include "ardour/session_handle.h"
 #include "ardour/system_exec.h"
 
+#include "video_timeline.h"
 
 #include "widgets/ardour_button.h"
 #include "widgets/ardour_dropdown.h"
@@ -94,11 +95,13 @@
 
 #ifdef COMPILER_MSVC
 #include "about.h"
+#include "add_video_dialog.h"
 #include "big_clock_window.h"
 #include "big_transport_window.h"
 #include "bundle_manager.h"
 #include "dsp_stats_window.h"
 #include "engine_dialog.h"
+#include "export_video_dialog.h"
 #include "global_port_matrix.h"
 #include "io_plugin_window.h"
 #include "keyeditor.h"
@@ -118,10 +121,12 @@
 #else
 class About;
 class AddRouteDialog;
+class AddVideoDialog;
 class BigClockWindow;
 class BigTransportWindow;
 class BundleManager;
 class EngineControl;
+class ExportVideoDialog;
 class KeyEditor;
 class LocationUIWindow;
 class LuaScriptManager;
@@ -140,6 +145,7 @@ class TransportMastersWindow;
 class VirtualKeyboardWindow;
 #endif
 
+class VideoTimeLine;
 class ArdourKeyboard;
 class AudioClock;
 class ConnectionEditor;
@@ -325,6 +331,8 @@ public:
 
 	void focus_on_clock ();
 
+	VideoTimeLine *video_timeline;
+
 	void reset_main_clocks ();
 
 	void synchronize_sync_source_and_video_pullup ();
@@ -336,6 +344,14 @@ public:
 	void add_routes_thread ();
 
 	void start_duplicate_routes ();
+
+	void add_video (Gtk::Window* float_window);
+	void remove_video ();
+	void start_video_server_menu (Gtk::Window* float_window);
+	bool start_video_server (Gtk::Window* float_window, bool popup_msg);
+	void stop_video_server (bool ask_confirm=false);
+	void flush_videotimeline_cache (bool localcacheonly=false);
+	void export_video (bool range = false);
 
 	void session_add_audio_route (bool, int32_t, int32_t, ARDOUR::TrackMode, std::shared_ptr<ARDOUR::RouteGroup>,
 	                              uint32_t, std::string const &, bool, ARDOUR::PresentationInfo::order_t order, bool trigger_visibility);
@@ -520,6 +536,7 @@ private:
 
 	void toggle_external_sync ();
 	void toggle_time_master ();
+	void toggle_video_sync ();
 
 	ArdourWidgets::ArdourButton error_alert_button;
 
@@ -667,6 +684,7 @@ private:
 	WM::Proxy<LocationUIWindow> location_ui;
 	WM::Proxy<RouteParams_UI> route_params;
 	WM::Proxy<EngineControl> audio_midi_setup;
+	WM::Proxy<ExportVideoDialog> export_video_dialog;
 	WM::Proxy<LuaScriptManager> lua_script_window;
 	WM::Proxy<IOPluginWindow> io_plugin_window;
 	WM::Proxy<PluginManagerUI> plugin_manager_ui;
@@ -677,6 +695,7 @@ private:
 	/* Windows/Dialogs that require a creator method */
 
 	WM::ProxyWithConstructor<SessionOptionEditor> session_option_editor;
+	WM::ProxyWithConstructor<AddVideoDialog> add_video_dialog;
 	WM::ProxyWithConstructor<BundleManager> bundle_manager;
 	WM::ProxyWithConstructor<BigClockWindow> big_clock_window;
 	WM::ProxyWithConstructor<BigTransportWindow> big_transport_window;
@@ -691,6 +710,7 @@ private:
 
 	SessionOptionEditor*    create_session_option_editor ();
 	BundleManager*          create_bundle_manager ();
+	AddVideoDialog*         create_add_video_dialog ();
 	BigClockWindow*         create_big_clock_window();
 	BigTransportWindow*     create_big_transport_window();
 	VirtualKeyboardWindow*  create_virtual_keyboard_window();
@@ -698,6 +718,8 @@ private:
 	KeyEditor*              create_key_editor ();
 	LuaWindow*              create_luawindow ();
 	RTAWindow*              create_rtawindow ();
+
+	ARDOUR::SystemExec *video_server_process;
 
 	void handle_locations_change (ARDOUR::Location*);
 

@@ -986,6 +986,12 @@ Editor::canvas_selection_marker_event (GdkEvent *event, ArdourCanvas::Item* item
 }
 
 bool
+Editor::canvas_videotl_bar_event (GdkEvent *event, ArdourCanvas::Item* item)
+{
+	return typed_event (item, event, VideoBarItem);
+}
+
+bool
 Editor::canvas_tempo_marker_event (GdkEvent *event, ArdourCanvas::Item* item, TempoMarker* marker)
 {
 	return typed_event (item, event, TempoMarkerItem);

@@ -51,6 +51,7 @@
 #include "public_editor.h"
 #include "utils.h"
 #include "ui_config.h"
+#include "utils_videotl.h"
 
 #include "pbd/i18n.h"
 

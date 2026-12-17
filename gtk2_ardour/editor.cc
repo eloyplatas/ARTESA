@@ -284,6 +284,9 @@ Editor::Editor ()
 	, _ruler_btn_section_prev ("<")
 	, _ruler_btn_section_next (">")
 	, _ruler_btn_section_add ("+")
+	, videotl_label (_("Video Timeline"))
+	, videotl_group (nullptr)
+	, videotl_bar_height (4)
 	, _region_boundary_cache_dirty (true)
 	, edit_packer (5, 4, true)
 	, unused_adjustment (0.0, 0.0, 10.0, 400.0)
@@ -433,6 +436,9 @@ Editor::Editor ()
 	setup_ruler_add (rtbl, _ruler_btn_section_prev, 0);
 	setup_ruler_add (rtbl, _ruler_btn_section_add, 1);
 	setup_ruler_add (rtbl, _ruler_btn_section_next, 2);
+
+	rtbl = setup_ruler_new (_ruler_box_videotl, _ruler_labels, &videotl_label);
+	videotl_label.set_size_request (-1, 4 * timebar_height);
 
 	initialize_canvas ();
 
@@ -906,6 +912,8 @@ Editor::dpi_reset ()
 		l->set_size_request (-1, (int)timebar_height);
 	}
 	update_ruler_visibility ();
+	videotl_label.set_size_request (-1, 4 * timebar_height);
+	set_video_timeline_height (videotl_bar_height, true); // calls update_ruler_visibility();
 
 	ArdourMarker::setup_sizes (timebar_height);
 	TempoCurve::setup_sizes (timebar_height);
@@ -1975,6 +1983,9 @@ Editor::add_selection_context_items (Menu_Helpers::MenuList& edit_items, bool ti
 	}
 
 	edit_items.push_back (MenuElem (_("Export Range..."), sigc::mem_fun(*this, &Editor::export_selection)));
+	if (ARDOUR_UI::instance()->video_timeline->get_duration() > 0) {
+		edit_items.push_back (MenuElem (_("Export Video Range..."), sigc::bind (sigc::mem_fun(*(ARDOUR_UI::instance()), &ARDOUR_UI::export_video), true)));
+	}
 }
 
 
@@ -4005,11 +4016,23 @@ Editor::visual_changer (const VisualChange& vc)
 	if (vc.pending != VisualChange::YOrigin) {
 		update_fixed_rulers ();
 		redisplay_grid (true);
+
+		/* video frames & position need to be updated for zoom, horiz-scroll
+		 * and (explicitly) VisualChange::VideoTimeline.
+		 */
+		update_video_timeline();
 	}
 
 	_region_peak_cursor->hide ();
 	_summary->set_overlays_dirty ();
 	_vsummary->set_overlays_dirty();
+}
+
+void
+Editor::queue_visual_videotimeline_update ()
+{
+	pending_visual_change.add (VisualChange::VideoTimeline);
+	ensure_visual_change_idle_handler ();
 }
 
 struct EditorOrderTimeAxisSorter {

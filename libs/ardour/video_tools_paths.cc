@@ -220,6 +220,21 @@ ArdourVideoToolPaths::transcoder_exe (std::string &ffmpeg_exe, std::string &ffpr
 	}
 #endif
 
+#ifndef PLATFORM_WINDOWS
+	/* Artesa: without the ffmpeg_harvid/ffprobe_harvid pair from Ardour's
+	 * video-tools bundle, use the system's ffmpeg and ffprobe (as installed
+	 * by the distribution's ffmpeg package). Both must come from the same
+	 * place, so only fall back when neither _harvid tool was found. */
+	if (_ffmpeg_exe.empty() && _ffprobe_exe.empty()) {
+		std::string ffprobe_path;
+		if (find_file (Searchpath(Glib::getenv("PATH")), X_("ffmpeg"), ff_file_path)
+		    && find_file (Searchpath(Glib::getenv("PATH")), X_("ffprobe"), ffprobe_path)) {
+			_ffmpeg_exe  = ff_file_path;
+			_ffprobe_exe = ffprobe_path;
+		}
+	}
+#endif
+
 	if (_ffmpeg_exe.empty() || _ffprobe_exe.empty()) {
 		_cached      = true;
 		_success     = false;

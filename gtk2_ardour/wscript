@@ -39,6 +39,7 @@ gtk2_ardour_sources = [
         'ardour_ui_options.cc',
         'ardour_ui_session.cc',
         'ardour_ui_startup.cc',
+        'ardour_ui_video.cc',
         'ardour_window.cc',
         'audio_clock.cc',
         'audio_clip_editor.cc',
@@ -354,10 +355,21 @@ gtk2_ardour_sources = [
         'virtual_keyboard_window.cc',
         'visibility_group.cc',
         'window_manager.cc',
+        # video-timeline related sources:
+        'video_image_frame.cc',
+        'add_video_dialog.cc',
+        'editor_videotimeline.cc',
         'vca_time_axis.cc',
+        'video_timeline.cc',
+        'video_monitor.cc',
 	'view_background.cc',
+        'transcode_ffmpeg.cc',
+        'transcode_video_dialog.cc',
         'velocity_display.cc',
         'velocity_ghost_region.cc',
+        'video_server_dialog.cc',
+        'utils_videotl.cc',
+        'export_video_dialog.cc'
 ]
 
 def enoify (major, minor):

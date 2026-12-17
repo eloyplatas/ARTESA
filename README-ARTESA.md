@@ -44,9 +44,6 @@ Los nombres quedan separados de Ardour: ejecutable `artesa-9.x`, lanzador `artes
 
 ## Qué se ha quitado
 
-- **Vídeo**: línea de tiempo de vídeo, monitor (xjadeo), servidor (harvid), importar/exportar
-  vídeo, bloqueo de regiones a vídeo y sus preferencias. Se mantiene el *pull-up* de timecode
-  y la exportación MP3 por ffmpeg.
 - **Windows y macOS**: backends PortAudio y CoreAudio, VST de Windows (FST/vstwin),
   interfaz HWND de VST3, proyectos MSVC, scripts de empaquetado de Windows.
   `libs/fst` se conserva solo por los escáneres de VST2/VST3 de **Linux** (necesarios para yabridge).
@@ -92,6 +89,11 @@ Los nombres quedan separados de Ardour: ejecutable `artesa-9.x`, lanzador `artes
   con *Edit → MCP Server for Claude* (o en *Preferencias → Control Surfaces*), y recuerda el
   estado. Punto de acceso: `http://127.0.0.1:4820/mcp`. Admite el tipo `jsfx` para listar e
   insertar plugins.
+- **Vídeo de Ardour** (restaurado): línea de tiempo de vídeo con fotogramas, monitor de vídeo
+  (xjadeo), servidor de vídeo (harvid), abrir vídeo e importar su audio, exportar a fichero de
+  vídeo, bloqueo de regiones a vídeo y la página *Preferencias → Video*. Necesita los programas
+  `harvid` y `xjadeo` (en Debian: `sudo apt install harvid xjadeo`) y `ffmpeg`. Si no están los
+  `ffmpeg_harvid`/`ffprobe_harvid` del paquete de Ardour, Artesa usa el `ffmpeg`/`ffprobe` del sistema.
 - **Superficies de control y página Cue de Ardour**: se conservan todas las superficies (Mackie,
   OSC, Generic MIDI, Push 2, Launchpad, FaderPort, Console1, US-2400, web surfaces…; Maschine 2
   con `--maschine`) y la página de clips/triggers estilo Ableton («Cue»), igual que en Ardour.

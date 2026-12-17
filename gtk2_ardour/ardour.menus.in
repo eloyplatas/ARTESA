@@ -25,6 +25,11 @@
 
       <separator/>
 
+      <menuitem action='OpenVideo'/>
+      <menuitem action='CloseVideo'/>
+
+      <separator/>
+
       <menu name='Export' action='Export'>
         <menuitem action='QuickExport'/>
         <menuitem action='ExportAudio'/>
@@ -32,6 +37,7 @@
         <menuitem action='SurroundExport'/>
 #endif
         <menuitem action='StemExport'/>
+        <menuitem action='ExportVideo'/>
       </menu>
 
       <separator/>
@@ -441,6 +447,7 @@
         <menuitem action='align-regions-start-relative'/>
         <separator/>
         <menuitem action='toggle-region-lock'/>
+        <menuitem action='toggle-region-video-lock'/>
         <menuitem action='set-region-sync-position'/>
         <menuitem action='remove-region-sync'/>
         <separator/>
@@ -582,6 +589,7 @@
         <menuitem action="toggle-arrangement-ruler"/>
         <menuitem action="toggle-marker-ruler"/>
         <separator/>
+        <menuitem action="toggle-video-ruler"/>
       </menu>
       <separator/>
       <menu action="ZoomMenu">
@@ -610,6 +618,18 @@
         <menuitem action='scroll-tracks-up'/>
         <menuitem action='scroll-forward'/>
         <menuitem action='scroll-backward'/>
+      </menu>
+      <separator/>
+      <menu action="VideoMonitorMenu">
+        <menuitem action="zoom-vmon-100"/>
+        <menuitem action="toggle-vmon-letterbox"/>
+        <separator/>
+        <menuitem action="toggle-vmon-ontop"/>
+        <menuitem action="toggle-vmon-fullscreen"/>
+        <separator/>
+        <menuitem action="toggle-vmon-timecode"/>
+        <menuitem action="toggle-vmon-frame"/>
+        <menuitem action="toggle-vmon-osdbg"/>
       </menu>
       <separator/>
       <menu action="SavedViewMenu">
@@ -711,6 +731,9 @@
       <menuitem action='toggle-big-clock'/>
       <menuitem action='toggle-big-transport'/>
       <menuitem action='toggle-virtual-keyboard'/>
+
+      <separator/><!-- Video Monitor !-->
+      <menuitem action='ToggleJadeo'/>
 
       <separator/>
 
@@ -817,6 +840,7 @@
     <menuitem action="toggle-range-ruler"/>
     <menuitem action="toggle-marker-ruler"/>
     <separator/>
+    <menuitem action="toggle-video-ruler"/>
   </popup>
 
   <popup name='ProcessorMenu' accelerators='true'>
@@ -933,6 +957,7 @@
     <menu action='RegionMenuPosition'>
       <menuitem action='naturalize-region'/>
       <menuitem action='toggle-region-lock'/>
+      <menuitem action='toggle-region-video-lock'/>
       <menuitem action='snap-regions-to-grid'/>
       <menuitem action='set-region-sync-position'/>
       <menuitem action='remove-region-sync'/>

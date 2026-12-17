@@ -922,6 +922,7 @@ private:
 	Gtk::HBox _ruler_box_range;
 	Gtk::HBox _ruler_box_marker;
 	Gtk::HBox _ruler_box_section;
+	Gtk::HBox _ruler_box_videotl;
 
 	std::vector<Gtk::Label*> _ruler_labels;
 
@@ -938,6 +939,27 @@ private:
 	ArdourWidgets::ArdourButton  _ruler_btn_section_add;
 
 	/* videtimline related actions */
+	Gtk::Label                      videotl_label;
+	ArdourCanvas::Container*        videotl_group;
+	Glib::RefPtr<Gtk::ToggleAction> ruler_video_action;
+	Glib::RefPtr<Gtk::ToggleAction> xjadeo_proc_action;
+	Glib::RefPtr<Gtk::ToggleAction> xjadeo_ontop_action;
+	Glib::RefPtr<Gtk::ToggleAction> xjadeo_timecode_action;
+	Glib::RefPtr<Gtk::ToggleAction> xjadeo_frame_action;
+	Glib::RefPtr<Gtk::ToggleAction> xjadeo_osdbg_action;
+	Glib::RefPtr<Gtk::ToggleAction> xjadeo_fullscreen_action;
+	Glib::RefPtr<Gtk::ToggleAction> xjadeo_letterbox_action;
+	Glib::RefPtr<Gtk::Action> xjadeo_zoom_100;
+	void set_xjadeo_proc ();
+	void toggle_xjadeo_proc (int state=-1);
+	void set_close_video_sensitive (bool onoff);
+	void set_xjadeo_sensitive (bool onoff);
+	void set_xjadeo_viewoption (int);
+	void toggle_xjadeo_viewoption (int what, int state=-1);
+	void toggle_ruler_video (bool onoff) {ruler_video_action->set_active(onoff);}
+	int videotl_bar_height; /* in units of timebar_height; default: 4 */
+	int get_videotl_bar_height () const { return videotl_bar_height; }
+	void toggle_region_video_lock ();
 
 	samplepos_t playhead_cursor_sample () const;
 
@@ -1493,6 +1515,14 @@ private:
 	bool canvas_ruler_bar_event (GdkEvent* event, ArdourCanvas::Item*, ItemType, std::string const&);
 	bool canvas_selection_marker_event (GdkEvent* event, ArdourCanvas::Item*);
 
+	bool canvas_videotl_bar_event (GdkEvent* event, ArdourCanvas::Item*);
+	void update_video_timeline (bool flush = false);
+	void set_video_timeline_height (const int, bool force = false);
+	bool is_video_timeline_locked ();
+	void toggle_video_timeline_locked ();
+	void set_video_timeline_locked (const bool);
+	void queue_visual_videotimeline_update ();
+	void embed_audio_from_video (std::string, samplepos_t n = 0, bool lock_position_to_video = true);
 
 	bool track_selection_change_without_scroll () const {
 		return _track_selection_change_without_scroll;
@@ -2299,6 +2329,7 @@ private:
 	friend class RegionCreateDrag;
 	friend class RegionMotionDrag;
 	friend class RegionInsertDrag;
+	friend class VideoTimeLineDrag;
 
 	friend class EditorSummary;
 	friend class EditorVSummary;

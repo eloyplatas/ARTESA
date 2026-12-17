@@ -52,6 +52,7 @@
 
 #include "actions.h"
 #include "add_route_dialog.h"
+#include "add_video_dialog.h"
 #include "ardour_ui.h"
 #include "big_clock_window.h"
 #include "big_transport_window.h"
@@ -133,6 +134,8 @@ ARDOUR_UI::set_session (Session *s)
 	if (!_session) {
 		/* Session option editor cannot exist across change-of-session */
 		session_option_editor.drop_window ();
+		/* Ditto for AddVideoDialog */
+		add_video_dialog.drop_window ();
 		/* screensaver + layered button sensitivity */
 		map_transport_state ();
 		return;
@@ -158,6 +161,7 @@ ARDOUR_UI::set_session (Session *s)
 	primary_clock->set_session (s);
 	secondary_clock->set_session (s);
 	big_clock->set_session (s);
+	video_timeline->set_session (s);
 	rc_option_editor->set_session (s);
 
 	roll_controllable->set_session (s);
@@ -237,6 +241,8 @@ int
 ARDOUR_UI::unload_session (bool hide_stuff, bool force_unload)
 {
 	if (_session) {
+		ARDOUR_UI::instance()->video_timeline->sync_session_state();
+
 		/* Unconditionally save session-specific GUI settings:
 		 * Playhead position, zoom/scroll with stationary PH,
 		 * window and pane positions, etc.
@@ -308,6 +314,10 @@ ARDOUR_UI::unload_session (bool hide_stuff, bool force_unload)
 	fps_connection.disconnect();
 
 	ActionManager::set_sensitive (ActionManager::session_sensitive_actions, false);
+
+	if (ARDOUR_UI::instance()->video_timeline) {
+		ARDOUR_UI::instance()->video_timeline->close_session();
+	}
 
 	stop_clocking ();
 
@@ -934,6 +944,12 @@ BundleManager*
 ARDOUR_UI::create_bundle_manager ()
 {
 	return new BundleManager (_session);
+}
+
+AddVideoDialog*
+ARDOUR_UI::create_add_video_dialog ()
+{
+	return new AddVideoDialog (_session);
 }
 
 SessionOptionEditor*
