@@ -9,6 +9,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <sstream>
 
 #include <glibmm/fileutils.h>
@@ -87,6 +88,19 @@ string
 describe (MasteringSetting const& s)
 {
 	string name = s.name;
+	static char const* const tidy[][2] = { { "_gain_db", " gain" }, { "_cutoff_freq", " frequency" }, { "_q_factor", " Q" },
+	                                       { "_comp_thresh", " compressor threshold" }, { "_comp_ratio", " compressor ratio" },
+	                                       { "_exp_thresh", " expander threshold" }, { "_exp_ratio", " expander ratio" },
+	                                       { "_at", " attack" }, { "_rt", " release" }, { "low_shelf", "low band" },
+	                                       { "high_shelf", "high band" }, { "mid_band", "mid band" }, { "_db", "" } };
+	for (auto const& t : tidy) {
+		size_t const at = name.find (t[0]);
+		if (at != string::npos && (string (t[0])[0] != '_' || at + strlen (t[0]) == name.size ())) {
+			name.replace (at, strlen (t[0]), t[1]);
+		}
+	}
+	if (name == "at") { name = "attack"; }
+	if (name == "rt") { name = "release"; }
 	for (auto& c : name) {
 		if (c == '_') {
 			c = ' ';
