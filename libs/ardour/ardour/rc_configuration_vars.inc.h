@@ -284,6 +284,8 @@ CONFIG_VARIABLE (std::string, ai_device, "ai-device", "Auto")
 CONFIG_VARIABLE (std::string, ai_models_dir, "ai-models-dir", "")
 CONFIG_VARIABLE (std::string, stems_model, "stems-model", "htdemucs")
 CONFIG_VARIABLE (bool, stems_mute_original, "stems-mute-original", true)
+CONFIG_VARIABLE (std::string, ai_sample_folders, "ai-sample-folders", "")
+CONFIG_VARIABLE (std::string, ai_master_reference, "ai-master-reference", "")
 
 /* denormal management */
 

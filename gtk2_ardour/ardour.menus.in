@@ -427,6 +427,8 @@
       </menu>
       <menuitem action='separate-stems'/>
       <menuitem action='restore-audio'/>
+      <menuitem action='audio-to-midi'/>
+      <menuitem action='master-to-reference'/>
         <menu action='RegionMenuGain'>
         <menuitem action='toggle-opaque-region'/>
         <menuitem action='toggle-region-mute'/>
@@ -751,6 +753,9 @@
 #endif
 #endif
 
+      <separator/><!-- Artesa: AI !-->
+      <menuitem action='artesa-sample-search'/>
+
       <separator/><!-- Plugin Related !-->
       <menuitem action='toggle-plugin-manager'/>
 #ifndef MIXBUS
@@ -998,6 +1003,8 @@
     </menu>
     <menuitem action='separate-stems'/>
     <menuitem action='restore-audio'/>
+      <menuitem action='audio-to-midi'/>
+      <menuitem action='master-to-reference'/>
         <menu action='RegionMenuGain'>
       <menuitem action='toggle-opaque-region'/>
       <menuitem action='toggle-region-mute'/>

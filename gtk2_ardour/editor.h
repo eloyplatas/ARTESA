@@ -1178,6 +1178,9 @@ private:
 	void normalize_region ();
 	void separate_stems ();
 	void restore_audio ();
+	void audio_to_midi ();
+	void master_to_reference ();
+	void show_sample_search ();
 	void adjust_region_gain (bool up);
 	void reset_region_gain ();
 	void deinterlace_midi_regions (const RegionSelection& rs);

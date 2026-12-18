@@ -288,6 +288,100 @@ verificados contra el código original en PyTorch: la diferencia es de unos 1e-6
 - **Su recurrencia Mamba es un operador propio de Artesa:** ONNX no tiene ese operador,
   así que Artesa lo calcula en C++ con todos los núcleos.
 
+## IA: audio a MIDI, búsqueda de samples y masterizado con referencia
+
+Tres funciones más sobre el mismo motor (`libs/artesa_ai`, ONNX Runtime, CPU o GPU). Sus
+modelos se **preparan** una vez con el botón *Prepare...* de cada diálogo, como los de
+*Restore Audio* (hace falta `sudo apt install python3 python3-venv`). Desde la terminal:
+
+```bash
+python3 share/artesa_ai/prepare.py --model pitch-fcpe   # o clap-music, master-ito
+```
+
+| Función | Modelo | Licencia | Preparación |
+|---|---|---|---|
+| *Region > Audio to MIDI (Pitch)...* | FCPE (torchfcpe 0.0.4) | MIT | ~50 MB |
+| *Window > Sample Search...* | CLAP `laion/larger_clap_music_and_speech` | Apache-2.0 | ~800 MB |
+| *Region > Master to Reference...* | ITO-Master white-box (Sony Research) | CC BY-NC 4.0 (no comercial) | ~400 MB |
+
+### Audio a MIDI (FCPE)
+
+Para una voz o un instrumento monofónico (voz, bajo, una melodía). Con una mezcla completa,
+separa antes los stems y convierte el stem. FCPE da la altura cada 10 ms; Artesa la convierte
+en notas y las escribe en una **pista MIDI nueva** bajo la pista de la región (se deshace con
+Ctrl+Z; la pista queda). Ajustes:
+
+- *Pitch confidence*: cuánta seguridad necesita un fotograma para contar como nota.
+- *Shortest note*, *New note after a move of* (cents), *Re-attack on a rise of* (dB: notas
+  repetidas a la misma altura), *Ignore below the loudest by* (dB).
+- *Lowest / Highest pitch*: limita el rango (por ejemplo 40–400 Hz para un bajo).
+- *Pitch bend*: glissandos y vibrato como pitch bend (rango de ±2 semitonos).
+- La velocidad sale del nivel de cada nota.
+
+El grafo exportado incluye el espectrograma mel de FCPE y está comprobado contra torchfcpe.
+
+### Búsqueda de samples (CLAP)
+
+*Window > Sample Search...* (o la acción `artesa-sample-search`). CLAP pone audio y texto
+en el mismo espacio, así que se puede buscar:
+
+- **por palabras**, en inglés: «dry 808 kick», «warm analog pad with slow attack»,
+  «vinyl crackle», «female vocal chop with reverb»;
+- **por sonido**: *Like the selected region* (la región seleccionada en el editor) o
+  *Like this result*.
+
+Añade tus carpetas de samples y pulsa *Update index*. Cada fichero se escucha una vez
+(10 s; los más largos, en tres ventanas de 10 s repartidas) y el índice se guarda en
+`~/.local/share/artesa/sample-index-clap-music.bin`. Las siguientes actualizaciones solo
+procesan ficheros nuevos o cambiados. Doble clic para escuchar (por el auditioner de la
+sesión), *Import at playhead* para importar en una pista nueva. WAV, AIFF, FLAC, OGG,
+Opus, MP3, W64, CAF.
+
+El tokenizador de texto (BPE de RoBERTa) está escrito en C++ (`ai/bpe_tokenizer.cc`) y da
+los mismos tokens que el de Hugging Face.
+
+### Masterizar con una referencia (ITO-Master)
+
+*Region > Master to Reference...* sobre la región de una mezcla terminada, eligiendo un
+tema de referencia. Como en ITO-Master:
+
+1. la mezcla se **normaliza** igual que en el entrenamiento: ecualización hacia un espectro
+   medio, imagen estéreo y sonoridad;
+2. una red escucha la referencia y otra **predice los 46 ajustes** de la cadena: EQ
+   paramétrico de 6 bandas, saturación, compresor/expansor de 3 bandas, ganancia, anchura
+   estéreo y limitador;
+3. Artesa aplica la cadena y deja la salida a −14 LUFS (o a la sonoridad de la referencia,
+   a un objetivo, o sin tocar). Si eso pasara de 0 dBFS de pico, baja el nivel en vez de
+   recortar.
+
+La región se sustituye (Ctrl+Z la devuelve; los ficheros originales quedan en disco) y el
+diálogo muestra los ajustes que se han usado, para copiarlos en tus propios plugins.
+
+- Solo se exportan las dos redes. La normalización y la cadena de efectos están
+  **reescritas en C++** (`ai/mastering.cc`) y comprobadas contra el código original
+  (pyloudnorm, scipy, dasp-pytorch y torchcomp).
+- *Analyse the loudest ... s*: los ajustes se predicen con el tramo más fuerte (30 s por
+  defecto; 0 = todo, con más memoria). La referencia se analiza en su minuto más fuerte.
+- Cuando la mezcla es casi mono, ITO-Master le aplica un efecto Haas con parámetros al azar;
+  en Artesa son fijos (20 ms, 0,5, izquierda), para que el resultado se repita.
+- **Licencia: CC BY-NC 4.0, solo uso no comercial** (código y pesos de Sony Research). Por
+  eso no se incluyen en Artesa: se descargan al preparar el modelo.
+
+### MCP
+
+`pitch/to_midi`, `pitch/prepare_model`, `samples/status`, `samples/prepare_model`,
+`samples/index`, `samples/search` (texto, fichero o región), `samples/audition`,
+`master/reference` (el mensaje del trabajo termina con los ajustes en JSON) y
+`master/prepare_model`. Los procesos largos son trabajos (`jobs/status`).
+
+### Pruebas
+
+`libs/artesa_ai/tests/ai_features_test.cc` compara el C++ con los originales en Python
+(`make_refs.py` genera las referencias). Resultados: FCPE a 0,002 cents de torchfcpe,
+mismos tokens que `tokenizers`, embeddings de CLAP a 4·10⁻⁷, sonoridad igual que
+pyloudnorm (10⁻¹⁴ LU), `firwin2` y `filtfilt` iguales que scipy, normalización de
+ITO-Master a 6·10⁻⁸ y cadena de efectos a 4·10⁻⁶ de dasp-pytorch/torchcomp.
+
 ## Plugins de Windows (Wine + yabridge)
 
 Artesa **no incluye** Wine ni yabridge: usa los del sistema y se encarga del resto
@@ -360,6 +454,8 @@ las que cambian algo se pueden deshacer.
 - `restore/describe`, `restore/apply`, `restore/prepare_model`: la restauración (*Region → Restore
   Audio*), módulos DSP y modelos de IA.
 - `stems/models`, `stems/separate`, `stems/get_model`: la separación de stems.
+- `pitch/to_midi`, `samples/search`, `samples/index`, `master/reference` y sus
+  `*/prepare_model`: audio a MIDI, búsqueda de samples y masterizado con referencia.
 - `jobs/list`, `jobs/status`, `jobs/cancel`: las tareas largas (restauración, stems, descargas)
   se lanzan como trabajos y se consultan aquí.
 - `presets/list`, `presets/load`, `presets/save`, `presets/delete`: presets de cualquier plugin.

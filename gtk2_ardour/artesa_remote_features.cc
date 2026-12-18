@@ -41,6 +41,13 @@
 #include "restore_audio_dialog.h"
 #include "selection.h"
 #include "stem_separation_dialog.h"
+#include "pitch_to_midi_dialog.h"
+#include "reference_master_dialog.h"
+#include "sample_search_window.h"
+#include "artesa_ai_ui.h"
+#include "ai/clap.h"
+#include "ai/mastering.h"
+#include "ai/pitch.h"
 
 using namespace ARDOUR;
 using std::string;
@@ -659,6 +666,315 @@ string const region_args =
     "\"regionIds\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"audio region ids (track/get_regions); "
     "the editor's selected regions when omitted\"}";
 
+
+/* -------------------------------------------- audio to MIDI (FCPE pitch) */
+
+bool
+pitch_to_midi (pt::ptree const& a, std::ostringstream& out, string& err)
+{
+	Session* s = session ();
+	if (!s) {
+		err = "No session loaded";
+		return false;
+	}
+	std::vector<std::shared_ptr<AudioRegion> > regions = audio_regions (a, err);
+	if (regions.empty ()) {
+		return false;
+	}
+	if (regions.size () > 1) {
+		err = "Convert one region at a time";
+		return false;
+	}
+	StemSeparationDialog::ensure_runtime ();
+	PitchToMidiDialog::RemoteOptions o;
+	o.confidence  = get_num (a, "confidence");
+	o.min_note_ms = get_num (a, "minNoteMs");
+	o.split_cents = get_num (a, "splitCents");
+	o.gate_db     = get_num (a, "gateDb");
+	o.onset_db    = get_num (a, "onsetDb");
+	o.low_hz      = get_num (a, "lowHz");
+	o.high_hz     = get_num (a, "highHz");
+	if (std::optional<bool> b = get_bool (a, "pitchBend")) {
+		o.bends = *b ? 1 : 0;
+	}
+	o.device = get_str (a, "device").value_or ("");
+	PitchToMidiDialog*         d = new PitchToMidiDialog (regions.front (), s, false);
+	std::shared_ptr<RemoteJob> j = new_job ("audio-to-midi", regions.front ()->name ());
+	if (!d->remote_convert (o, finisher (j, d), err)) {
+		jobs.erase (j->id);
+		delete d;
+		return false;
+	}
+	j->progress = [d] () { return d->remote_progress (); };
+	j->cancel   = [d] () { d->remote_cancel (); };
+	job_json (out, *j);
+	return true;
+}
+
+bool
+pitch_prepare (pt::ptree const&, std::ostringstream& out, string& err)
+{
+	Session* s = session ();
+	if (!s) {
+		err = "No session loaded";
+		return false;
+	}
+	std::shared_ptr<AudioRegion> any = any_audio_region (s);
+	if (!any) {
+		err = "The session needs at least one audio region for this";
+		return false;
+	}
+	PitchToMidiDialog*         d = new PitchToMidiDialog (any, s, false);
+	std::shared_ptr<RemoteJob> j = new_job ("prepare-pitch-model", "pitch-fcpe");
+	if (!d->remote_prepare (finisher (j, d), err)) {
+		jobs.erase (j->id);
+		delete d;
+		return false;
+	}
+	j->progress = [d] () { return d->remote_progress (); };
+	j->cancel   = [d] () { d->remote_cancel (); };
+	job_json (out, *j);
+	return true;
+}
+
+/* --------------------------------------------------- sample search (CLAP) */
+
+/** The window is a singleton: record the result, never delete it. */
+std::function<void (bool, string const&)>
+window_finisher (std::shared_ptr<RemoteJob> j)
+{
+	return [j] (bool ok, string const& msg) {
+		j->state    = ok ? "done" : (msg == "cancelled" ? "cancelled" : "error");
+		j->message  = msg;
+		j->ended    = time (0);
+		j->progress = [] () { return 1.0; };
+		j->cancel   = [] () {};
+	};
+}
+
+bool
+samples_status (pt::ptree const&, std::ostringstream& out, string&)
+{
+	StemSeparationDialog::ensure_runtime ();
+	ArtesaAI::ClapModelInfo cm;
+	string                  e;
+	bool const              ok = ArtesaAI::Clap::installed (&cm, &e);
+	out << "{\"prepared\":" << b (ok);
+	if (ok) {
+		ArtesaAI::SampleIndex::instance ().load (e);
+		out << ",\"model\":" << q (cm.title) << ",\"license\":" << q (cm.license)
+		    << ",\"indexed\":" << ArtesaAI::SampleIndex::instance ().size ();
+	}
+	out << ",\"folders\":[";
+	std::vector<string> const f = SampleSearchWindow::folders ();
+	for (size_t i = 0; i < f.size (); ++i) {
+		out << (i ? "," : "") << q (f[i]);
+	}
+	out << "]}";
+	return true;
+}
+
+bool
+samples_prepare (pt::ptree const&, std::ostringstream& out, string& err)
+{
+	SampleSearchWindow&        w = SampleSearchWindow::instance ();
+	std::shared_ptr<RemoteJob> j = new_job ("prepare-clap-model", "clap-music");
+	if (!w.remote_prepare (window_finisher (j), err)) {
+		jobs.erase (j->id);
+		return false;
+	}
+	j->progress = [&w] () { return w.remote_progress (); };
+	j->cancel   = [&w] () { w.remote_cancel (); };
+	job_json (out, *j);
+	return true;
+}
+
+bool
+samples_index (pt::ptree const& a, std::ostringstream& out, string& err)
+{
+	StemSeparationDialog::ensure_runtime ();
+	SampleSearchWindow&        w = SampleSearchWindow::instance ();
+	w.set_session (session ());
+	std::shared_ptr<RemoteJob> j = new_job ("sample-index", "");
+	if (!w.remote_index (get_str_array (a, "folders"), window_finisher (j), err)) {
+		jobs.erase (j->id);
+		return false;
+	}
+	j->progress = [&w] () { return w.remote_progress (); };
+	j->cancel   = [&w] () { w.remote_cancel (); };
+	job_json (out, *j);
+	return true;
+}
+
+bool
+samples_search (pt::ptree const& a, std::ostringstream& out, string& err)
+{
+	StemSeparationDialog::ensure_runtime ();
+	if (!ArtesaAI::Clap::installed (0, &err)) {
+		err = "CLAP is not prepared (use samples/prepare_model)";
+		return false;
+	}
+	if (!ArtesaAI::Runtime::instance ().loaded ()) {
+		err = "ONNX Runtime is not available (see stems/models)";
+		return false;
+	}
+	ArtesaAI::SampleIndex& idx = ArtesaAI::SampleIndex::instance ();
+	if (!idx.load (err)) {
+		return false;
+	}
+	ArtesaAI::Device const dev = ArtesaAI::device_from_name (Config->get_ai_device ());
+	std::vector<float>     query;
+	string                 what;
+	if (std::optional<string> t = get_str (a, "text")) {
+		if (!ArtesaAI::Clap::embed_text (dev, *t, query, err)) {
+			return false;
+		}
+		what = "text";
+	} else if (std::optional<string> p = get_str (a, "path")) {
+		if (!idx.embedding_of (*p, query)) {
+			ArtesaAI::Planar au;
+			double           rate = 0, dur = 0;
+			string           used;
+			if (!ArtesaAI::SampleIndex::read_audio (*p, 0, 30, au, rate, dur, err) ||
+			    !ArtesaAI::Clap::embed_audio (dev, au, rate, query, used, err)) {
+				return false;
+			}
+		}
+		what = "file";
+	} else if (get_str (a, "regionId")) {
+		std::vector<std::shared_ptr<AudioRegion> > r = audio_regions (a, err);
+		if (r.empty ()) {
+			return false;
+		}
+		ArtesaAI::Planar au;
+		double           rate = 48000;
+		string           used;
+		if (!ArtesaAIUI::read_region (r.front (), au, rate)) {
+			err = "cannot read the region";
+			return false;
+		}
+		for (auto& c : au) {
+			c.resize (std::min (c.size (), (size_t)(30 * rate)));
+		}
+		if (!ArtesaAI::Clap::embed_audio (dev, au, rate, query, used, err)) {
+			return false;
+		}
+		what = "region";
+	} else {
+		err = "give text, path or regionId";
+		return false;
+	}
+	size_t const max = (size_t)std::max (1.0, std::min (500.0, get_num (a, "max").value_or (20)));
+	std::vector<ArtesaAI::SampleIndex::Hit> hits = idx.search (query, max, get_str (a, "within").value_or (""));
+	out << "{\"query\":" << q (what) << ",\"indexed\":" << idx.size () << ",\"results\":[";
+	for (size_t i = 0; i < hits.size (); ++i) {
+		out << (i ? "," : "") << "{\"path\":" << q (hits[i].path) << ",\"score\":" << num (hits[i].score)
+		    << ",\"seconds\":" << num (hits[i].seconds) << "}";
+	}
+	out << "]}";
+	return true;
+}
+
+bool
+samples_audition (pt::ptree const& a, std::ostringstream& out, string& err)
+{
+	Session* s = session ();
+	if (!s) {
+		err = "No session loaded";
+		return false;
+	}
+	if (get_bool (a, "stop").value_or (false)) {
+		s->cancel_audition ();
+		out << "{\"stopped\":true}";
+		return true;
+	}
+	std::optional<string> p = get_str (a, "path");
+	if (!p) {
+		err = "give path (or stop: true)";
+		return false;
+	}
+	if (!SampleSearchWindow::audition (s, *p, err)) {
+		return false;
+	}
+	out << "{\"playing\":" << q (*p) << "}";
+	return true;
+}
+
+/* ------------------------------------- master to reference (ITO-Master) */
+
+bool
+master_reference (pt::ptree const& a, std::ostringstream& out, string& err)
+{
+	Session* s = session ();
+	if (!s) {
+		err = "No session loaded";
+		return false;
+	}
+	std::vector<std::shared_ptr<AudioRegion> > regions = audio_regions (a, err);
+	if (regions.empty ()) {
+		return false;
+	}
+	if (regions.size () > 1) {
+		err = "Master one region at a time";
+		return false;
+	}
+	StemSeparationDialog::ensure_runtime ();
+	ReferenceMasterDialog::RemoteOptions o;
+	o.reference_path = get_str (a, "referencePath").value_or ("");
+	if (std::optional<string> rid = get_str (a, "referenceRegionId")) {
+		o.reference_region = std::dynamic_pointer_cast<AudioRegion> (region_by_id (*rid));
+		if (!o.reference_region) {
+			err = "No audio region with id " + *rid;
+			return false;
+		}
+	}
+	o.loudness         = get_str (a, "loudness").value_or ("");
+	o.target_lufs      = get_num (a, "targetLufs");
+	o.analysis_seconds = get_num (a, "analysisSeconds");
+	o.device           = get_str (a, "device").value_or ("");
+	ReferenceMasterDialog*     d = new ReferenceMasterDialog (regions.front (), s, false);
+	std::shared_ptr<RemoteJob> j = new_job ("master-to-reference", regions.front ()->name ());
+	std::function<void (bool, string const&)> fin = finisher (j, d);
+	if (!d->remote_master (o, [fin, d] (bool ok, string const& msg) {
+		    /* the predicted settings travel with the message */
+		    fin (ok, ok ? msg + "\nsettings: " + d->last_settings_json () : msg);
+	    }, err)) {
+		jobs.erase (j->id);
+		delete d;
+		return false;
+	}
+	j->progress = [d] () { return d->remote_progress (); };
+	j->cancel   = [d] () { d->remote_cancel (); };
+	job_json (out, *j);
+	return true;
+}
+
+bool
+master_prepare (pt::ptree const&, std::ostringstream& out, string& err)
+{
+	Session* s = session ();
+	if (!s) {
+		err = "No session loaded";
+		return false;
+	}
+	std::shared_ptr<AudioRegion> any = any_audio_region (s);
+	if (!any) {
+		err = "The session needs at least one audio region for this";
+		return false;
+	}
+	ReferenceMasterDialog*     d = new ReferenceMasterDialog (any, s, false);
+	std::shared_ptr<RemoteJob> j = new_job ("prepare-master-model", "master-ito");
+	if (!d->remote_prepare (finisher (j, d), err)) {
+		jobs.erase (j->id);
+		delete d;
+		return false;
+	}
+	j->progress = [d] () { return d->remote_progress (); };
+	j->cancel   = [d] () { d->remote_cancel (); };
+	job_json (out, *j);
+	return true;
+}
+
 } // namespace
 
 void
@@ -728,6 +1044,63 @@ register_feature_tools ()
 	add ("presets/delete", "Delete plugin preset", "Delete a user preset.",
 	     "{\"type\":\"object\",\"properties\":{" + plug + ",\"preset\":{\"type\":\"string\"}},\"required\":[\"routeId\",\"pluginIndex\",\"preset\"],\"additionalProperties\":false}",
 	     &presets_delete);
+
+	/* Artesa: audio to MIDI, sample search, mastering by reference */
+	string const region_arg = "\"regionId\":{\"type\":\"string\",\"description\":\"the editor's selected region when omitted\"}";
+	string const dev_arg    = "\"device\":{\"type\":\"string\",\"description\":\"auto, CPU, CUDA...\"}";
+	add ("pitch/to_midi", "Audio to MIDI (pitch)",
+	     "Like Region > Audio to MIDI (Pitch): FCPE finds the pitch of a monophonic region (voice, bass, a lead) and the notes "
+	     "go to a new MIDI track below its track, velocities from the level, optional pitch bend. Starts a job: poll jobs/status.",
+	     "{\"type\":\"object\",\"properties\":{" + region_arg + "," + dev_arg + ","
+	     "\"confidence\":{\"type\":\"number\",\"minimum\":0.05,\"maximum\":0.95,\"description\":\"pitch salience a frame needs (default 0.5)\"},"
+	     "\"minNoteMs\":{\"type\":\"number\",\"description\":\"shortest note (default 60)\"},"
+	     "\"splitCents\":{\"type\":\"number\",\"description\":\"a held move this large starts a new note (default 70)\"},"
+	     "\"gateDb\":{\"type\":\"number\",\"description\":\"ignore frames this far below the loudest (default -50)\"},"
+	     "\"onsetDb\":{\"type\":\"number\",\"description\":\"a level rise this large re-attacks a note, 0 off (default 6)\"},"
+	     "\"lowHz\":{\"type\":\"number\"},\"highHz\":{\"type\":\"number\"},"
+	     "\"pitchBend\":{\"type\":\"boolean\"}},\"additionalProperties\":false}",
+	     &pitch_to_midi);
+	add ("pitch/prepare_model", "Prepare pitch model",
+	     "Prepare FCPE (MIT, ~50 MB) on this machine for pitch/to_midi (a Python environment of Artesa's own the first time). Starts a job.",
+	     "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}", &pitch_prepare);
+
+	add ("samples/status", "Sample search status",
+	     "Whether CLAP is prepared, how many sounds are indexed and the sample folders.",
+	     "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}", &samples_status);
+	add ("samples/prepare_model", "Prepare sample search model",
+	     "Prepare LAION's CLAP (Apache-2.0, ~800 MB) on this machine for the sample search. Starts a job.",
+	     "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}", &samples_prepare);
+	add ("samples/index", "Index sample folders",
+	     "Index the audio files in the sample folders (new or changed files only; files gone are forgotten). folders replaces "
+	     "the list in the preferences. Starts a job.",
+	     "{\"type\":\"object\",\"properties\":{\"folders\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"additionalProperties\":false}",
+	     &samples_index);
+	add ("samples/search", "Search samples",
+	     "Search the indexed sounds by a description in English (text), or by sound: like an audio file (path) or a region "
+	     "(regionId). Returns the best matches with a cosine score.",
+	     "{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\"},\"path\":{\"type\":\"string\"},"
+	     "\"regionId\":{\"type\":\"string\"},\"max\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":500},"
+	     "\"within\":{\"type\":\"string\",\"description\":\"only files under this folder\"}},\"additionalProperties\":false}",
+	     &samples_search);
+	add ("samples/audition", "Audition a sample",
+	     "Play an audio file through the session's auditioner (or stop: true). To import one, use actions or Lua.",
+	     "{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\"},\"stop\":{\"type\":\"boolean\"}},\"additionalProperties\":false}",
+	     &samples_audition);
+
+	add ("master/reference", "Master to reference",
+	     "Like Region > Master to Reference: ITO-Master (Sony Research, CC BY-NC 4.0, non-commercial) predicts EQ, saturation, "
+	     "3-band dynamics, gain, width and limiter settings that make a mix sound like a reference track; Artesa runs the chain "
+	     "and replaces the region (undoable). Starts a job; its message ends with the settings as JSON.",
+	     "{\"type\":\"object\",\"properties\":{" + region_arg + "," + dev_arg + ","
+	     "\"referencePath\":{\"type\":\"string\"},\"referenceRegionId\":{\"type\":\"string\"},"
+	     "\"loudness\":{\"type\":\"string\",\"enum\":[\"model\",\"reference\",\"target\",\"none\"],\"description\":\"model: -14 LUFS (default)\"},"
+	     "\"targetLufs\":{\"type\":\"number\"},"
+	     "\"analysisSeconds\":{\"type\":\"number\",\"description\":\"the loudest stretch analysed, 0 all (default 30)\"}},"
+	     "\"additionalProperties\":false}",
+	     &master_reference, 600);
+	add ("master/prepare_model", "Prepare mastering model",
+	     "Prepare ITO-Master (CC BY-NC 4.0, ~400 MB) on this machine for master/reference. Starts a job.",
+	     "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}", &master_prepare);
 }
 
 } // namespace ArtesaRemoteGUI

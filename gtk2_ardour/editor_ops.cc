@@ -98,6 +98,9 @@
 #include "editing.h"
 #include "editor.h"
 #include "restore_audio_dialog.h"
+#include "pitch_to_midi_dialog.h"
+#include "reference_master_dialog.h"
+#include "sample_search_window.h"
 #include "stem_separation_dialog.h"
 #include "gtkmm2ext/doi.h"
 #include "editor_cursors.h"
@@ -5569,6 +5572,63 @@ Editor::restore_audio ()
 	RestoreAudioDialog* d = new RestoreAudioDialog (regions, _session);
 	d->signal_hide ().connect (sigc::bind (sigc::ptr_fun (&delete_when_idle<RestoreAudioDialog>), d));
 	d->present ();
+}
+
+/** Artesa: the first selected audio region, or a message. */
+static std::shared_ptr<AudioRegion>
+first_audio_region (RegionSelection const& rs, char const* what)
+{
+	for (auto const& rv : rs) {
+		if (std::shared_ptr<AudioRegion> ar = std::dynamic_pointer_cast<AudioRegion> (rv->region ())) {
+			return ar;
+		}
+	}
+	ArdourMessageDialog msg (what);
+	msg.run ();
+	return std::shared_ptr<AudioRegion> ();
+}
+
+/** Artesa: the pitch of a monophonic region as MIDI notes (FCPE). */
+void
+Editor::audio_to_midi ()
+{
+	if (!_session) {
+		return;
+	}
+	std::shared_ptr<AudioRegion> ar = first_audio_region (get_regions_from_selection_and_entered (),
+	                                                      _("Select an audio region (one voice or instrument) to convert to MIDI."));
+	if (!ar) {
+		return;
+	}
+	PitchToMidiDialog* d = new PitchToMidiDialog (ar, _session);
+	d->signal_hide ().connect (sigc::bind (sigc::ptr_fun (&delete_when_idle<PitchToMidiDialog>), d));
+	d->present ();
+}
+
+/** Artesa: master a region like a reference track (ITO-Master). */
+void
+Editor::master_to_reference ()
+{
+	if (!_session) {
+		return;
+	}
+	std::shared_ptr<AudioRegion> ar = first_audio_region (get_regions_from_selection_and_entered (),
+	                                                      _("Select the audio region of a mix to master."));
+	if (!ar) {
+		return;
+	}
+	ReferenceMasterDialog* d = new ReferenceMasterDialog (ar, _session);
+	d->signal_hide ().connect (sigc::bind (sigc::ptr_fun (&delete_when_idle<ReferenceMasterDialog>), d));
+	d->present ();
+}
+
+/** Artesa: Window > Sample Search. */
+void
+Editor::show_sample_search ()
+{
+	SampleSearchWindow& w = SampleSearchWindow::instance ();
+	w.set_session (_session);
+	w.present ();
 }
 
 void

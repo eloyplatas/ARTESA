@@ -442,6 +442,9 @@ Editor::register_actions ()
 	toggle_reg_sens (editor_actions, "toggle-log-window", _("Log"),
 			sigc::mem_fun (*ARDOUR_UI::instance(), &ARDOUR_UI::toggle_errors));
 
+	/* Artesa: search the sample folders by words or by sound (CLAP) */
+	reg_sens (editor_actions, "artesa-sample-search", _("Sample Search..."), sigc::mem_fun (*this, &Editor::show_sample_search));
+
 	reg_sens (editor_actions, "alternate-tab-to-transient-forwards", _("Move to Next Transient"), sigc::bind (sigc::mem_fun(*this, &Editor::tab_to_transient), true));
 	reg_sens (editor_actions, "alternate-tab-to-transient-backwards", _("Move to Previous Transient"), sigc::bind (sigc::mem_fun(*this, &Editor::tab_to_transient), false));
 	reg_sens (editor_actions, "tab-to-transient-forwards", _("Move to Next Transient"), sigc::bind (sigc::mem_fun(*this, &Editor::tab_to_transient), true));
@@ -1352,6 +1355,8 @@ Editor::register_region_actions ()
 	register_region_action (_region_actions, RegionActionTarget (SelectedRegions|EnteredRegions), "normalize-region", _("Normalize..."), sigc::mem_fun(*this, &Editor::normalize_region));
 	register_region_action (_region_actions, RegionActionTarget (SelectedRegions|EnteredRegions), "separate-stems", _("Separate Stems..."), sigc::mem_fun(*this, &Editor::separate_stems));
 	register_region_action (_region_actions, RegionActionTarget (SelectedRegions|EnteredRegions), "restore-audio", _("Restore Audio..."), sigc::mem_fun(*this, &Editor::restore_audio));
+	register_region_action (_region_actions, RegionActionTarget (SelectedRegions|EnteredRegions), "audio-to-midi", _("Audio to MIDI (Pitch)..."), sigc::mem_fun(*this, &Editor::audio_to_midi));
+	register_region_action (_region_actions, RegionActionTarget (SelectedRegions|EnteredRegions), "master-to-reference", _("Master to Reference..."), sigc::mem_fun(*this, &Editor::master_to_reference));
 
 	/* Reverse selected regions */
 	register_region_action (_region_actions, RegionActionTarget (SelectedRegions|EnteredRegions), "reverse-region", _("Reverse"), sigc::mem_fun (*this, &Editor::reverse_region));

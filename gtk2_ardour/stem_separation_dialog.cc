@@ -33,7 +33,10 @@
 #include "ardour/track.h"
 #include "ardour/triggerbox.h"
 
+#include "ai/clap.h"
+#include "ai/mastering.h"
 #include "ai/models.h"
+#include "ai/pitch.h"
 #include "ai/restorer.h"
 #include "ai/runtime.h"
 
@@ -750,6 +753,18 @@ AIStatusPanel::update ()
 		     (Models::installed (mi) ? string (_("installed"))
 		      : mi.kind == ModelInfo::StemsPrepared ? string_compose (_("not prepared (downloads %1)"), mi.download)
 		                                            : string_compose (_("not downloaded (%1)"), human_size (mi.total_size ())));
+	}
+	/* Artesa: the models of the other AI features */
+	{
+		ArtesaAI::PitchModelInfo   pm;
+		ArtesaAI::ClapModelInfo    cm;
+		ArtesaAI::MasteringModelInfo mm;
+		m += "\n  " + Glib::Markup::escape_text (_("Audio to MIDI (FCPE pitch)")) + ": " +
+		     (ArtesaAI::PitchEstimator::installed (&pm) ? string (_("prepared")) : string (_("not prepared (~50 MB)")));
+		m += "\n  " + Glib::Markup::escape_text (_("Sample search (CLAP)")) + ": " +
+		     (ArtesaAI::Clap::installed (&cm) ? string (_("prepared")) : string (_("not prepared (~800 MB)")));
+		m += "\n  " + Glib::Markup::escape_text (_("Master to reference (ITO-Master)")) + ": " +
+		     (ArtesaAI::Mastering::installed (&mm) ? string (_("prepared")) : string (_("not prepared (~400 MB, non-commercial)")));
 	}
 	_label.set_markup (m);
 }
