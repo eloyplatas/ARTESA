@@ -29,7 +29,7 @@ TORCH_INDEX = "https://download.pytorch.org/whl/cpu"
 BASE = ["numpy", "onnx", "pyyaml", "einops", "beartype", "rotary-embedding-torch", "librosa", "safetensors"]
 
 # id: (exporter, exporter arguments, extra packages installed without their dependencies,
-#      extra packages installed with them)
+#      extra packages installed with them[, packages from PyTorch's CPU index (they must match torch)])
 MODELS = {
     "voice-isolator": ("export_voice_isolator.py", [], ["inworld-voice-isolation==1.0.0"], []),
     "denoise": ("export_roformer.py", ["--model", "denoise"], [], []),
@@ -42,6 +42,11 @@ MODELS = {
     "stems-guitar": ("export_roformer.py", ["--model", "stems-guitar"], [], []),
     "stems-drumsep": ("export_roformer.py", ["--model", "stems-drumsep"], [], []),
     "stems-mini": ("export_hf_separator.py", ["--model", "stems-mini"], [], ["transformers==4.55.4"]),
+    # Audio to MIDI (FCPE pitch), sample search (CLAP), mastering by reference (ITO-Master)
+    "pitch-fcpe": ("export_fcpe.py", [], ["torchfcpe==0.0.4"], ["local-attention"], ["torchaudio"]),
+    "clap-music": ("export_clap.py", ["--model", "clap-music"], [], ["transformers==4.55.4"]),
+    "master-ito": ("export_ito_master.py", [], ["ito_master==0.1.1"],
+                   ["dasp-pytorch", "torchcomp", "pytorch-lightning", "huggingface_hub"], ["torchaudio"]),
 }
 
 
@@ -66,7 +71,7 @@ def has(module):
                           stderr=subprocess.DEVNULL).returncode == 0
 
 
-def environment(extra, extra_deps):
+def environment(extra, extra_deps, torch_extra=()):
     if not python().exists():
         progress(0.02, f"creating the Python environment in {ENV}")
         try:
@@ -78,6 +83,11 @@ def environment(extra, extra_deps):
     if not has("torch"):
         progress(0.05, "installing PyTorch for the CPU (about 200 MB)")
         run([python(), "-m", "pip", "install", "torch", "--index-url", TORCH_INDEX], "installing PyTorch")
+    for pkg in torch_extra:
+        mod = pkg.replace("-", "_")
+        if not has(mod):
+            progress(0.2, f"installing {pkg} for the CPU")
+            run([python(), "-m", "pip", "install", pkg, "--index-url", TORCH_INDEX], f"installing {pkg}")
     progress(0.25, "installing the model's packages")
     run([python(), "-m", "pip", "install", "--upgrade-strategy", "only-if-needed"] + BASE, "installing packages")
     if extra:
@@ -97,8 +107,9 @@ def main():
         for k in MODELS:
             print(k)
         return 0
-    script, xargs, extra, extra_deps = MODELS[args.model]
-    environment(extra, extra_deps)
+    script, xargs, extra, extra_deps = MODELS[args.model][:4]
+    torch_extra = MODELS[args.model][4] if len(MODELS[args.model]) > 4 else []
+    environment(extra, extra_deps, torch_extra)
     progress(0.3, "converting the model")
     cmd = [str(python()), "-u", str(HERE / script), "--out-dir", args.out_dir] + xargs
     cmd += os.environ.get("ARTESA_EXPORT_ARGS", "").split()  # tests: --random, --local-config ...

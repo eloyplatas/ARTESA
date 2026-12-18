@@ -33,6 +33,7 @@
 
 #include "restore/fft.h"
 
+#include "ai/audio_util.h"
 #include "ai/models.h"
 #include "ai/restorer.h"
 
@@ -90,71 +91,6 @@ RestoreModels::find (std::string const& id)
 	return 0;
 }
 
-namespace {
-
-/** Values of a flat JSON object (strings, numbers, booleans, arrays of strings). */
-bool
-parse_flat_json (std::string const& s, std::map<std::string, std::string>& out, std::string& error)
-{
-	size_t i = 0;
-	auto ws = [&] () { while (i < s.size () && isspace ((unsigned char)s[i])) ++i; };
-	auto str = [&] (std::string& v) -> bool {
-		if (i >= s.size () || s[i] != '"') return false;
-		++i;
-		v.clear ();
-		while (i < s.size () && s[i] != '"') {
-			if (s[i] == '\\' && i + 1 < s.size ()) {
-				char e = s[++i];
-				v += e == 'n' ? '\n' : e == 't' ? '\t' : e;
-				++i;
-				continue;
-			}
-			v += s[i++];
-		}
-		if (i >= s.size ()) return false;
-		++i;
-		return true;
-	};
-	ws ();
-	if (i >= s.size () || s[i] != '{') { error = "not a JSON object"; return false; }
-	++i;
-	for (;;) {
-		ws ();
-		if (i < s.size () && s[i] == '}') return true;
-		std::string key, val;
-		if (!str (key)) { error = "bad key"; return false; }
-		ws ();
-		if (i >= s.size () || s[i] != ':') { error = "missing ':'"; return false; }
-		++i;
-		ws ();
-		if (i < s.size () && s[i] == '"') {
-			if (!str (val)) { error = "bad string"; return false; }
-		} else if (i < s.size () && s[i] == '[') {
-			++i;
-			for (;;) {
-				ws ();
-				if (i < s.size () && s[i] == ']') { ++i; break; }
-				std::string item;
-				if (!str (item)) { error = "bad array"; return false; }
-				val += (val.empty () ? "" : ",") + item;
-				ws ();
-				if (i < s.size () && s[i] == ',') ++i;
-			}
-		} else {
-			size_t b = i;
-			while (i < s.size () && s[i] != ',' && s[i] != '}' && !isspace ((unsigned char)s[i])) ++i;
-			val = s.substr (b, i - b);
-		}
-		out[key] = val;
-		ws ();
-		if (i < s.size () && s[i] == ',') { ++i; continue; }
-		if (i < s.size () && s[i] == '}') return true;
-		error = "bad JSON";
-		return false;
-	}
-}
-
-} // namespace
 
 bool
 RestoreModels::read_info (std::string const& json_path, RestoreModelInfo& info, std::string& error)

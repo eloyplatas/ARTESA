@@ -606,6 +606,95 @@ Session::run (std::string const& input, std::vector<int64_t> const& shape, float
 	return true;
 }
 
+bool
+Session::run (std::vector<Tensor> const& inputs, std::vector<std::string> const& outputs,
+              std::vector<TensorOut>& results, std::string& error)
+{
+	Runtime&      rt  = Runtime::instance ();
+	OrtApi const* api = rt.api ();
+
+	std::vector<OrtValue*>   in (inputs.size (), (OrtValue*)0);
+	std::vector<char const*> in_names;
+	std::vector<char const*> out_names;
+	std::vector<OrtValue*>   out (outputs.size (), (OrtValue*)0);
+
+	auto release = [&] () {
+		for (OrtValue* v : in) {
+			if (v) {
+				api->ReleaseValue (v);
+			}
+		}
+		for (OrtValue* v : out) {
+			if (v) {
+				api->ReleaseValue (v);
+			}
+		}
+	};
+
+	for (size_t i = 0; i < inputs.size (); ++i) {
+		Tensor const& t     = inputs[i];
+		size_t        count = 1;
+		for (int64_t d : t.shape) {
+			count *= (size_t)d;
+		}
+		bool const f = t.f32 != 0;
+		if (!f && !t.i64) {
+			error = "input '" + t.name + "' has no data";
+			release ();
+			return false;
+		}
+		if (failed (api, api->CreateTensorWithDataAsOrtValue (rt._cpu_memory, f ? (void*)t.f32 : (void*)t.i64,
+		                                                     count * (f ? sizeof (float) : sizeof (int64_t)),
+		                                                     t.shape.data (), t.shape.size (),
+		                                                     f ? ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT : ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64,
+		                                                     &in[i]), error)) {
+			release ();
+			return false;
+		}
+		in_names.push_back (t.name.c_str ());
+	}
+	for (auto const& o : outputs) {
+		out_names.push_back (o.c_str ());
+	}
+
+	if (failed (api, api->Run (_session, 0, in_names.data (), (OrtValue const* const*)in.data (), in.size (),
+	                           out_names.data (), out_names.size (), out.data ()), error)) {
+		release ();
+		return false;
+	}
+
+	results.assign (outputs.size (), TensorOut ());
+	for (size_t i = 0; i < out.size (); ++i) {
+		OrtTensorTypeAndShapeInfo* tsi = 0;
+		if (failed (api, api->GetTensorTypeAndShape (out[i], &tsi), error)) {
+			release ();
+			return false;
+		}
+		size_t n = 0;
+		api->GetDimensionsCount (tsi, &n);
+		results[i].shape.resize (n);
+		api->GetDimensions (tsi, results[i].shape.data (), n);
+		size_t elements = 0;
+		api->GetTensorShapeElementCount (tsi, &elements);
+		ONNXTensorElementDataType type = ONNX_TENSOR_ELEMENT_DATA_TYPE_UNDEFINED;
+		api->GetTensorElementType (tsi, &type);
+		api->ReleaseTensorTypeAndShapeInfo (tsi);
+		if (type != ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT) {
+			error = "output '" + outputs[i] + "' is not float32";
+			release ();
+			return false;
+		}
+		float* p = 0;
+		if (failed (api, api->GetTensorMutableData (out[i], (void**)&p), error)) {
+			release ();
+			return false;
+		}
+		results[i].data.assign (p, p + elements);
+	}
+	release ();
+	return true;
+}
+
 /* ****************************************************************************/
 
 /* Official ONNX Runtime releases (MIT). The GPU build needs CUDA 12 and cuDNN 9. */

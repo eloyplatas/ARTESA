@@ -64,6 +64,24 @@ struct LIBARTESA_AI_API OpenOptions {
 	bool low_memory; ///< no CPU memory arena nor memory pattern: large models need GBs less
 };
 
+/** An input of Session::run with several tensors: float32 or int64 data,
+ * not owned (it must outlive the call). Exactly one of f32 / i64 is set. */
+struct LIBARTESA_AI_API Tensor {
+	Tensor () : f32 (0), i64 (0) {}
+	Tensor (std::string const& n, std::vector<int64_t> const& s, float const* d) : name (n), shape (s), f32 (d), i64 (0) {}
+	Tensor (std::string const& n, std::vector<int64_t> const& s, int64_t const* d) : name (n), shape (s), f32 (0), i64 (d) {}
+	std::string          name;
+	std::vector<int64_t> shape;
+	float const*         f32;
+	int64_t const*       i64;
+};
+
+/** A float output of Session::run with several tensors. */
+struct LIBARTESA_AI_API TensorOut {
+	std::vector<float>   data;
+	std::vector<int64_t> shape;
+};
+
 /** One loaded model. Thread-safe for run(). */
 class LIBARTESA_AI_API Session
 {
@@ -83,6 +101,10 @@ public:
 	bool run (std::string const& input, std::vector<int64_t> const& shape, float const* data,
 	          std::string const& output, std::vector<float>& out, std::vector<int64_t>& out_shape,
 	          std::string& error);
+
+	/** Run a model with several inputs (float32 or int64) and float32 outputs. */
+	bool run (std::vector<Tensor> const& inputs, std::vector<std::string> const& outputs,
+	          std::vector<TensorOut>& results, std::string& error);
 
 private:
 	friend class Runtime;

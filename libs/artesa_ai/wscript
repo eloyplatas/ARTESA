@@ -12,6 +12,11 @@ sources = [
         'ai/stem_separator.cc',
         'ai/custom_ops.cc',
         'ai/restorer.cc',
+        'ai/audio_util.cc',
+        'ai/bpe_tokenizer.cc',
+        'ai/pitch.cc',
+        'ai/clap.cc',
+        'ai/mastering.cc',
 ]
 
 def options(opt):
@@ -31,7 +36,7 @@ def build(bld):
 
     obj.export_includes = ['.']
     obj.includes     = ['.']
-    obj.uselib       = 'SAMPLERATE CURL DL SIGCPP GLIBMM XML'
+    obj.uselib       = 'SAMPLERATE SNDFILE CURL DL SIGCPP GLIBMM GLIB XML'
     obj.use          = [ 'libpbd', 'libartesa_restore' ]
     obj.name         = 'libartesa_ai'
     obj.target       = 'artesa_ai'
