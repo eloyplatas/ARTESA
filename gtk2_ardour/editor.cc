@@ -113,6 +113,7 @@
 #include "debug.h"
 #include "editing.h"
 #include "editing_convert.h"
+#include "artesa_bounce_track.h"
 #include "editor.h"
 #include "editor_cursors.h"
 #include "editor_drag.h"
@@ -1640,6 +1641,8 @@ Editor::popup_track_context_menu (int button, int32_t time, ItemType item_type, 
 		MenuList& edit_items  = menu->items();
 
 		edit_items.push_back (SeparatorElem());
+
+		edit_items.push_back (MenuElem (_("Bounce Track..."), sigc::bind (sigc::ptr_fun (&ArtesaBounce::bounce_from_track_menu), std::weak_ptr<ARDOUR::Route> (clicked_routeview->route ()))));
 
 		switch (clicked_routeview->audio_track()->freeze_state()) {
 		case AudioTrack::NoFreeze:

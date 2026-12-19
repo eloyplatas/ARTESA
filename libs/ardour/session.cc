@@ -6512,6 +6512,15 @@ Session::write_one_track (Track& track, samplepos_t start, samplepos_t end,
 	to_do = len;
 	latency_skip = track.bounce_get_latency (endpoint, include_endpoint, for_export, for_freeze);
 
+	/* Artesa: the fader and trim keep the last gain applied in real time;
+	 * without this a bounce starts with a ramp from it to the current value. */
+	if (track.amp ()) {
+		track.amp ()->reset_current_gain ();
+	}
+	if (track.trim ()) {
+		track.trim ()->reset_current_gain ();
+	}
+
 	/* create a set of reasonably-sized buffers */
 	for (DataType::iterator t = DataType::begin(); t != DataType::end(); ++t) {
 		buffers.ensure_buffers(*t, max_proc.get(*t), bounce_chunk_size);

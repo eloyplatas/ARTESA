@@ -24,6 +24,7 @@
 #include "ardour/stripable.h"
 
 #include "ardour_ui.h"
+#include "artesa_bounce_track.h"
 #include "artesa_remote.h"
 
 using namespace ARDOUR;
@@ -41,6 +42,7 @@ init ()
 	register_core_tools ();
 	register_feature_tools ();
 	register_session_tools ();
+	ArtesaBounce::register_remote_tool ();
 }
 
 void

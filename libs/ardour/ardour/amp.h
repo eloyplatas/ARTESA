@@ -70,6 +70,10 @@ public:
 		return _gain_control;
 	}
 
+	/** Artesa: start from the control's value, without a ramp from the
+	 * last real-time gain (used before bouncing). */
+	void reset_current_gain ();
+
 private:
 	bool   _apply_gain_automation;
 	float  _current_gain;

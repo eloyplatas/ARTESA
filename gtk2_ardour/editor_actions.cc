@@ -50,6 +50,7 @@
 #include "ardour_ui.h"
 #include "control_point.h"
 #include "editing.h"
+#include "artesa_bounce_track.h"
 #include "editor.h"
 #include "gui_thread.h"
 #include "luainstance.h"
@@ -328,6 +329,10 @@ Editor::register_actions ()
 	reg_sens (editor_actions, "zoom_1_min", _("Zoom to 1 min"), sigc::bind (sigc::mem_fun(*this, &Editor::set_zoom_preset), 60 * 1000));
 	reg_sens (editor_actions, "zoom_5_min", _("Zoom to 5 min"), sigc::bind (sigc::mem_fun(*this, &Editor::set_zoom_preset), 5 * 60 * 1000));
 	reg_sens (editor_actions, "zoom_10_min", _("Zoom to 10 min"), sigc::bind (sigc::mem_fun(*this, &Editor::set_zoom_preset), 10 * 60 * 1000));
+
+	/* Artesa */
+	act = reg_sens (editor_actions, "artesa-bounce-track", _("Bounce Track..."), sigc::ptr_fun (&ArtesaBounce::bounce_selected_tracks));
+	ActionManager::track_selection_sensitive_actions.push_back (act);
 
 	act = reg_sens (editor_actions, "move-selected-tracks-up", _("Move Selected Tracks Up"), sigc::bind (sigc::mem_fun(*this, &Editor::move_selected_tracks), true));
 	ActionManager::stripable_selection_sensitive_actions.push_back (act);

@@ -75,6 +75,7 @@
 #include "audio_streamview.h"
 #include "debug.h"
 #include "enums_convert.h"
+#include "artesa_bounce_track.h"
 #include "route_time_axis.h"
 #include "automation_time_axis.h"
 #include "enums.h"
@@ -824,6 +825,8 @@ RouteTimeAxisView::build_display_menu ()
 		build_playlist_menu ();
 		items.push_back (MenuElem (_("Playlist"), *playlist_action_menu));
 		items.back().set_sensitive (_editor.get_selection().tracks.size() <= 1);
+		/* Artesa */
+		items.push_back (MenuElem (_("Bounce Track..."), sigc::bind (sigc::ptr_fun (&ArtesaBounce::bounce_from_track_menu), std::weak_ptr<Route> (_route))));
 		items.push_back (SeparatorElem());
 	}
 

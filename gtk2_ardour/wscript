@@ -231,6 +231,7 @@ gtk2_ardour_sources = [
         'windows_bridge_ui.cc',
         'mcp_toggle.cc',
         'artesa_clip_tools.cc',
+        'artesa_bounce_track.cc',
         'artesa_remote.cc',
         'artesa_remote_core.cc',
         'artesa_remote_features.cc',

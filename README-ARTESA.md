@@ -131,6 +131,26 @@ Además de lo que trae Ardour, la página Cue de Artesa tiene:
   Live, así que cada golpe empieza justo en su sitio y el clip conserva su longitud. Escribe un
   fichero nuevo; *Unwarp* (en el mismo menú) devuelve el original mientras Artesa siga abierto.
 
+## Bounce de pista entera (Bounce Track)
+
+*Track → Bounce Track…*, o clic derecho en la cabecera de la pista (o en una zona vacía de la pista
+de audio) → *Bounce Track…*. Funciona con las pistas seleccionadas o con la pista pulsada.
+
+- Renderiza **toda la pista** (desde la primera región hasta el final de la última) a una **pista
+  de audio nueva**, justo debajo de la original, con su color y sus conexiones de salida.
+- **Con procesado** (por defecto): se renderizan los plugins, el trim y el fader con su
+  automatización. Se puede añadir una **cola** (0–60 s, 2 s por defecto) para que no se corten
+  reverbs y delays. Sin procesado, se copia el audio tal cual (bit a bit) y la pista nueva hereda
+  el fader y el trim.
+- El **panorama y los envíos no se renderizan**: la pista nueva conserva la posición del panorama
+  (el valor, no su automatización) y las salidas. Si una pista manda a un bus de reverb por envío,
+  ese envío hay que volver a crearlo en la pista nueva.
+- Las **pistas MIDI** se renderizan siempre a través de su instrumento.
+- La pista original se puede **silenciar**, **desactivar** (deja de gastar CPU: para «congelarla») o
+  dejar como está. Barra de progreso con *Cancel*.
+- El *Freeze* de Ardour (clic derecho en una pista de audio) sigue estando: congela la pista en su
+  sitio, solo para audio y sin cola.
+
 ## IA: separación de stems (nativa, CPU y GPU)
 
 *Region → Separate Stems...* (clic derecho en una región de audio) separa la región en
@@ -466,6 +486,8 @@ las que cambian algo se pueden deshacer.
   sonoridad, máximos a corto plazo y momentáneo) sin dejar ficheros. Va más rápido que el tiempo
   real.
 - `video/info`, `video/open`, `video/close`, `video/set_offset`, `video/monitor`, `video/export`.
+- `tracks/bounce`: bounce de pistas enteras a pistas nuevas (procesado, cola y qué hacer con la
+  original), como *Bounce Track…*.
 - `groups/list`, `groups/create`, `groups/modify`, `groups/delete`: grupos de pistas.
 - `vca/list`, `vca/create`, `vca/assign`, `vca/delete`.
 - `ports/list`, `ports/connect`, `ports/disconnect`: conexiones de audio y MIDI (pistas, buses y

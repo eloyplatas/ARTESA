@@ -443,3 +443,9 @@ Amp::set_gain_automation_buffer (gain_t* g)
 {
 	_gain_automation_buffer = g;
 }
+
+void
+Amp::reset_current_gain ()
+{
+	_current_gain = _gain_control->get_value ();
+}

@@ -531,6 +531,8 @@
         <menuitem action='copy-playlists-for-selected-tracks'/>
       </menu>
       <separator/>
+      <menuitem action='artesa-bounce-track'/>
+      <separator/>
       <menuitem action='insert-time'/>
       <menuitem action='remove-time'/>
       <menuitem action='remove-gaps'/>
