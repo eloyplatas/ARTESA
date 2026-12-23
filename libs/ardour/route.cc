@@ -49,6 +49,8 @@
 #include "pbd/unwind.h"
 
 #include "ardour/amp.h"
+#include "ardour/artesa_live_output.h"
+#include "ardour/artesa_modulation.h"
 #include "ardour/artesa_reference.h"
 #include "ardour/audio_buffer.h"
 #include "ardour/audio_track.h"
@@ -533,9 +535,24 @@ Route::process_output_buffers (BufferSet& bufs,
 
 	samplecnt_t latency = 0;
 
+	ArtesaModTap* const tap = _mod_tap.load ();
+	if (tap) {
+		tap->start (nframes);
+	}
+
 	for (auto const & proc : _processors) {
 
 		bool re_inject_oob_data = false;
+
+		if (tap) {
+			/* notes: what the first plugin gets (it may swallow them); level: post-fader, before mute */
+			if (proc == _main_outs || std::dynamic_pointer_cast<PluginInsert> (proc)) {
+				tap->midi (bufs, nframes);
+			}
+			if (proc == _main_outs) {
+				tap->audio (bufs, nframes);
+			}
+		}
 
 		if (proc == _disk_reader) {
 			/* ignore port-count from prior plugins, use DR's count.
@@ -615,6 +632,11 @@ Route::bounce_process (BufferSet& buffers, samplepos_t start, samplecnt_t nframe
 	/* If no processing is required, there's no need to go any further. */
 	if (!endpoint && !include_endpoint) {
 		return;
+	}
+
+	if (_session.bounce_processing ()) {
+		/* Artesa: the session's own cycle does not run meanwhile */
+		ArtesaModulation::instance ().begin_cycle (_session, start, nframes, true);
 	}
 
 	samplecnt_t latency = bounce_get_latency(_amp, false, for_export, for_freeze);
@@ -783,8 +805,10 @@ Route::run_route (samplepos_t start_sample, samplepos_t end_sample, pframes_t nf
 
 	process_output_buffers (bufs, start_sample, end_sample, nframes, gain_automation_ok, run_disk_reader);
 
-	/* Artesa: A/B with a reference track, after everything the master does */
+	/* Artesa: after everything the master does, save the mix to disk (never
+	 * the reference), then A/B with a reference track */
 	if (is_master ()) {
+		ArtesaLiveOutput::instance ().run (*this, start_sample, nframes);
 		ArtesaReference::instance ().run (*this, start_sample, nframes);
 	}
 

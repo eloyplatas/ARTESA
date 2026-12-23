@@ -71,6 +71,7 @@ protected:
 	float pos_interp[2];
 
 	void update ();
+	void modulate () { update (); }
 
 private:
 	void distribute_one (AudioBuffer& srcbuf, BufferSet& obufs, gain_t gain_coeff, pframes_t nframes, uint32_t which);

@@ -86,6 +86,10 @@ public:
 		XMLNode&       get_state () const;
 		std::string    get_user_string () const;
 
+		/* Artesa */
+		PlugInsertBase* insert () const { return _pib; }
+		void            set_plugin_value (); ///< give the plugin(s) this control's value again
+
 	protected:
 		virtual void    actually_set_value (double val, PBD::Controllable::GroupControlDisposition group_override);
 		PlugInsertBase* _pib;

@@ -83,6 +83,7 @@ extern VST3PluginUI* create_mac_vst3_gui (std::shared_ptr<ARDOUR::PlugInsertBase
 #endif
 
 #include "ardour_ui.h"
+#include "artesa_modulation_window.h"
 #include "ardour_window.h"
 #include "gui_thread.h"
 #include "keyboard.h"
@@ -554,6 +555,10 @@ PlugUIBase::PlugUIBase (std::shared_ptr<PlugInsertBase> pib)
 	, _preset_browser_button (_("Preset Browser"))
 	, _reset_button (_("Reset"))
 	, _bypass_button (ArdourButton::led_default_elements)
+	, _delta_button (_("Delta"), ArdourButton::led_default_elements)
+	, _matched_button (_("Matched Bypass"), ArdourButton::led_default_elements)
+	, _modulators_button (_("Mod"))
+	, _compare_armed (false)
 	, _pin_management_button (_("Pinout"))
 	, description_expander (_("Description"))
 	, plugin_analysis_expander (_("Plugin analysis"))
@@ -632,6 +637,28 @@ PlugUIBase::PlugUIBase (std::shared_ptr<PlugInsertBase> pib)
 		_bypass_button.set_sensitive (false);
 	}
 
+	/* Artesa */
+	_delta_button.set_name ("plugin bypass button");
+	_matched_button.set_name ("plugin bypass button");
+	_modulators_button.set_name ("generic button");
+	set_tooltip (_delta_button, _("Hear only what this plugin changes: its output minus its input. Never exported or saved."));
+	set_tooltip (_modulators_button, _("LFOs, envelopes and other modulators for the parameters of this plugin"));
+	_delta_button.signal_clicked.connect (sigc::bind (sigc::mem_fun (*this, &PlugUIBase::compare_clicked), ArtesaCompare::Delta));
+	_matched_button.signal_clicked.connect (sigc::bind (sigc::mem_fun (*this, &PlugUIBase::compare_clicked), ArtesaCompare::Matched));
+	_modulators_button.signal_clicked.connect ([this] () {
+		if (_pi) {
+			ModulationWindow::instance ().show_for (_pi);
+		}
+	});
+	if (_pi) {
+		_pi->CompareModeChanged.connect (*this, invalidator (*this), std::bind (&PlugUIBase::update_compare, this), gui_context ());
+		ArtesaModulation::instance ().Changed.connect (*this, invalidator (*this), std::bind (&PlugUIBase::update_compare, this), gui_context ());
+		/* measure while it is visible, so that the bypass is ready when it is wanted */
+		_matched_button.signal_map ().connect (sigc::bind (sigc::mem_fun (*this, &PlugUIBase::arm_compare), true));
+		_matched_button.signal_unmap ().connect (sigc::bind (sigc::mem_fun (*this, &PlugUIBase::arm_compare), false));
+		update_compare ();
+	}
+
 	_focus_button.signal_button_release_event ().connect (sigc::mem_fun (*this, &PlugUIBase::focus_toggled));
 	_focus_button.add_events (Gdk::ENTER_NOTIFY_MASK | Gdk::LEAVE_NOTIFY_MASK);
 
@@ -676,6 +703,7 @@ PlugUIBase::PlugUIBase (std::shared_ptr<PlugInsertBase> pib)
 
 PlugUIBase::~PlugUIBase ()
 {
+	arm_compare (false);
 	delete eqgui;
 	delete stats_gui;
 	delete preset_gui;
@@ -692,6 +720,7 @@ PlugUIBase::~PlugUIBase ()
 void
 PlugUIBase::plugin_going_away ()
 {
+	arm_compare (false);
 	drop_connections ();
 	/* drop references to the plugin/insert */
 	_pib.reset ();
@@ -713,6 +742,10 @@ PlugUIBase::add_common_widgets (Gtk::HBox* b, bool with_focus)
 
 	if (ui_elements & PlugInsertBase::BypassEnable) {
 		b->pack_end (_bypass_button, false, false, with_focus ? 4 : 0);
+		if (_pi && _pi->can_compare ()) {
+			b->pack_end (_matched_button, false, false);
+			b->pack_end (_delta_button, false, false);
+		}
 	}
 
 	if (_pib->controls ().size () > 0) {
@@ -733,10 +766,42 @@ PlugUIBase::add_common_widgets (Gtk::HBox* b, bool with_focus)
 	if (_pi) {
 		b->pack_end (_pin_management_button, false, false);
 		b->pack_start (_latency_button, false, false, 4);
+		b->pack_start (_modulators_button, false, false);
 	}
 	else if (std::dynamic_pointer_cast<ARDOUR::RegionFxPlugin> (_pib)) {
 		b->pack_start (_tailtime_button, false, false, 4);
 	}
+}
+
+void
+PlugUIBase::arm_compare (bool yn)
+{
+	if (_pi && yn != _compare_armed) {
+		_compare_armed = yn;
+		_pi->arm_compare (yn);
+	}
+}
+
+void
+PlugUIBase::compare_clicked (ArtesaCompare::Mode m)
+{
+	if (_pi) {
+		_pi->set_compare_mode (_pi->compare_mode () == m ? ArtesaCompare::Normal : m);
+	}
+}
+
+void
+PlugUIBase::update_compare ()
+{
+	if (!_pi) {
+		return;
+	}
+	ArtesaCompare::Mode const m = _pi->compare_mode ();
+	_delta_button.set_active_state (m == ArtesaCompare::Delta ? Gtkmm2ext::ExplicitActive : Gtkmm2ext::Off);
+	_matched_button.set_active_state (m == ArtesaCompare::Matched ? Gtkmm2ext::ExplicitActive : Gtkmm2ext::Off);
+	uint32_t const n = ArtesaModulation::instance ().count (*_pi);
+	_modulators_button.set_text (n ? string_compose (_("Mod (%1)"), n) : string (_("Mod")));
+	set_tooltip (_matched_button, _("Hear the plugin's input at the loudness of its output, to judge its sound and not its level.\nIt starts once there have been some 0.4 seconds of signal to measure. Never exported or saved."));
 }
 
 void

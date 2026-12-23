@@ -386,7 +386,18 @@ PannerShell::run (BufferSet& inbufs, BufferSet& outbufs, samplepos_t start_sampl
 
 	// If we shouldn't play automation defer to distribute_no_automation
 
-	if (!((as & Play) || ((as & (Touch | Latch)) && !pannable ()->touching ()))) {
+	/* Artesa: modulated pan. Automation, if any, has set the controls' values
+	 * for this cycle (Pannable::automation_run) */
+	bool const mod = pannable ()->pan_azimuth_control->modulated () || pannable ()->pan_width_control->modulated ();
+	if (mod) {
+		_panner->modulate ();
+		_was_modulated = true;
+	} else if (_was_modulated) {
+		_was_modulated = false;
+		_panner->modulate ();
+	}
+
+	if (mod || !((as & Play) || ((as & (Touch | Latch)) && !pannable ()->touching ()))) {
 
 		distribute_no_automation (inbufs, outbufs, nframes, 1.0);
 

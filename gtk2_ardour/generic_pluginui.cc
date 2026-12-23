@@ -342,7 +342,10 @@ GenericPluginUI::build ()
 				}
 			}
 
-			const float value = plugin->get_parameter(i);
+			/* Artesa: while modulated, the plugin's current value is not the
+			 * user's. The widgets write back what they are given here. */
+			std::shared_ptr<AutomationControl> const mc = std::dynamic_pointer_cast<AutomationControl> (_pib->control (Evoral::Parameter (PluginAutomation, 0, i)));
+			const float value = mc && mc->modulated () ? mc->get_value () : plugin->get_parameter(i);
 
 			ControlUI* cui;
 

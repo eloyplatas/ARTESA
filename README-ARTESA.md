@@ -175,6 +175,71 @@ a la que se le puede poner un atajo.
   estribillo). La sonoridad se mide en ese tramo.
 - Suena por su cuenta, o siguiendo la posición del transporte.
 
+## Guardar la salida en directo a disco
+
+*Session → Save Live Output to Disk…* (**Ctrl+Alt+B**), como *Save live output to disk (bounce)* de
+REAPER. Graba en un fichero, en tiempo real, todo lo que sale del bus máster: lo que tocas, los
+movimientos de faders, los clips, las colas de los efectos… también con el transporte parado.
+
+- **Empezar:** elige carpeta, nombre y formato y pulsa *Start*. **Terminar:** la misma opción del menú,
+  el mismo atajo, o un clic en el tiempo que aparece en la barra de transporte.
+- **Formatos:** WAV (pasa solo a RF64 si supera 4 GB), Wave64, AIFF, CAF, FLAC, Ogg Vorbis, Opus y MP3;
+  16/24 bit o 32 bit flotante, o la tasa de bits. Frecuencia de la sesión u otra. Mono, estéreo o todos
+  los canales del máster.
+- ***Save output only while playing or recording*:** se salta el tiempo con el transporte parado.
+- ***Stop saving output on first stop*:** termina el fichero la primera vez que paras.
+- ***Do not save when below…*:** solo guarda cuando hay señal por encima de un nivel; se pausa si el
+  silencio dura más de lo indicado.
+- Lo que se salta con estas opciones **no deja hueco** en el fichero (igual que en REAPER).
+- **Marcadores y regiones** de la sesión como marcas dentro del fichero (solo WAV): todos, solo
+  marcadores, solo regiones, o solo los que empiezan por `#`.
+- **Nombre con variables:** `$project`, `$session`, `$date`, `$time`, `$datetime`, `$year`, `$month`, `$day`,
+  `$hour`, `$minute`, `$second`, `$tempo`, `$user`. Nunca sobrescribe: si el fichero existe, añade `-2`, `-3`…
+- Los WAV, AIFF, CAF y Wave64 se actualizan cada segundo: se pueden abrir mientras se graban y sobreviven a un cuelgue.
+- Graba **la mezcla**, aunque en ese momento estés oyendo una referencia A/B. No incluye la claqueta ni la sección de monitor.
+
+## Delta y bypass igualado en volumen
+
+Dos botones en la ventana de cualquier plugin que tenga entrada de audio:
+
+- **Delta:** solo lo que el plugin cambia (su salida menos su entrada). Sirve para oír lo que quita un
+  de-esser, un compresor o un EQ.
+- **Matched Bypass:** la entrada del plugin, pero con la **sonoridad de la salida**, para juzgar el sonido
+  y no el volumen. Mide con ponderación K (como los LUFS) en los últimos segundos y sigue los cambios.
+  Necesita unos 0,4 s de señal; con la ventana abierta ya va midiendo.
+
+La entrada se retrasa lo mismo que la latencia del plugin. Si un plugin declara mal su latencia, el
+delta no se cancela: corrígela con el botón de latencia de su ventana. En el mezclador, el nombre del plugin lleva
+delante `Δ` o `≈` mientras están activos. Son solo para escuchar: **no se guardan ni se exportan** (ni entran en Bounce
+ni Freeze), pero lo que se guarde con *Save Live Output* sí es lo que se oye.
+
+## Moduladores
+
+*Window → Modulators…*, o el botón *Mod* de la ventana de un plugin. Mueven parámetros solos, alrededor
+del valor que tengan. **No tocan ese valor ni la automatización**: el mando se queda donde lo pusiste y
+los dos se suman.
+
+- **LFO:** seno, triángulo, sierra, cuadrada (con ancho), *Sample & Hold* y aleatorio suave.
+- **Steps:** patrón de 1 a 64 pasos que se dibuja con el ratón, con *glide*.
+- **Envelope:** ADSR que arranca con las notas de una pista MIDI, con el nivel de una pista o con el tempo.
+- **Follower:** sigue el nivel de una pista (por ejemplo, el bombo).
+- **Macro:** un solo mando para muchos parámetros.
+
+Velocidad pegada al tempo (de 1/32 a 8 compases, con puntillo y tresillo) o libre en Hz. Con el transporte
+en marcha, la fase depende de la posición, y el azar es siempre el mismo: una exportación suena igual cada vez.
+
+**Destinos:** cualquier parámetro automatizable de un plugin, fader, trim, nivel de envío, panorama y anchura.
+Se añaden desde un menú o con *Add last parameter moved*. Cada uno tiene su cantidad (−100…100 % del
+recorrido), y varios moduladores pueden mover el mismo parámetro. Se guardan en la sesión.
+
+- La resolución es de 64 muestras (1,3 ms a 48 kHz). A los VST3 se les mandan los puntos de cada bloque; los que
+  no hacen caso de la posición dentro del bloque se mueven a saltos de un bloque de audio.
+- Las pistas a las que escuchan *Follower* y *Envelope* se toman después del fader y **antes del mute**
+  (sirve un bombo silenciado), con un bloque de audio de retraso.
+- En un *Bounce Track* o *Freeze* solo suena la pista que se renderiza: los que escuchan a otra pista no se
+  mueven ahí. En la exportación normal, sí.
+- Un preset de plugin guardado mientras se modula puede recoger el valor modulado de ese instante.
+
 ## Bounce de pista entera (Bounce Track)
 
 *Track → Bounce Track…*, o clic derecho en la cabecera de la pista (o en una zona vacía de la pista
@@ -546,6 +611,9 @@ las que cambian algo se pueden deshacer.
   cuantización, acciones de seguimiento…), tempo de escena, grabar en una casilla y cuantizar.
 - `takes/list`, `takes/lanes`, `takes/choose`: tomas y comping.
 - `reference/status`, `reference/add`, `reference/set`: referencia A/B.
+- `liveOutput/start`, `liveOutput/stop`, `liveOutput/status`: guardar la salida en directo a disco.
+- `plugins/compare`: delta y bypass igualado de un plugin, y cuánto cambia la sonoridad.
+- `modulation/list`, `modulation/add`, `modulation/set`, `modulation/remove`, `modulation/link`: moduladores.
 - `tracks/bounce`: bounce de pistas enteras a pistas nuevas (procesado, cola y qué hacer con la
   original), como *Bounce Track…*.
 - `groups/list`, `groups/create`, `groups/modify`, `groups/delete`: grupos de pistas.

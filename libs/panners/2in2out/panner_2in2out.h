@@ -71,6 +71,7 @@ public:
 	XMLNode& get_state () const;
 
 	void update ();
+	void modulate () { update (); }
 
 	void reset ();
 	void thaw ();

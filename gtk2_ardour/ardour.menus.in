@@ -39,6 +39,7 @@
         <menuitem action='StemExport'/>
         <menuitem action='ExportVideo'/>
       </menu>
+      <menuitem action='SaveLiveOutput'/>
 
       <separator/>
 
@@ -760,6 +761,7 @@
       <separator/><!-- Artesa: AI !-->
       <menuitem action='artesa-sample-search'/>
       <menuitem action='artesa-reference'/>
+      <menuitem action='artesa-modulation'/>
 
       <separator/><!-- Plugin Related !-->
       <menuitem action='toggle-plugin-manager'/>

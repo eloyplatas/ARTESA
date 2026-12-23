@@ -107,7 +107,7 @@ Panner1in2out::update ()
 	float const scale               = -0.831783138f;
 #endif
 
-	float const panR = _pannable->pan_azimuth_control->get_value ();
+	float const panR = _pannable->pan_azimuth_control->modulated_value ();
 	float const panL = 1 - panR;
 
 	desired_left  = panL * (scale * panL + 1.0f - scale);

@@ -35,6 +35,7 @@
 
 #include "ardour/audio_buffer.h"
 #include "ardour/automation_list.h"
+#include "ardour/audioengine.h"
 #include "ardour/buffer_set.h"
 #include "ardour/debug.h"
 #include "ardour/event_type_map.h"
@@ -954,7 +955,7 @@ PluginInsert::connect_and_run (BufferSet& bufs, samplepos_t start, samplepos_t e
 					c.set_value_unchecked(val);
 				}
 
-				if (_plugins.front()->get_info ()->type != ARDOUR::VST3) {
+				if (_plugins.front()->get_info ()->type != ARDOUR::VST3 || c.modulated ()) {
 					continue;
 				}
 
@@ -1017,6 +1018,8 @@ PluginInsert::connect_and_run (BufferSet& bufs, samplepos_t start, samplepos_t e
 		}
 	}
 #endif
+
+	apply_modulation (nframes, offset);
 
 	if (_signal_analysis_collect_nsamples_max > 0) {
 		if (_signal_analysis_collect_nsamples < _signal_analysis_collect_nsamples_max) {
@@ -1382,12 +1385,7 @@ PluginInsert::run (BufferSet& bufs, samplepos_t start_sample, samplepos_t end_sa
 #endif
 		/* run as normal if we are active or moving from inactive to active */
 
-		if (_session.transport_rolling() || _session.bounce_processing()) {
-			automate_and_run (bufs, start_sample, end_sample, speed, nframes);
-		} else {
-			PBD::Mutex::Lock lm (control_lock(), PBD::Mutex::TryLock);
-			connect_and_run (bufs, start_sample, end_sample, speed, nframes, 0, lm.locked());
-		}
+		run_plugins (bufs, start_sample, end_sample, speed, nframes);
 #if defined MIXBUS && defined NDEBUG
 		if (!is_channelstrip ()) {
 			_timing_stats.update ();
@@ -1403,11 +1401,186 @@ PluginInsert::run (BufferSet& bufs, samplepos_t start_sample, samplepos_t end_sa
 		bypass (bufs, nframes);
 		automation_run (start_sample, nframes, true); // evaluate automation only
 		_delaybuffers.flush ();
+		if (ArtesaCompare* cmp = _compare.load ()) {
+			cmp->idle ();
+		}
 	}
 
 	/* we have no idea whether the plugin generated silence or not, so mark
 	 * all buffers appropriately.
 	 */
+}
+
+/** Artesa: run(), and what modulators and comparisons add to it */
+void
+PluginInsert::run_plugins (BufferSet& bufs, samplepos_t start, samplepos_t end, double speed, pframes_t nframes)
+{
+	ArtesaCompare* cmp = _compare.load ();
+	if (cmp) {
+		if (_session.exporting () || _session.bounce_processing ()) {
+			cmp->idle ();
+			cmp = 0;
+		} else if (!cmp->wanted ()) {
+			cmp = 0;
+		} else {
+			cmp->input (bufs, _compare_source.data (), nframes);
+		}
+	}
+
+	bool const roll = _session.transport_rolling() || _session.bounce_processing();
+
+	ArtesaModTargets const* const mod   = _mod_targets.load ();
+	bool const                    split = mod && nframes > ArtesaModTarget::grid
+	                                      && !_plugins.front()->requires_fixed_sized_buffers () && _plugins.front()->get_info ()->type != ARDOUR::VST3;
+
+	if (split) {
+		/* short pieces, for modulation to be smooth. (VST3 gets the points
+		 * of the whole cycle instead) */
+		PBD::Mutex::Lock lm (control_lock(), PBD::Mutex::TryLock);
+		for (samplecnt_t offset = 0; offset < nframes;) {
+			samplecnt_t const cnt = std::min<samplecnt_t> (ArtesaModTarget::grid, nframes - offset);
+			if (roll) {
+				map_loop_range (start, end);
+			}
+			connect_and_run (bufs, start, start + cnt * speed, speed, cnt, offset, lm.locked());
+			start += cnt * speed;
+			offset += cnt;
+		}
+	} else if (roll) {
+		automate_and_run (bufs, start, end, speed, nframes);
+	} else {
+		PBD::Mutex::Lock lm (control_lock(), PBD::Mutex::TryLock);
+		connect_and_run (bufs, start, end, speed, nframes, 0, lm.locked());
+	}
+
+	if (cmp) {
+		cmp->output (bufs, effective_latency (), nframes);
+	}
+}
+
+void
+PluginInsert::apply_modulation (pframes_t nframes, samplecnt_t offset)
+{
+	ArtesaModTargets const* const mod = _mod_targets.load ();
+	if (!mod) {
+		return;
+	}
+	bool const points = _plugins.front()->get_info ()->type == ARDOUR::VST3;
+	for (auto const& t : *mod) {
+		if (t->control->mod_target () != t) {
+			continue; /* just unlinked */
+		}
+		uint32_t const id   = t->control->parameter ().id ();
+		double const   base = t->control->get_value ();
+		for (samplecnt_t n = offset; n < offset + nframes; n += ArtesaModTarget::grid) {
+			float const v = t->apply (base, n / ArtesaModTarget::grid);
+			for (auto const& p : _plugins) {
+				p->set_parameter (id, v, n - offset);
+			}
+			if (!points) {
+				break;
+			}
+		}
+	}
+}
+
+bool
+PluginInsert::can_compare () const
+{
+	return input_streams ().n_audio () > 0 && output_streams ().n_audio () > 0;
+}
+
+ArtesaCompare*
+PluginInsert::ensure_compare ()
+{
+	if (!_configured || !can_compare ()) {
+		return 0;
+	}
+	uint32_t const    n   = _configured_out.n_audio ();
+	samplecnt_t const lat = std::max (_plugins.front ()->max_latency (), effective_latency ());
+	if (!_compare_owner) {
+		/* what the process thread will read has to be complete before it can see it */
+		_compare_owner.reset (new ArtesaCompare (n, lat, _session.nominal_sample_rate ()));
+		for (auto const& c : controls ()) {
+			std::shared_ptr<AutomationControl> ac = std::dynamic_pointer_cast<AutomationControl> (c.second);
+			if (ac) {
+				AutomationControl* const p = ac.get (); /* ours; the connection goes with it */
+				ac->Changed.connect_same_thread (*this, [this, p] (bool, PBD::Controllable::GroupControlDisposition) {
+					if (!p->automation_playback ()) {
+						_compare_owner->changed ();
+					}
+				});
+			}
+		}
+	}
+	PBD::Mutex::Lock lm (AudioEngine::instance ()->process_lock ());
+	_compare_owner->configure (n, lat); /* the latency may have grown */
+	mapping_changed_for_compare ();
+	_compare = _compare_owner.get ();
+	return _compare_owner.get ();
+}
+
+/** which input each output would have without the plugin; process lock held */
+void
+PluginInsert::mapping_changed_for_compare ()
+{
+	uint32_t const     n_out = _configured_out.n_audio ();
+	uint32_t const     n_in  = _configured_in.n_audio ();
+	ChanMapping const  in (no_sc_input_map ());
+	ChanMapping const  out (output_map ());
+	_compare_source.assign (n_out, -1);
+	for (uint32_t o = 0; o < n_out && n_in > 0; ++o) {
+		bool           valid;
+		uint32_t const thru = _thru_map.get (DataType::AUDIO, o, &valid);
+		if (valid && thru < n_in) {
+			_compare_source[o] = thru;
+			continue;
+		}
+		uint32_t const pin = out.get_src (DataType::AUDIO, o, &valid);
+		if (!valid) {
+			continue;
+		}
+		uint32_t const i = in.get (DataType::AUDIO, pin, &valid);
+		/* e.g. mono in, stereo out: both sides compare with the one there is */
+		_compare_source[o] = valid && i < n_in ? i : o % n_in;
+	}
+}
+
+void
+PluginInsert::set_compare_mode (ArtesaCompare::Mode m)
+{
+	ArtesaCompare* c = ensure_compare ();
+	if (!c || c->mode () == m) {
+		return;
+	}
+	c->set_mode (m);
+	CompareModeChanged (); /* EMIT SIGNAL */
+}
+
+ArtesaCompare::Mode
+PluginInsert::compare_mode () const
+{
+	return _compare_owner ? _compare_owner->mode () : ArtesaCompare::Normal;
+}
+
+void
+PluginInsert::arm_compare (bool yn)
+{
+	if (ArtesaCompare* c = ensure_compare ()) {
+		c->arm (yn);
+	}
+}
+
+bool
+PluginInsert::compare_ready () const
+{
+	return _compare_owner && _compare_owner->ready ();
+}
+
+float
+PluginInsert::compare_gain_db () const
+{
+	return _compare_owner ? _compare_owner->gain_db () : 0;
 }
 
 void
@@ -1712,6 +1885,9 @@ PluginInsert::mapping_changed ()
 {
 	PluginMapChanged (); /* EMIT SIGNAL */
 	_no_inplace = check_inplace ();
+	if (_compare_owner) {
+		mapping_changed_for_compare ();
+	}
 	_session.set_dirty();
 }
 
@@ -2266,6 +2442,10 @@ PluginInsert::configure_io (ChanCount in, ChanCount out)
 	}
 
 	_delaybuffers.configure (_configured_out, _plugins.front ()->max_latency ());
+	if (_compare_owner) {
+		_compare_owner->configure (_configured_out.n_audio (), std::max (_plugins.front ()->max_latency (), effective_latency ()));
+		mapping_changed_for_compare ();
+	}
 	_latency_changed = true;
 
 	/* we don't know the analysis window size, so we must work with the

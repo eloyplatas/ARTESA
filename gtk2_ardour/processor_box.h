@@ -204,6 +204,7 @@ private:
 	Width _width;
 	PBD::ScopedConnection active_connection;
 	PBD::ScopedConnection name_connection;
+	PBD::ScopedConnection _compare_connection; ///< Artesa
 	PBD::ScopedConnection config_connection;
 	ARDOUR::PluginPresetPtr _plugin_preset_pointer;
 

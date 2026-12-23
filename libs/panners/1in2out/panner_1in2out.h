@@ -81,6 +81,7 @@ protected:
 	                               pan_t** buffers, uint32_t which);
 
 	void update ();
+	void modulate () { update (); }
 };
 
 } // namespace ARDOUR

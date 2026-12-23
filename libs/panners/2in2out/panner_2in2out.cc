@@ -165,10 +165,10 @@ Panner2in2out::update ()
 	 */
 
 	float        pos[2];
-	double       width                 = this->width ();
-	const double direction_as_lr_fract = position ();
+	double       width                 = _pannable->pan_width_control->modulated_value ();
+	const double direction_as_lr_fract = _pannable->pan_azimuth_control->modulated_value ();
 
-	double const wrange = min (position (), (1 - position ())) * 2;
+	double const wrange = min (direction_as_lr_fract, (1 - direction_as_lr_fract)) * 2;
 	if (fabs (width) > wrange) {
 		width = (width > 0 ? wrange : -wrange);
 	}

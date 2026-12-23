@@ -101,6 +101,7 @@ public:
 	std::string _current_panner_uri;
 	std::string _user_selected_panner_uri;
 	std::string _panner_gui_uri;
+	bool _was_modulated = false; ///< Artesa
 	bool _force_reselect;
 };
 

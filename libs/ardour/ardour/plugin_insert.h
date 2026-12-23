@@ -31,6 +31,8 @@
 #include "pbd/stack_allocator.h"
 #include "pbd/timing.h"
 
+#include "ardour/artesa_compare.h"
+#include "ardour/artesa_modulation.h"
 #include "ardour/ardour.h"
 #include "ardour/libardour_visibility.h"
 #include "ardour/fixed_delay.h"
@@ -264,6 +266,19 @@ public:
 		out = _configured_out;
 	}
 
+	/* Artesa: listen to what the plugin does (see ArtesaCompare). Not saved,
+	 * not exported. GUI thread. */
+	bool                can_compare () const;
+	void                set_compare_mode (ArtesaCompare::Mode);
+	ArtesaCompare::Mode compare_mode () const;
+	void                arm_compare (bool);    ///< measure while its window is open; counted
+	bool                compare_ready () const;
+	float               compare_gain_db () const;
+	PBD::Signal<void()> CompareModeChanged;
+
+	/* Artesa: which parameters a modulator moves (from ArtesaModulation) */
+	void set_mod_targets (ArtesaModTargets const* t) { _mod_targets = t; }
+
 	PBD::Signal<void(BufferSet*, BufferSet*)> AnalysisDataGathered;
 	PBD::Signal<void()> PluginIoReConfigure;
 	PBD::Signal<void()> PluginMapChanged;
@@ -360,6 +375,15 @@ private:
 	void automate_and_run (BufferSet& bufs, samplepos_t start, samplepos_t end, double speed, pframes_t nframes);
 	void connect_and_run (BufferSet& bufs, samplepos_t start, samplecnt_t end, double speed, pframes_t nframes, samplecnt_t offset, bool with_auto);
 	void bypass (BufferSet& bufs, pframes_t nframes);
+	void run_plugins (BufferSet& bufs, samplepos_t start, samplepos_t end, double speed, pframes_t nframes);
+	void apply_modulation (pframes_t nframes, samplecnt_t offset);
+	ArtesaCompare* ensure_compare ();
+	void           mapping_changed_for_compare ();
+
+	std::unique_ptr<ArtesaCompare>       _compare_owner;
+	std::atomic<ArtesaCompare*>          _compare { 0 };
+	std::vector<int>                     _compare_source; ///< per output, changed with the process lock held
+	std::atomic<ArtesaModTargets const*> _mod_targets { 0 };
 	void inplace_silence_unconnected (BufferSet&, const PinMappings&, samplecnt_t nframes, samplecnt_t offset) const;
 
 	void create_automatable_parameters ();

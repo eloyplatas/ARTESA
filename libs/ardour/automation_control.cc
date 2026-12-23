@@ -25,6 +25,7 @@
 #include "pbd/memento_command.h"
 
 #include "ardour/audioengine.h"
+#include "ardour/artesa_modulation.h"
 #include "ardour/automation_control.h"
 #include "ardour/automation_watch.h"
 #include "ardour/control_group.h"
@@ -59,6 +60,7 @@ AutomationControl::AutomationControl(ARDOUR::Session&                          s
 	, SessionHandleRef (session)
 	, _desc(desc)
 	, _no_session(false)
+	, _mod_target (0)
 {
 	if (_desc.toggled) {
 		set_flags (Controllable::Toggle);
@@ -102,6 +104,14 @@ AutomationControl::get_value() const
 	 * and actually_set_value() will have set the user-value accordingly.
 	 */
 	return Control::get_double();
+}
+
+double
+AutomationControl::modulated_value () const
+{
+	ArtesaModTarget const* const t = mod_target ();
+	double const                 v = get_value ();
+	return t ? t->apply (v, 0) : v;
 }
 
 double

@@ -14,6 +14,7 @@
  *  - lua/execute   Lua with the same bindings as Window > Scripting
  */
 
+#include <glibmm/main.h>
 #include <algorithm>
 #include <cmath>
 #include <set>
@@ -139,6 +140,9 @@ actions_execute (pt::ptree const& a, std::ostringstream& out, string& err)
 		if (ta->get_active () != *active) {
 			ta->set_active (*active);
 		}
+	} else if (*path == "Common/Quit" || *path == "Main/Close") {
+		/* these stop the server, which waits for this answer: answer first */
+		Glib::signal_timeout ().connect_once ([act] () { act->activate (); }, 200);
 	} else {
 		act->activate ();
 	}

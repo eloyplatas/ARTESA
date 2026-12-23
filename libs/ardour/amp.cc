@@ -28,6 +28,7 @@
 #include "evoral/Curve.h"
 
 #include "ardour/amp.h"
+#include "ardour/artesa_modulation.h"
 #include "ardour/audio_buffer.h"
 #include "ardour/buffer_set.h"
 #include "ardour/gain_control.h"
@@ -77,6 +78,11 @@ Amp::run (BufferSet& bufs, samplepos_t start_sample, samplepos_t /*end_sample*/,
 	if (!check_active()) {
 		/* disregard potentially prepared gain-automation. */
 		_apply_gain_automation = false;
+		return;
+	}
+
+	if (ArtesaModTarget const* t = _gain_control->mod_target ()) {
+		run_modulated (*t, bufs, start_sample, nframes);
 		return;
 	}
 
@@ -174,6 +180,50 @@ Amp::run (BufferSet& bufs, samplepos_t start_sample, samplepos_t /*end_sample*/,
 			_midi_muted = false;
 		}
 	}
+}
+
+/** Artesa: gain that follows a modulator, by straight lines between its points */
+void
+Amp::run_modulated (ArtesaModTarget const& t, BufferSet& bufs, samplepos_t start_sample, pframes_t nframes)
+{
+	gain_t const* const gab = _apply_gain_automation ? _gain_automation_buffer : 0;
+	_apply_gain_automation  = false;
+	_midi_muted             = false;
+
+	if (nframes == 0) {
+		return;
+	}
+	if (gab) {
+		_gain_control->set_value_unchecked (gab[nframes - 1]);
+	} else {
+		_gain_control->automation_run (start_sample, nframes);
+	}
+	gain_t const base = _gain_control->get_value ();
+
+	gain_t from = _current_gain;
+	for (pframes_t n = 0, k = 1; n < nframes; n += ArtesaModTarget::grid, ++k) {
+		pframes_t const cnt = std::min<pframes_t> (ArtesaModTarget::grid, nframes - n);
+		gain_t const    to  = t.apply (gab ? gab[n + cnt - 1] : base, k);
+		gain_t const    d   = (to - from) / cnt;
+		for (BufferSet::audio_iterator i = bufs.audio_begin (); i != bufs.audio_end (); ++i) {
+			Sample* const s = i->data () + n;
+			for (pframes_t x = 0; x < cnt; ++x) {
+				s[x] *= from + d * (x + 1);
+			}
+		}
+		if (_midi_amp) {
+			for (BufferSet::midi_iterator i = bufs.midi_begin (); i != bufs.midi_end (); ++i) {
+				for (MidiBuffer::iterator m = i->begin (); m != i->end (); ++m) {
+					Evoral::Event<MidiBuffer::TimeType> ev = *m;
+					if (ev.is_note_on () && ev.time () >= n && ev.time () < n + cnt) {
+						ev.scale_velocity (fabsf (to));
+					}
+				}
+			}
+		}
+		from = to;
+	}
+	_current_gain = from;
 }
 
 gain_t

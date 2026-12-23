@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include <atomic>
 #include <map>
 #include <memory>
 
@@ -42,6 +43,7 @@ namespace ARDOUR {
 class Session;
 class Automatable;
 class ControlGroup;
+struct ArtesaModTarget;
 
 /** A PBD::Controllable with associated automation data (AutomationList)
  */
@@ -114,6 +116,13 @@ public:
 
 	virtual std::string get_user_string() const;
 
+	/* Artesa: modulation (see artesa_modulation.h). It is never part of
+	 * get_value(); what processes audio asks for it. */
+	ArtesaModTarget const* mod_target () const { return _mod_target.load (std::memory_order_acquire); }
+	void                   set_mod_target (ArtesaModTarget const* t) { _mod_target.store (t, std::memory_order_release); }
+	bool                   modulated () const { return mod_target () != 0; }
+	double                 modulated_value () const; ///< at the start of the cycle
+
 	const ParameterDescriptor& desc() const { return _desc; }
 
 	const ARDOUR::Session& session() const { return _session; }
@@ -172,6 +181,7 @@ private:
 	bool pop_group ();
 	PBD::ScopedConnection _state_changed_connection;
 	bool _no_session;
+	std::atomic<ArtesaModTarget const*> _mod_target;
 };
 
 

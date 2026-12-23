@@ -75,6 +75,8 @@ public:
 	void reset_current_gain ();
 
 private:
+	void run_modulated (ArtesaModTarget const&, BufferSet&, samplepos_t start_sample, pframes_t nframes);
+
 	bool   _apply_gain_automation;
 	float  _current_gain;
 	samplepos_t _current_automation_sample;

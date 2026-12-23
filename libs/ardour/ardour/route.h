@@ -72,6 +72,7 @@ class RouteCommentEditor;
 
 namespace ARDOUR {
 
+struct ArtesaModTap;
 class Amp;
 class BeatBox;
 class DelayLine;
@@ -542,6 +543,9 @@ public:
 	   processors later in the processing chain, but that would be a
 	   special case not covered by this utility function.
 	*/
+	/** Artesa: let modulators listen to what goes through here, before mute */
+	void set_mod_tap (ArtesaModTap* t) { _mod_tap = t; }
+
 	std::shared_ptr<Processor> the_instrument() const;
 	InstrumentInfo& instrument_info() { return _instrument_info; }
 	bool instrument_fanned_out () const { return _instrument_fanned_out;}
@@ -809,6 +813,7 @@ private:
 	bool    _initial_io_setup;
 	bool    _in_sidechain_setup;
 	gain_t  _monitor_gain;
+	std::atomic<ArtesaModTap*> _mod_tap { 0 };
 
 	void add_well_known_ctrl (WellKnownCtrl, std::shared_ptr<PluginInsert>, int param);
 	void add_well_known_ctrl (WellKnownCtrl);

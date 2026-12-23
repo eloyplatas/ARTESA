@@ -18,6 +18,7 @@
 
 #include "ardour/plug_insert_base.h"
 #include "ardour/ardour.h"
+#include "ardour/artesa_modulation.h"
 #include "ardour/automation_control.h"
 #include "ardour/ladspa_plugin.h"
 #include "ardour/luaproc.h"
@@ -314,16 +315,37 @@ PlugInsertBase::PluginControl::PluginControl (Session&                        s,
 void
 PlugInsertBase::PluginControl::actually_set_value (double user_val, PBD::Controllable::GroupControlDisposition group_override)
 {
-	for (uint32_t i = 0; i < _pib->get_count (); ++i) {
-		_pib->plugin (i)->set_parameter (parameter ().id (), user_val, 0);
+	/* Artesa: a modulated parameter is set by PluginInsert::run, around this value */
+	if (!modulated ()) {
+		for (uint32_t i = 0; i < _pib->get_count (); ++i) {
+			_pib->plugin (i)->set_parameter (parameter ().id (), user_val, 0);
+		}
 	}
 
 	AutomationControl::actually_set_value (user_val, group_override);
 }
 
 void
+PlugInsertBase::PluginControl::set_plugin_value ()
+{
+	for (uint32_t i = 0; i < _pib->get_count (); ++i) {
+		_pib->plugin (i)->set_parameter (parameter ().id (), AutomationControl::get_value (), 0);
+	}
+}
+
+void
 PlugInsertBase::PluginControl::catch_up_with_external_value (double user_val)
 {
+	if (ArtesaModTarget const* t = mod_target ()) {
+		/* Artesa: a plugin (or its GUI) that repeats what modulation told it
+		 * is not the user turning a knob */
+		double const range = upper () - lower ();
+		for (uint32_t k = 0; k < std::max<uint32_t> (1, t->points); ++k) {
+			if (fabs (t->apply (AutomationControl::get_value (), k) - user_val) <= 1e-3 * range) {
+				return;
+			}
+		}
+	}
 	AutomationControl::actually_set_value (user_val, Controllable::NoGroup);
 }
 
@@ -345,6 +367,11 @@ PlugInsertBase::PluginControl::get_state () const
 double
 PlugInsertBase::PluginControl::get_value () const
 {
+	if (modulated ()) {
+		/* Artesa: the user's value, not the plugin's current one */
+		return AutomationControl::get_value ();
+	}
+
 	std::shared_ptr<Plugin> plugin = _pib->plugin ();
 
 	if (!plugin) {

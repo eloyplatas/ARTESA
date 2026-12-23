@@ -52,6 +52,8 @@
 #include "ardour/plugin.h"
 #include "ardour/variant.h"
 
+#include "ardour/artesa_compare.h"
+
 #include "widgets/ardour_button.h"
 #include "widgets/ardour_dropdown.h"
 #include "widgets/ardour_spinner.h"
@@ -144,6 +146,14 @@ protected:
 	ArdourWidgets::ArdourButton _reset_button;
 	/** a button to bypass the plugin */
 	ArdourWidgets::ArdourButton _bypass_button;
+	/** Artesa: only what the plugin changes; bypass at the same loudness; modulators */
+	ArdourWidgets::ArdourButton _delta_button;
+	ArdourWidgets::ArdourButton _matched_button;
+	ArdourWidgets::ArdourButton _modulators_button;
+	bool                        _compare_armed;
+	void update_compare ();
+	void arm_compare (bool);
+	void compare_clicked (ARDOUR::ArtesaCompare::Mode);
 	/** and self-explaining button :) */
 	ArdourWidgets::ArdourButton _pin_management_button;
 	/** a button to acquire keyboard focus */

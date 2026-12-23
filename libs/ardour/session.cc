@@ -60,6 +60,8 @@
 
 #include "temporal/types_convert.h"
 
+#include "ardour/artesa_live_output.h"
+#include "ardour/artesa_modulation.h"
 #include "ardour/amp.h"
 #include "ardour/analyser.h"
 #include "ardour/async_midi_port.h"
@@ -683,6 +685,14 @@ Session::destroy ()
 	Analyser::flush ();
 
 	_state_of_the_state = StateOfTheState (CannotSave | Deletion);
+
+	/* Artesa: complete the file while there still are locations; let go of controls */
+	if (ArtesaLiveOutput::instance ().session () == this) {
+		ArtesaLiveOutput::instance ().stop ();
+	}
+	if (ArtesaModulation::instance ().session () == this) {
+		ArtesaModulation::instance ().set_session (0);
+	}
 
 	{
 		PBD::Mutex::Lock lm (AudioEngine::instance()->process_lock ());

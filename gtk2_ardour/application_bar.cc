@@ -68,6 +68,7 @@
 
 #include "actions.h"
 #include "application_bar.h"
+#include "artesa_live_output_dialog.h"
 #include "artesa_reference_window.h"
 #include "ardour_ui.h"
 #include "debug.h"
@@ -123,6 +124,7 @@ ApplicationBar::ApplicationBar ()
 	, _feedback_alert_button (_("Feedback"))
 	, _cue_rec_enable (_("Rec Cues"), ArdourButton::led_default_elements)
 	, _clip_rec_enable (_("Rec Clips"), ArdourButton::led_default_elements)
+	, _live_output_button (ArdourButton::led_default_elements)
 	, _reference_button (_("Ref A/B"), ArdourButton::led_default_elements)
 	, _cue_play_enable (_("Play Cues"), ArdourButton::led_default_elements)
 	, _time_info_box (0)
@@ -278,6 +280,7 @@ ApplicationBar::on_parent_changed (Gtk::Widget*)
 	++col;
 
 	_table.attach (_reference_button, TCOL, 0, 1 , FILL, FILL, 3, 0);
+	_table.attach (_live_output_button, TCOL, 1, 2 , FILL, FILL, 3, 0);
 	++col;
 
 	/* editor-meter, mini-timeline and selection clock are options in the transport_hbox */
@@ -326,6 +329,24 @@ ApplicationBar::on_parent_changed (Gtk::Widget*)
 	_monitor_mute_button.set_no_show_all ();
 	_cue_rec_enable.set_no_show_all ();
 	_clip_rec_enable.set_no_show_all ();
+	_live_output_button.set_no_show_all ();
+	_live_output_button.set_name ("rude solo");
+	_live_output_button.set_sizing_text (S_("Saving 0:00:00"));
+	_live_output_button.signal_clicked.connect ([] () { ArtesaLiveOutputUI::stop (); });
+	Gtkmm2ext::UI::instance ()->set_tip (_live_output_button, _("The live output is being saved to disk. Click to finish the file."));
+	{
+		auto upd = [this] () {
+			if (ARDOUR::ArtesaLiveOutput::instance ().active ()) {
+				_live_output_button.set_text (ArtesaLiveOutputUI::status ());
+				_live_output_button.set_active_state (Gtkmm2ext::ExplicitActive);
+				_live_output_button.show ();
+			} else {
+				_live_output_button.hide ();
+			}
+		};
+		ArtesaLiveOutputUI::Changed.connect (upd);
+		upd ();
+	}
 	_reference_button.set_no_show_all ();
 	_reference_button.set_name ("monitor button");
 	_reference_button.signal_clicked.connect ([] () { ReferenceAB::instance ().set_active (!ReferenceAB::instance ().active ()); });

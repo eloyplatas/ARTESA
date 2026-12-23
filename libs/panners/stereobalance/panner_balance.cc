@@ -125,7 +125,7 @@ Pannerbalance::update ()
 		return;
 	}
 
-	float const pos = _pannable->pan_azimuth_control->get_value ();
+	float const pos = _pannable->pan_azimuth_control->modulated_value ();
 
 	if (pos == .5) {
 		desired_pos[0] = 1.0;

@@ -239,6 +239,9 @@ ProcessorEntry::ProcessorEntry (ProcessorBox* parent, std::shared_ptr<Processor>
 		output_routing_icon.hide();
 
 		_processor->ActiveChanged.connect (active_connection, invalidator (*this), std::bind (&ProcessorEntry::processor_active_changed, this), gui_context());
+		if (std::shared_ptr<PluginInsert> pi = std::dynamic_pointer_cast<PluginInsert> (_processor)) {
+			pi->CompareModeChanged.connect (_compare_connection, invalidator (*this), [this] () { _button.set_text (name (_width)); }, gui_context());
+		}
 		_processor->PropertyChanged.connect (name_connection, invalidator (*this), std::bind (&ProcessorEntry::processor_property_changed, this, _1), gui_context());
 		_processor->ConfigurationChanged.connect (config_connection, invalidator (*this), std::bind (&ProcessorEntry::processor_configuration_changed, this, _1, _2), gui_context());
 
@@ -684,7 +687,11 @@ ProcessorEntry::name (Width w) const
 
 	} else {
 		std::shared_ptr<ARDOUR::PluginInsert> pi;
-		if ((pi = std::dynamic_pointer_cast<ARDOUR::PluginInsert> (_processor)) != 0 && pi->get_count() > 1) {
+		if ((pi = std::dynamic_pointer_cast<ARDOUR::PluginInsert> (_processor)) != 0 && pi->compare_mode () != ArtesaCompare::Normal) {
+			/* Artesa: not to forget that this is not what gets exported */
+			name_display += pi->compare_mode () == ArtesaCompare::Delta ? "\u0394 " : "\u2248 ";
+		}
+		if (pi && pi->get_count() > 1) {
 			switch (w) {
 				case Wide:
 					name_display += "* ";

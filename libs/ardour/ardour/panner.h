@@ -131,6 +131,9 @@ public:
 
 	std::shared_ptr<Pannable> pannable() const { return _pannable; }
 
+	/** Artesa: called every cycle while the pan is being modulated */
+	virtual void modulate () {}
+
 	virtual void freeze ();
 	virtual void thaw ();
 

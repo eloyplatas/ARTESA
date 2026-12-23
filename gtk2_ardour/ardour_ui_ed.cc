@@ -66,6 +66,7 @@
 #include "enums_convert.h"
 #include "gui_thread.h"
 #include "actions.h"
+#include "artesa_live_output_dialog.h"
 #include "artesa_reference_window.h"
 #include "meter_patterns.h"
 #include "meterbridge.h"
@@ -692,6 +693,13 @@ ARDOUR_UI::install_dependent_actions ()
 
 	act = ActionManager::register_action (main_actions, X_("StemExport"), _("Stem export..."),  sigc::mem_fun (*editor, &PublicEditor::stem_export));
 	ActionManager::session_sensitive_actions.push_back (act);
+
+	/* Artesa */
+	act = ActionManager::register_action (main_actions, X_("SaveLiveOutput"), _("Save Live Output to Disk..."), sigc::ptr_fun (&ArtesaLiveOutputUI::toggle));
+	ActionManager::session_sensitive_actions.push_back (act);
+	ArtesaLiveOutputUI::Changed.connect ([act] () {
+		act->property_label () = ARDOUR::ArtesaLiveOutput::instance ().active () ? _("Stop Saving Live Output") : _("Save Live Output to Disk...");
+	});
 
 	act = ActionManager::register_action (main_actions, X_("QuickExport"), _("Quick Audio Export..."),  sigc::mem_fun (*editor, &PublicEditor::quick_export));
 	ActionManager::session_sensitive_actions.push_back (act);
