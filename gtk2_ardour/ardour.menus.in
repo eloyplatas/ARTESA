@@ -103,6 +103,7 @@
       <menuitem action='ToggleRollForgetCapture'/>
       <menuitem action='Record'/>
       <menuitem action='ToggleClipRecording'/>
+      <menuitem action='ToggleReference'/>
       <menuitem action='RecordPreroll'/>
       <menuitem action='RecordCountIn'/>
 #if 0
@@ -531,6 +532,7 @@
         <menuitem action='copy-playlists-for-selected-tracks'/>
       </menu>
       <separator/>
+      <menuitem action='artesa-take-lanes'/>
       <menuitem action='artesa-bounce-track'/>
       <separator/>
       <menuitem action='insert-time'/>
@@ -757,6 +759,7 @@
 
       <separator/><!-- Artesa: AI !-->
       <menuitem action='artesa-sample-search'/>
+      <menuitem action='artesa-reference'/>
 
       <separator/><!-- Plugin Related !-->
       <menuitem action='toggle-plugin-manager'/>

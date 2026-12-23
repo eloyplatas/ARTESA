@@ -26,6 +26,7 @@
 #include "ardour/amp.h"
 #include "ardour/audioengine.h"
 #include "ardour/audiofilesource.h"
+#include "ardour/artesa_comp.h"
 #include "ardour/audioplaylist.h"
 #include "ardour/audioregion.h"
 #include "ardour/debug.h"
@@ -212,6 +213,9 @@ Track::state (bool save_template) const
 		root.set_property (X_("saved-meter-point"), _saved_meter_point.value ());
 	}
 	root.set_property (X_("alignment-choice"), _alignment_choice);
+	if (_take_lanes) {
+		root.set_property (X_("artesa-take-lanes"), true);
+	}
 
 	return root;
 }
@@ -296,7 +300,22 @@ Track::set_state (const XMLNode& node, int version)
 		set_align_choice (ac, true);
 	}
 
+	bool lanes = false;
+	node.get_property (X_("artesa-take-lanes"), lanes);
+	set_take_lanes (lanes);
+
 	return 0;
+}
+
+void
+Track::set_take_lanes (bool yn)
+{
+	if (yn == _take_lanes) {
+		return;
+	}
+	_take_lanes = yn;
+	TakeLanesChanged (); /* EMIT SIGNAL */
+	_session.set_dirty ();
 }
 
 Track::FreezeRecord::~FreezeRecord ()
@@ -1143,6 +1162,8 @@ Track::use_captured_midi_sources (SourceList& srcs, CaptureInfos const & capture
 	const samplepos_t preroll_off = _session.preroll_record_trim_len ();
 	const timepos_t cstart (timepos_t (capture_info.front()->start).beats());
 
+	std::vector<std::shared_ptr<Region> > captured; /* Artesa: take lanes */
+
 	int cnt = 0;
 	for (ci = capture_info.begin(); ci != capture_info.end(); ++ci, ++cnt) {
 
@@ -1214,13 +1235,27 @@ Track::use_captured_midi_sources (SourceList& srcs, CaptureInfos const & capture
 			const timepos_t b ((*ci)->start + preroll_off);
 			midi_region->set_tempo (Temporal::TempoMap::use()->tempo_at (b.beats()));
 			midi_region->set_meter (Temporal::TempoMap::use()->meter_at (b.beats()));
+			if (_take_lanes) {
+				midi_region->set_position (timepos_t (b.beats()));
+				captured.push_back (midi_region);
+				continue;
+			}
 			pl->add_region (midi_region, timepos_t (b.beats()), 1, rmode == RecNonLayered);
 		} else {
 			const timepos_t p ((*ci)->start + preroll_off);
 			midi_region->set_tempo (Temporal::TempoMap::use()->tempo_at (p));
 			midi_region->set_meter (Temporal::TempoMap::use()->meter_at (p));
+			if (_take_lanes) {
+				midi_region->set_position (p);
+				captured.push_back (midi_region);
+				continue;
+			}
 			pl->add_region (midi_region, p, 1, rmode == RecNonLayered);
 		}
+	}
+
+	for (auto const& r : ArtesaComp::captured (*this, captured, mfs->take_id ())) {
+		pl->add_region (r, r->position (), 1, rmode == RecNonLayered);
 	}
 
 	pl->thaw ();
@@ -1293,6 +1328,8 @@ Track::use_captured_audio_sources (SourceList& srcs, CaptureInfos const & captur
 	samplecnt_t buffer_position = afs->last_capture_start_sample ();
 	CaptureInfos::const_iterator ci;
 
+	std::vector<std::shared_ptr<Region> > captured; /* Artesa: take lanes */
+
 	int cnt = 0;
 	for (ci = capture_info.begin(); ci != capture_info.end(); ++ci, ++cnt) {
 
@@ -1328,10 +1365,20 @@ Track::use_captured_audio_sources (SourceList& srcs, CaptureInfos const & captur
 		const timepos_t p ((*ci)->start + preroll_off);
 		region->set_tempo (Temporal::TempoMap::use()->tempo_at (p));
 		region->set_meter (Temporal::TempoMap::use()->meter_at (p));
-		pl->add_region (region, p, 1, RecNonLayered == rmode);
-		pl->set_layer (region, DBL_MAX);
+		if (_take_lanes) {
+			region->set_position (p);
+			captured.push_back (region);
+		} else {
+			pl->add_region (region, p, 1, RecNonLayered == rmode);
+			pl->set_layer (region, DBL_MAX);
+		}
 
 		buffer_position += (*ci)->samples;
+	}
+
+	for (auto const& r : ArtesaComp::captured (*this, captured, afs->take_id ())) {
+		pl->add_region (r, r->position (), 1, RecNonLayered == rmode);
+		pl->set_layer (r, DBL_MAX);
 	}
 
 	pl->thaw ();

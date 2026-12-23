@@ -3180,7 +3180,7 @@ MCPHttpServer::start ()
 #endif
 
 	_info.port      = _port;
-	/* Artesa: only this machine may connect (there is no authentication) */
+	/* Artesa: only this machine may connect; see also refuse_request() */
 	_info.iface     = "127.0.0.1";
 	_info.protocols = _protocols;
 	_info.gid       = -1;
@@ -3273,6 +3273,112 @@ MCPHttpServer::erase_client (struct lws* wsi)
 	}
 }
 
+void
+MCPHttpServer::set_access_key (std::string const& key)
+{
+	std::lock_guard<std::mutex> lm (_access_key_lock);
+	_access_key = key;
+}
+
+/* Artesa: listening on 127.0.0.1 is not enough. Any web page open in a browser
+ * on this machine can send requests to 127.0.0.1 (and, with DNS rebinding, read
+ * the answers), and these tools can run Lua. So, as the MCP specification asks:
+ *  - Host must be a loopback name (stops DNS rebinding),
+ *  - Origin, which browsers always send in a cross-site POST, must be loopback,
+ *  - the body must be declared as JSON (a page cannot do that without a
+ *    CORS preflight, which is refused),
+ * and, if the user asked for it, the access key must be right.
+ */
+static std::string
+request_header (struct lws* wsi, enum lws_token_indexes token, bool& present, bool& too_long)
+{
+	char      buf[512];
+	int const total = lws_hdr_total_length (wsi, token);
+	present         = total > 0;
+	too_long        = false;
+	if (!present) {
+		return std::string ();
+	}
+	if (lws_hdr_copy (wsi, buf, sizeof (buf), token) < 0) {
+		too_long = true;
+		return std::string ();
+	}
+	return buf;
+}
+
+/** host or host:port, a loopback name? */
+static bool
+is_loopback_authority (std::string a)
+{
+	std::string port;
+	if (!a.empty () && a[0] == '[') {
+		size_t const e = a.find (']');
+		if (e == std::string::npos) {
+			return false;
+		}
+		port = a.substr (e + 1);
+		a    = a.substr (0, e + 1);
+	} else {
+		size_t const c = a.find (':');
+		if (c != std::string::npos) {
+			port = a.substr (c);
+			a    = a.substr (0, c);
+		}
+	}
+	if (!port.empty () && (port[0] != ':' || port.find_first_not_of ("0123456789", 1) != std::string::npos)) {
+		return false;
+	}
+	for (char& c : a) {
+		c = g_ascii_tolower (c);
+	}
+	return a == "127.0.0.1" || a == "localhost" || a == "[::1]";
+}
+
+/** 0 to go on, or the HTTP status to refuse the request with */
+int
+MCPHttpServer::refuse_request (struct lws* wsi) const
+{
+	bool present, too_long;
+
+	std::string const host = request_header (wsi, WSI_TOKEN_HOST, present, too_long);
+	if (!present || too_long || !is_loopback_authority (host)) {
+		return 403;
+	}
+
+	std::string const origin = request_header (wsi, WSI_TOKEN_ORIGIN, present, too_long);
+	if (present) {
+		size_t const s = origin.find ("://");
+		if (too_long || s == std::string::npos) {
+			return 403;
+		}
+		std::string const scheme = origin.substr (0, s);
+		if ((scheme != "http" && scheme != "https") || !is_loopback_authority (origin.substr (s + 3))) {
+			return 403;
+		}
+	}
+
+	std::string key;
+	{
+		std::lock_guard<std::mutex> lm (_access_key_lock);
+		key = _access_key;
+	}
+	if (!key.empty ()) {
+		std::string const auth = request_header (wsi, WSI_TOKEN_HTTP_AUTHORIZATION, present, too_long);
+		std::string const want = "Bearer " + key;
+		if (!present || too_long || auth.size () != want.size ()) {
+			return 401;
+		}
+		unsigned char diff = 0; /* constant time */
+		for (size_t i = 0; i < want.size (); ++i) {
+			diff |= (unsigned char)auth[i] ^ (unsigned char)want[i];
+		}
+		if (diff) {
+			return 401;
+		}
+	}
+	return 0;
+}
+
 int
 MCPHttpServer::handle_http (struct lws* wsi, ClientContext& ctx)
 {
@@ -3283,6 +3389,13 @@ MCPHttpServer::handle_http (struct lws* wsi, ClientContext& ctx)
 
 	char        uri[1024];
 	std::string path;
+
+	if (int const status = refuse_request (wsi)) {
+		if (_debug_level.load () > 0) {
+			PBD::warning << "MCPHttp: refused a request (HTTP " << status << ")" << endmsg;
+		}
+		return send_http_status (wsi, status);
+	}
 
 	if (lws_hdr_copy (wsi, uri, sizeof (uri), WSI_TOKEN_GET_URI) > 0) {
 		path = uri;
@@ -3299,6 +3412,12 @@ MCPHttpServer::handle_http (struct lws* wsi, ClientContext& ctx)
 		path = uri;
 
 		if (path == "/mcp") {
+			bool        present, too_long;
+			std::string ct = request_header (wsi, WSI_TOKEN_HTTP_CONTENT_TYPE, present, too_long);
+			ct             = ct.substr (0, ct.find_first_of ("; \t"));
+			if (g_ascii_strcasecmp (ct.c_str (), "application/json")) {
+				return send_http_status (wsi, 415);
+			}
 			ctx.mcp_post = true;
 			return 0;
 		}
@@ -3316,6 +3435,9 @@ MCPHttpServer::handle_http_body (struct lws* /*wsi*/, ClientContext& ctx, void* 
 		return 0;
 	}
 
+	if (ctx.request_body.size () + len > 64 * 1024 * 1024) {
+		return -1; /* no real request is this large */
+	}
 	ctx.request_body.append (static_cast<char*> (in), len);
 	return 0;
 }

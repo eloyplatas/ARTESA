@@ -68,6 +68,7 @@
 
 #include "actions.h"
 #include "application_bar.h"
+#include "artesa_reference_window.h"
 #include "ardour_ui.h"
 #include "debug.h"
 #include "gui_object.h"
@@ -122,6 +123,7 @@ ApplicationBar::ApplicationBar ()
 	, _feedback_alert_button (_("Feedback"))
 	, _cue_rec_enable (_("Rec Cues"), ArdourButton::led_default_elements)
 	, _clip_rec_enable (_("Rec Clips"), ArdourButton::led_default_elements)
+	, _reference_button (_("Ref A/B"), ArdourButton::led_default_elements)
 	, _cue_play_enable (_("Play Cues"), ArdourButton::led_default_elements)
 	, _time_info_box (0)
 	, _editor_meter_peak_display()
@@ -275,6 +277,9 @@ ApplicationBar::on_parent_changed (Gtk::Widget*)
 	_table.attach (_clip_rec_enable, TCOL, 0, 1 , FILL, FILL, 3, 0);
 	++col;
 
+	_table.attach (_reference_button, TCOL, 0, 1 , FILL, FILL, 3, 0);
+	++col;
+
 	/* editor-meter, mini-timeline and selection clock are options in the transport_hbox */
 	_transport_hbox.set_spacing (3);
 	_table.attach (_transport_hbox, TCOL, 0, 2, EXPAND|FILL, EXPAND|FILL, hpadding, 0);
@@ -321,6 +326,24 @@ ApplicationBar::on_parent_changed (Gtk::Widget*)
 	_monitor_mute_button.set_no_show_all ();
 	_cue_rec_enable.set_no_show_all ();
 	_clip_rec_enable.set_no_show_all ();
+	_reference_button.set_no_show_all ();
+	_reference_button.set_name ("monitor button");
+	_reference_button.signal_clicked.connect ([] () { ReferenceAB::instance ().set_active (!ReferenceAB::instance ().active ()); });
+	Gtkmm2ext::UI::instance ()->set_tip (_reference_button, _("Hear the reference track instead of the mix (Window > Reference A/B)"));
+	{
+		/* only there when the session has references */
+		auto upd = [this] () {
+			ReferenceAB& r = ReferenceAB::instance ();
+			_reference_button.set_active_state (r.active () ? Gtkmm2ext::ExplicitActive : Gtkmm2ext::Off);
+			if (r.current () >= 0) {
+				_reference_button.show ();
+			} else {
+				_reference_button.hide ();
+			}
+		};
+		ReferenceAB::instance ().Changed.connect (upd);
+		upd ();
+	}
 	_cue_play_enable.set_no_show_all ();
 	_cuectrl_spacer.set_no_show_all ();
 	_mini_timeline.set_no_show_all();

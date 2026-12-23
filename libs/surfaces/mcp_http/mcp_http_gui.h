@@ -20,6 +20,8 @@
 #define _ardour_surface_mcp_http_gui_h_
 
 #include <ytkmm/box.h>
+#include <ytkmm/button.h>
+#include <ytkmm/checkbutton.h>
 #include <ytkmm/comboboxtext.h>
 #include <ytkmm/label.h>
 #include <ytkmm/spinbutton.h>
@@ -43,6 +45,8 @@ private:
 	Gtk::Label        _endpoint_label;
 	Gtk::SpinButton   _port_entry;
 	Gtk::ComboBoxText _debug_combo;
+	Gtk::CheckButton  _key_check;
+	Gtk::Button       _key_renew;
 	Gtk::Label        _hint_label;
 
 	void refresh_connection_info ();
@@ -50,6 +54,8 @@ private:
 	void port_activate ();
 	bool port_focus_out (GdkEventFocus*);
 	void debug_changed ();
+	void key_toggled ();
+	void key_renew ();
 };
 
 } // namespace ArdourSurface

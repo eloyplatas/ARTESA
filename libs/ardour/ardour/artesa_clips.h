@@ -10,12 +10,16 @@
 #pragma once
 
 #include <cstdint>
+#include <memory>
+#include <string>
 
 #include "ardour/libardour_visibility.h"
 
 namespace ARDOUR {
 
+class Region;
 class Session;
+class Trigger;
 
 /** Artesa: additions to the clip (cue) page. */
 namespace ArtesaClips {
@@ -40,6 +44,22 @@ LIBARDOUR_API void apply_scene (Session&, int32_t scene);
 /** Called when the transport stops: turn the clip launches logged while
  * recording (TriggerBox::clip_records) into regions on the tracks. */
 LIBARDOUR_API void flush_clip_recording (Session&);
+
+/** Quantize the notes of a MIDI clip, with swing. */
+struct LIBARDOUR_API QuantizeParams {
+	int    grid     = 16;    ///< note value of the grid: 4, 8, 16, 32
+	bool   triplet  = false;
+	double strength = 1.0;   ///< 0..1, how far notes move to the grid
+	double swing    = 0.5;   ///< 0.5 (straight) .. 0.75: where the off-beat falls in each pair of steps
+	bool   ends     = false; ///< quantize note ends too (otherwise notes keep their length)
+};
+
+/** Undoable. If the notes are also used elsewhere (the timeline, another
+ * slot), the clip gets its own copy first and `replacement` is the region to
+ * put in the slot (null when the slot's region was edited in place).
+ * @return number of notes changed, or -1 with `error` set. */
+LIBARDOUR_API int quantize_clip (Session&, std::shared_ptr<Trigger>, QuantizeParams const&,
+                                 std::shared_ptr<Region>& replacement, std::string& error);
 
 } // namespace ArtesaClips
 } // namespace ARDOUR

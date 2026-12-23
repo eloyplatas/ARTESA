@@ -27,12 +27,14 @@ using namespace ArdourSurface;
 MCPHttpGUI::MCPHttpGUI (MCPHttp& cp)
 	: Gtk::VBox ()
 	, _cp (cp)
-	, _table (4, 2, false)
+	, _table (5, 2, false)
+	, _key_check (_("Require an access key"))
+	, _key_renew (_("New key"))
 	, _hint_label ("")
 {
 	set_border_width (12);
 	set_spacing (10);
-	set_size_request (500, 280);
+	set_size_request (510, 320);
 	_table.set_row_spacings (6);
 	_table.set_col_spacings (10);
 
@@ -75,22 +77,26 @@ MCPHttpGUI::MCPHttpGUI (MCPHttp& cp)
 	_debug_combo.set_active (_cp.debug_level ());
 	_table.attach (_debug_combo, 1, 2, row, row + 1, Gtk::FILL | Gtk::EXPAND, Gtk::AttachOptions (0), 4, 2);
 
+	++row;
+
+	_key_check.set_active (_cp.require_key ());
+	_key_renew.set_sensitive (_cp.require_key ());
+	_table.attach (_key_check, 0, 1, row, row + 1, Gtk::FILL, Gtk::AttachOptions (0), 4, 2);
+	_table.attach (_key_renew, 1, 2, row, row + 1, Gtk::FILL, Gtk::AttachOptions (0), 4, 2);
+
 	_hint_label.set_alignment (0.0f, 0.5f);
 	_hint_label.set_line_wrap (true);
-	_hint_label.set_width_chars (90);
-	_hint_label.set_max_width_chars (100);
+	_hint_label.set_size_request (480, -1);
 	_hint_label.set_selectable (true);
-	_hint_label.set_text (
-	    _("Client setup:\n"
-	       "Transport: HTTP (Streamable HTTP)\n"
-	       "Endpoint: ") +
-	    _cp.endpoint_url () + "\n" + _("[mcp_servers.ardour_http]\nurl = \"") + _cp.endpoint_url () + "\"");
+	refresh_connection_info ();
 
 	pack_start (_table, false, false, 0);
 	pack_start (_hint_label, false, false, 0);
 
 	_port_entry.signal_activate ().connect (sigc::mem_fun (*this, &MCPHttpGUI::port_activate));
 	_port_entry.signal_focus_out_event ().connect (sigc::mem_fun (*this, &MCPHttpGUI::port_focus_out));
+	_key_check.signal_toggled ().connect (sigc::mem_fun (*this, &MCPHttpGUI::key_toggled));
+	_key_renew.signal_clicked ().connect (sigc::mem_fun (*this, &MCPHttpGUI::key_renew));
 	_debug_combo.signal_changed ().connect (sigc::mem_fun (*this, &MCPHttpGUI::debug_changed));
 }
 
@@ -102,11 +108,14 @@ void
 MCPHttpGUI::refresh_connection_info ()
 {
 	_endpoint_label.set_text (_cp.endpoint_url ());
-	_hint_label.set_text (
-	    _("Client setup:\n"
-	       "Transport: HTTP (Streamable HTTP)\n"
-	       "Endpoint: ") +
-	    _cp.endpoint_url () + "\n" + _("[mcp_servers.ardour_http]\nurl = \"") + _cp.endpoint_url () + "\"");
+	std::string const cmd = "claude mcp add --transport http artesa " + _cp.endpoint_url ();
+	std::string       t   = std::string (_("Client setup (transport: Streamable HTTP). With Claude Code:")) + "\n" + cmd;
+	if (_cp.require_key ()) {
+		t += " --header \"Authorization: Bearer " + _cp.access_key () + "\"";
+		t += std::string ("\n\n") + _("Clients must send the header \"Authorization: Bearer <key>\".");
+	}
+	t += std::string ("\n\n") + _("Only programs on this computer can connect. Requests from web pages are always refused; the key also keeps out other users of this computer.");
+	_hint_label.set_text (t);
 }
 
 void
@@ -146,6 +155,21 @@ MCPHttpGUI::debug_changed ()
 		return;
 	}
 	_cp.set_debug_level (level);
+}
+
+void
+MCPHttpGUI::key_toggled ()
+{
+	_cp.set_require_key (_key_check.get_active ());
+	_key_renew.set_sensitive (_cp.require_key ());
+	refresh_connection_info ();
+}
+
+void
+MCPHttpGUI::key_renew ()
+{
+	_cp.renew_access_key ();
+	refresh_connection_info ();
 }
 
 void*

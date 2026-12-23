@@ -20,6 +20,7 @@
 #define _ardour_surface_mcp_http_server_h_
 
 #include <atomic>
+#include <mutex>
 #include <stdint.h>
 #include <string>
 #include <thread>
@@ -50,6 +51,8 @@ public:
 	int  stop ();
 	void set_debug_level (int);
 	int  debug_level () const;
+	/** Artesa: with a key, every request must carry "Authorization: Bearer <key>". Empty: no key. */
+	void set_access_key (std::string const&);
 
 private:
 	struct ClientContext {
@@ -71,6 +74,8 @@ private:
 	ClientMap                        _clients;
 	std::thread                      _service_thread;
 	bool                             _running;
+	std::string                      _access_key;
+	mutable std::mutex               _access_key_lock;
 
 	void run ();
 
@@ -78,6 +83,7 @@ private:
 	void           erase_client (struct lws*);
 
 	int callback (struct lws*, enum lws_callback_reasons, void*, void*, size_t);
+	int refuse_request (struct lws*) const;
 	int handle_http (struct lws*, ClientContext&);
 	int handle_http_body (struct lws*, ClientContext&, void*, size_t);
 	int handle_http_body_completion (struct lws*, ClientContext&);

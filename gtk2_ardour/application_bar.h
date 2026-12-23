@@ -149,6 +149,7 @@ private:
 	ArdourWidgets::ArdourVSpacer  _cuectrl_spacer;
 	ArdourWidgets::ArdourButton   _cue_rec_enable;
 	ArdourWidgets::ArdourButton   _clip_rec_enable;
+	ArdourWidgets::ArdourButton   _reference_button; ///< Artesa: A/B
 	ArdourWidgets::ArdourButton   _cue_play_enable;
 	Gtk::HBox                     _left_hbox;
 	Gtk::HBox                     _transport_hbox;

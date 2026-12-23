@@ -51,6 +51,8 @@
 #include "control_point.h"
 #include "editing.h"
 #include "artesa_bounce_track.h"
+#include "artesa_reference_window.h"
+#include "artesa_take_lanes.h"
 #include "editor.h"
 #include "gui_thread.h"
 #include "luainstance.h"
@@ -331,6 +333,8 @@ Editor::register_actions ()
 	reg_sens (editor_actions, "zoom_10_min", _("Zoom to 10 min"), sigc::bind (sigc::mem_fun(*this, &Editor::set_zoom_preset), 10 * 60 * 1000));
 
 	/* Artesa */
+	act = reg_sens (editor_actions, "artesa-take-lanes", _("Show/Hide Take Lanes"), sigc::ptr_fun (&TakeLanes::toggle_selected));
+	ActionManager::track_selection_sensitive_actions.push_back (act);
 	act = reg_sens (editor_actions, "artesa-bounce-track", _("Bounce Track..."), sigc::ptr_fun (&ArtesaBounce::bounce_selected_tracks));
 	ActionManager::track_selection_sensitive_actions.push_back (act);
 
@@ -448,6 +452,7 @@ Editor::register_actions ()
 			sigc::mem_fun (*ARDOUR_UI::instance(), &ARDOUR_UI::toggle_errors));
 
 	/* Artesa: search the sample folders by words or by sound (CLAP) */
+	reg_sens (editor_actions, "artesa-reference", _("Reference A/B..."), [] () { ReferenceWindow::instance ().present (); });
 	reg_sens (editor_actions, "artesa-sample-search", _("Sample Search..."), sigc::mem_fun (*this, &Editor::show_sample_search));
 
 	reg_sens (editor_actions, "alternate-tab-to-transient-forwards", _("Move to Next Transient"), sigc::bind (sigc::mem_fun(*this, &Editor::tab_to_transient), true));

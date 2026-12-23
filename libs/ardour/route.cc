@@ -49,6 +49,7 @@
 #include "pbd/unwind.h"
 
 #include "ardour/amp.h"
+#include "ardour/artesa_reference.h"
 #include "ardour/audio_buffer.h"
 #include "ardour/audio_track.h"
 #include "ardour/audio_port.h"
@@ -781,6 +782,11 @@ Route::run_route (samplepos_t start_sample, samplepos_t end_sample, pframes_t nf
 	/* run processor chain */
 
 	process_output_buffers (bufs, start_sample, end_sample, nframes, gain_automation_ok, run_disk_reader);
+
+	/* Artesa: A/B with a reference track, after everything the master does */
+	if (is_master ()) {
+		ArtesaReference::instance ().run (*this, start_sample, nframes);
+	}
 
 	/* map events (e.g. MIDI-CC) back to control-parameters */
 	update_controls (bufs);

@@ -190,6 +190,11 @@ public:
 	PBD::Signal<void()> FreezeChange;
 	PBD::Signal<void()> PlaylistChanged;
 	PBD::Signal<void()> PlaylistAdded;
+
+	/* Artesa: take lanes (see artesa_comp.h) */
+	bool take_lanes () const { return _take_lanes; }
+	void set_take_lanes (bool yn);
+	PBD::Signal<void()> TakeLanesChanged;
 	PBD::Signal<void()> SpeedChanged;
 	PBD::Signal<void()> AlignmentStyleChanged;
 	PBD::Signal<void()> ChanCountChanged;
@@ -243,6 +248,7 @@ protected:
 	virtual void monitoring_changed (bool, PBD::Controllable::GroupControlDisposition);
 
 	AlignChoice _alignment_choice;
+	bool        _take_lanes = false; ///< Artesa
 	void set_align_choice_from_io ();
 
 	void use_captured_audio_sources (SourceList&, CaptureInfos const &);

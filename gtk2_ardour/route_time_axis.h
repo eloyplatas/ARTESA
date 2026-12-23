@@ -73,6 +73,8 @@ class TimeSelection;
 class RouteGroupMenu;
 class ItemCounts;
 
+class TakeLanes;
+
 class RouteTimeAxisView : public RouteUI, public StripableTimeAxisView
 {
 public:
@@ -124,6 +126,10 @@ public:
 	virtual std::shared_ptr<AutomationTimeAxisView> automation_child(Evoral::Parameter param, PBD::ID ctrl_id = PBD::ID(0));
 
 	StreamView*         view() const { return _view; }
+
+	/* Artesa: take lanes */
+	void add_lane (std::shared_ptr<TimeAxisView> v) { add_child (v); }
+	void drop_lane (std::shared_ptr<TimeAxisView> v) { remove_child (v); }
 	std::shared_ptr<ARDOUR::RouteGroup> route_group() const;
 	std::shared_ptr<ARDOUR::Playlist> playlist() const;
 
@@ -245,6 +251,7 @@ protected:
 	bool can_edit_name() const;
 
 	StreamView*           _view;
+	std::unique_ptr<TakeLanes> _take_lanes_ui; ///< Artesa
 
 	Gtk::HBox   other_button_hbox;
 	Gtk::Table  button_table;

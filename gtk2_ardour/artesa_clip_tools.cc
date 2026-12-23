@@ -32,6 +32,7 @@
 
 #include "ardour/artesa_clips.h"
 #include "ardour/audioregion.h"
+#include "ardour/midi_region.h"
 #include "ardour/audiosource.h"
 #include "ardour/filter.h"
 #include "ardour/session.h"
@@ -104,7 +105,21 @@ replace_clip_region (std::shared_ptr<Trigger> t, std::shared_ptr<Region> region,
 	uint32_t const                    slot = t->index ();
 	std::shared_ptr<Trigger::UIState> st (new Trigger::UIState ());
 	t->get_ui_state (*st);
-	st->name = name;
+	/* get_ui_state() has what the trigger is using; take changes that it has
+	 * not picked up yet, too */
+	st->launch_style              = t->launch_style ();
+	st->follow_action0            = t->follow_action0 ();
+	st->follow_action1            = t->follow_action1 ();
+	st->follow_action_probability = t->follow_action_probability ();
+	st->follow_count              = t->follow_count ();
+	st->follow_length             = t->follow_length ();
+	st->use_follow_length         = t->use_follow_length ();
+	st->quantization              = t->quantization ();
+	st->legato                    = t->legato ();
+	st->velocity_effect           = t->velocity_effect ();
+	st->stretchable               = t->stretchable ();
+	st->cue_isolated              = t->cue_isolated ();
+	st->name                      = name;
 	AudioTrigger* at    = dynamic_cast<AudioTrigger*> (t.get ());
 	double const  beats = at ? at->segment_beatcnt () : 0;
 
@@ -572,6 +587,127 @@ open_stems (std::shared_ptr<Trigger> t, Session* s)
 	d->present ();
 }
 
+/* ----------------------------------------------------------------- quantize */
+
+class QuantizeClipDialog : public ArdourDialog
+{
+public:
+	QuantizeClipDialog (std::shared_ptr<Trigger> t, Session* s)
+		: ArdourDialog (_("Quantize Clip"))
+		, _trigger (t)
+		, _strength (0, 101, 1)
+		, _swing (50, 76, 1)
+		, _triplet (_("Triplets"))
+		, _ends (_("Quantize note ends too"))
+	{
+		set_session (s);
+		Gtk::Label* info = Gtk::manage (new Gtk::Label (string_compose (
+		    _("Clip '%1'. The clip can keep playing while you try settings. Undo (Ctrl+Z) takes back each one.\n"
+		      "Swing: 50 is straight, 66 is a triplet feel, 75 is the most. It delays every other grid step."),
+		    t->name ())));
+		info->set_line_wrap (true);
+		info->set_alignment (0, 0.5);
+		info->set_size_request (380, -1);
+
+		_grid.append ("1/4");
+		_grid.append ("1/8");
+		_grid.append ("1/16");
+		_grid.append ("1/32");
+		_grid.set_active (last_grid);
+		_strength.set_value (last_strength);
+		_swing.set_value (last_swing);
+		_triplet.set_active (last_triplet);
+		_ends.set_active (last_ends);
+		for (Gtk::HScale* sc : { &_strength, &_swing }) {
+			sc->set_digits (0);
+			sc->set_value_pos (Gtk::POS_RIGHT);
+			sc->set_size_request (220, -1);
+		}
+
+		Gtk::Table* tb = Gtk::manage (new Gtk::Table (4, 3));
+		tb->set_spacings (6);
+		int  row = 0;
+		auto add = [&] (string const& l, Gtk::Widget& w) {
+			Gtk::Label* lb = Gtk::manage (new Gtk::Label (l));
+			lb->set_alignment (1, 0.5);
+			tb->attach (*lb, 0, 1, row, row + 1, Gtk::FILL, Gtk::FILL);
+			tb->attach (w, 1, 2, row, row + 1, Gtk::EXPAND | Gtk::FILL, Gtk::FILL);
+			++row;
+		};
+		add (_("Grid:"), _grid);
+		tb->attach (_triplet, 2, 3, 0, 1, Gtk::FILL, Gtk::FILL);
+		add (_("Strength (%):"), _strength);
+		add (_("Swing (%):"), _swing);
+		tb->attach (_ends, 1, 3, row, row + 1, Gtk::FILL, Gtk::FILL);
+
+		_status.set_alignment (0, 0.5);
+		_status.set_line_wrap (true);
+		get_vbox ()->set_spacing (8);
+		get_vbox ()->pack_start (*info, false, false);
+		get_vbox ()->pack_start (*tb, false, false);
+		get_vbox ()->pack_start (_status, false, false);
+		add_button (Gtk::Stock::CLOSE, Gtk::RESPONSE_CANCEL);
+		add_button (_("Quantize"), Gtk::RESPONSE_OK);
+		show_all ();
+	}
+
+	void on_response (int r)
+	{
+		if (r != Gtk::RESPONSE_OK) {
+			ArdourDialog::on_response (r);
+			return;
+		}
+		last_grid     = std::max (0, _grid.get_active_row_number ());
+		last_strength = _strength.get_value ();
+		last_swing    = _swing.get_value ();
+		last_triplet  = _triplet.get_active ();
+		last_ends     = _ends.get_active ();
+
+		ArtesaClips::QuantizeParams p;
+		p.grid     = 4 << last_grid;
+		p.strength = last_strength / 100.0;
+		p.swing    = last_swing / 100.0;
+		p.triplet  = last_triplet;
+		p.ends     = last_ends;
+		string    err;
+		int const n = ArtesaClipTools::quantize (_trigger, _session, p, err);
+		_status.set_text (n < 0 ? err : string_compose (_("Done: %1 notes changed."), n));
+	}
+
+private:
+	std::shared_ptr<Trigger> _trigger;
+	Gtk::ComboBoxText        _grid;
+	Gtk::HScale              _strength;
+	Gtk::HScale              _swing;
+	Gtk::CheckButton         _triplet;
+	Gtk::CheckButton         _ends;
+	Gtk::Label               _status;
+
+	static int    last_grid;
+	static double last_strength;
+	static double last_swing;
+	static bool   last_triplet;
+	static bool   last_ends;
+};
+
+int    QuantizeClipDialog::last_grid     = 2;
+double QuantizeClipDialog::last_strength = 100;
+double QuantizeClipDialog::last_swing    = 50;
+bool   QuantizeClipDialog::last_triplet  = false;
+bool   QuantizeClipDialog::last_ends     = false;
+
+void
+open_quantize (std::shared_ptr<Trigger> t, Session* s)
+{
+	QuantizeClipDialog* d = new QuantizeClipDialog (t, s);
+	d->signal_response ().connect ([d] (int r) {
+		if (r != Gtk::RESPONSE_OK) {
+			Glib::signal_idle ().connect_once ([d] () { delete d; });
+		}
+	});
+	d->present ();
+}
+
 /* ------------------------------------------------------------------- scenes */
 
 class SceneDialog : public ArdourDialog
@@ -644,10 +780,30 @@ private:
 
 } // namespace
 
+int
+ArtesaClipTools::quantize (std::shared_ptr<Trigger> t, Session* s, ArtesaClips::QuantizeParams const& p, string& error)
+{
+	if (!t || !s) {
+		error = _("No clip");
+		return -1;
+	}
+	std::shared_ptr<Region> nr;
+	int const               n = ArtesaClips::quantize_clip (*s, t, p, nr, error);
+	if (n > 0 && nr) {
+		replace_clip_region (t, nr, t->name ());
+	}
+	return n;
+}
+
 void
 ArtesaClipTools::add_clip_menu_items (Gtk::Menu_Helpers::MenuList& items, std::shared_ptr<Trigger> t, Session* s)
 {
 	using namespace Gtk::Menu_Helpers;
+	if (t && s && std::dynamic_pointer_cast<MidiRegion> (t->the_region ())) {
+		items.push_back (SeparatorElem ());
+		items.push_back (MenuElem (_("Quantize and Swing..."), sigc::bind (&open_quantize, t, s)));
+		return;
+	}
 	if (!t || !s || !std::dynamic_pointer_cast<AudioRegion> (t->the_region ())) {
 		return;
 	}

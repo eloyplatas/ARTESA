@@ -66,6 +66,7 @@
 #include "enums_convert.h"
 #include "gui_thread.h"
 #include "actions.h"
+#include "artesa_reference_window.h"
 #include "meter_patterns.h"
 #include "meterbridge.h"
 #include "keyeditor.h"
@@ -540,6 +541,11 @@ ARDOUR_UI::install_actions ()
 			ta->set_active (ARDOUR::TriggerBox::clip_recording ());
 		}
 	}, gui_context ());
+	/* Artesa: hear the reference track instead of the mix */
+	act = ActionManager::register_action (transport_actions, X_("ToggleReference"), _("Mix / Reference (A/B)"), [] () {
+		ReferenceAB::instance ().set_active (!ReferenceAB::instance ().active ());
+	});
+	ActionManager::session_sensitive_actions.push_back (act);
 	act = ActionManager::register_toggle_action (transport_actions, X_("ToggleClick"), _("Click"), sigc::mem_fun(*this, &ARDOUR_UI::click_action_toggled));
 	ActionManager::session_sensitive_actions.push_back (act);
 	ActionManager::transport_sensitive_actions.push_back (act);

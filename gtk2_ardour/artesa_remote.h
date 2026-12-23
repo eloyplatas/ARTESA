@@ -39,6 +39,9 @@ void init ();
 /* parts, one per file */
 void register_core_tools ();     ///< actions, controls, automation, Lua
 void register_feature_tools ();  ///< restoration, stems, jobs, presets
+void register_cue_tools ();      ///< Cue page: clips and scenes
+void register_reference_tools (); ///< A/B with reference tracks
+void register_take_tools ();     ///< take lanes and comping
 void register_session_tools ();  ///< export, video, groups, VCAs, ports
 
 /* ---- helpers shared by the tool files ---- */

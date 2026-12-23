@@ -22,11 +22,16 @@
 
 #include "ardour/artesa_clips.h"
 #include "ardour/audioregion.h"
+#include "ardour/midi_model.h"
+#include "ardour/midi_region.h"
+#include "ardour/midi_source.h"
 #include "ardour/playlist.h"
+
 #include "ardour/rb_effect.h"
 #include "ardour/region_factory.h"
 #include "ardour/route.h"
 #include "ardour/session.h"
+#include "ardour/session_playlists.h"
 #include "ardour/timefx_request.h"
 #include "ardour/track.h"
 #include "ardour/triggerbox.h"
@@ -292,4 +297,142 @@ ArtesaClips::flush_clip_recording (Session& s)
 	if (in_command) {
 		s.commit_reversible_command ();
 	}
+}
+
+/* ---- quantize ---- */
+
+namespace {
+
+/** is the source of this slot's region used by anything else? */
+bool
+source_shared (Session& s, Trigger const& t, std::shared_ptr<Source> src)
+{
+	if (s.playlists ()->source_use_count (src) > 0) {
+		return true;
+	}
+	std::shared_ptr<RouteList const> rl = s.get_routes ();
+	for (auto const& r : *rl) {
+		std::shared_ptr<TriggerBox> box = r->triggerbox ();
+		if (!box) {
+			continue;
+		}
+		for (int32_t n = 0; n < TriggerBox::default_triggers_per_box; ++n) {
+			TriggerPtr x = box->trigger (n);
+			if (x && x.get () != &t && x->the_region () && x->the_region ()->uses_source (src)) {
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+/** Nearest step of a grid whose odd steps are delayed by the swing. */
+int64_t
+to_grid (int64_t ticks, double step, double swing)
+{
+	/* a swung note is at most half a step late: it still belongs to its own
+	 * step, so quantizing again with another swing moves it correctly */
+	int64_t const n     = (int64_t) ceil (ticks / step - 0.5 - 1e-6);
+	double const  delay = (n % 2) ? (swing - 0.5) * 2.0 * step : 0.0;
+	return llrint (n * step + delay);
+}
+
+} // namespace
+
+int
+ArtesaClips::quantize_clip (Session& s, std::shared_ptr<Trigger> t, QuantizeParams const& p,
+                            std::shared_ptr<Region>& replacement, std::string& error)
+{
+	replacement.reset ();
+	std::shared_ptr<MidiRegion> mr = t ? std::dynamic_pointer_cast<MidiRegion> (t->the_region ()) : std::shared_ptr<MidiRegion> ();
+	if (!mr) {
+		error = _("The slot has no MIDI clip");
+		return -1;
+	}
+	if (p.grid != 4 && p.grid != 8 && p.grid != 16 && p.grid != 32) {
+		error = _("The grid must be 4, 8, 16 or 32");
+		return -1;
+	}
+
+	if (source_shared (s, *t, mr->midi_source (0))) {
+		try {
+			std::shared_ptr<MidiSource> ns = s.create_midi_source_for_session (mr->midi_source (0)->name ());
+			std::shared_ptr<MidiRegion> c  = ns ? mr->clone (ns) : std::shared_ptr<MidiRegion> ();
+			if (!c) {
+				error = _("Could not copy the clip");
+				return -1;
+			}
+			replacement = c;
+			replacement->set_name (mr->name ());
+			mr          = c;
+		} catch (...) {
+			error = _("Could not copy the clip");
+			return -1;
+		}
+	}
+
+	std::shared_ptr<MidiModel> model = mr->model ();
+	if (!model) {
+		error = _("The clip has no notes loaded");
+		return -1;
+	}
+
+	double const  step     = Temporal::ticks_per_beat * 4.0 / p.grid * (p.triplet ? 2.0 / 3.0 : 1.0);
+	double const  swing    = std::max (0.5, std::min (0.75, p.swing));
+	double const  strength = std::max (0.0, std::min (1.0, p.strength));
+	int64_t const start    = mr->start ().beats ().to_ticks ();
+	int64_t const len      = mr->length ().beats ().to_ticks ();
+	int           changed  = 0;
+
+	MidiModel::NoteDiffCommand* cmd = model->new_note_diff_command (_("quantize clip"));
+	{
+		MidiModel::ReadLock lock (model->read_lock ());
+
+		for (auto const& n : model->notes ()) {
+			int64_t const pos = n->time ().to_ticks () - start;
+			int64_t const dur = n->length ().to_ticks ();
+			if (pos < 0 || pos >= len) {
+				continue; /* outside the clip */
+			}
+			int64_t npos = pos + llrint ((to_grid (pos, step, swing) - pos) * strength);
+			int64_t ndur = dur;
+			if (npos >= len) {
+				/* early for the first beat of the next pass: that is the clip's
+				 * first beat, unless the same note is already there */
+				bool taken = false;
+				for (auto const& o : model->notes ()) {
+					if (o != n && o->note () == n->note () && o->channel () == n->channel ()) {
+						int64_t const op = o->time ().to_ticks () - start;
+						taken |= op >= 0 && op < step / 2;
+					}
+				}
+				npos = taken ? pos : npos - len;
+			}
+			if (p.ends) {
+				int64_t const e = pos + dur;
+				int64_t const q = e + llrint ((to_grid (e, step, swing) - e) * strength);
+				ndur            = npos < pos - len / 2 ? dur : q - npos;
+				if (ndur < step / 4) {
+					ndur = llrint (step);
+				}
+			}
+			bool c = false;
+			if (npos != pos) {
+				cmd->change (n, MidiModel::NoteDiffCommand::StartTime, Temporal::Beats::ticks (start + npos));
+				c = true;
+			}
+			if (ndur != dur) {
+				cmd->change (n, MidiModel::NoteDiffCommand::Length, Temporal::Beats::ticks (ndur));
+				c = true;
+			}
+			changed += c;
+		}
+	}
+
+	if (!changed) {
+		delete cmd;
+		return 0;
+	}
+	model->apply_diff_command_as_commit (s, cmd);
+	return changed;
 }

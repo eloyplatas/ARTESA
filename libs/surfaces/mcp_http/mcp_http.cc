@@ -16,11 +16,20 @@
  * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
  */
 
+#include <fcntl.h>
+#include <unistd.h>
+
+#include <glib/gstdio.h>
+#include <glibmm/fileutils.h>
+#include <glibmm/miscutils.h>
+
+#include "pbd/compose.h"
 #include "pbd/error.h"
 #include "pbd/event_loop.h"
 #include "pbd/i18n.h"
 #include "pbd/xml++.h"
 
+#include "ardour/filesystem_paths.h"
 #include "ardour/rc_configuration.h"
 #include "ardour/session.h"
 
@@ -74,6 +83,7 @@ MCPHttp::MCPHttp (Session& s, CPDeviceIdentifier const & cpdi)
 	: ControlProtocol (s, cpdi)
 	, _port (4820)
 	, _debug_level (DebugOff)
+	, _require_key (false)
 	, _event_loop (PBD::EventLoop::get_event_loop_for_thread ())
 	, _gui (0)
 {
@@ -91,6 +101,7 @@ MCPHttp::get_state () const
 	XMLNode& node (ControlProtocol::get_state ());
 	node.set_property (X_("port"), (uint32_t)_port);
 	node.set_property (X_("debug-level"), (int32_t)_debug_level);
+	node.set_property (X_("require-key"), _require_key);
 	return node;
 }
 
@@ -114,6 +125,12 @@ MCPHttp::set_state (const XMLNode& node, int version)
 		read_global_protocol_property ("debug-level", debug_level);
 	}
 	set_debug_level ((int)debug_level);
+
+	bool require_key = _require_key;
+	if (!node.get_property (X_("require-key"), require_key)) {
+		read_global_protocol_property ("require-key", require_key);
+	}
+	set_require_key (require_key);
 
 	return 0;
 }
@@ -174,6 +191,84 @@ MCPHttp::set_debug_level (int level)
 	}
 }
 
+static std::string
+key_path ()
+{
+	return Glib::build_filename (ARDOUR::user_config_directory (), "mcp_access_key");
+}
+
+void
+MCPHttp::renew_access_key ()
+{
+	unsigned char raw[24];
+	FILE*         r  = fopen ("/dev/urandom", "rb");
+	bool const    ok = r && fread (raw, 1, sizeof (raw), r) == sizeof (raw);
+	if (r) {
+		fclose (r);
+	}
+	if (!ok) {
+		PBD::error << _("MCP: could not create an access key") << endmsg;
+		return;
+	}
+	std::string key;
+	char        hex[3];
+	for (unsigned char c : raw) {
+		snprintf (hex, sizeof (hex), "%02x", c);
+		key += hex;
+	}
+	std::string const p = key_path ();
+	::g_unlink (p.c_str ());
+	int const fd = ::open (p.c_str (), O_WRONLY | O_CREAT | O_EXCL, 0600);
+	if (fd < 0 || ::write (fd, key.data (), key.size ()) != (ssize_t)key.size ()) {
+		PBD::error << string_compose (_("MCP: could not write \"%1\""), p) << endmsg;
+	}
+	if (fd >= 0) {
+		::close (fd);
+	}
+	apply_key ();
+}
+
+std::string
+MCPHttp::access_key () const
+{
+	std::string key;
+	try {
+		key = Glib::file_get_contents (key_path ());
+	} catch (Glib::Error const&) {
+	}
+	while (!key.empty () && g_ascii_isspace (key.back ())) {
+		key.pop_back ();
+	}
+	return key;
+}
+
+void
+MCPHttp::apply_key ()
+{
+	if (!_server) {
+		return;
+	}
+	std::string key;
+	if (_require_key) {
+		key = access_key ();
+		if (key.empty ()) {
+			/* never fall back to "open": a key nobody knows refuses everything */
+			key = "unavailable";
+		}
+	}
+	_server->set_access_key (key);
+}
+
+void
+MCPHttp::set_require_key (bool yn)
+{
+	_require_key = yn;
+	if (yn && access_key ().empty ()) {
+		renew_access_key ();
+	}
+	apply_key ();
+}
+
 std::string
 MCPHttp::endpoint_url () const
 {
@@ -194,6 +289,7 @@ MCPHttp::start ()
 	}
 
 	_server.reset (new MCPHttpServer (*session, _port, _debug_level, _event_loop));
+	apply_key ();
 	if (_server->start ()) {
 		_server.reset ();
 		PBD::error << "MCPHttp: failed to start server" << endmsg;

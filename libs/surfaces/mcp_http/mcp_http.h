@@ -82,6 +82,12 @@ public:
 		return _debug_level;
 	}
 
+	/** Artesa: optional access key (kept in the config folder, readable only by the user) */
+	void        set_require_key (bool);
+	bool        require_key () const { return _require_key; }
+	std::string access_key () const;
+	void        renew_access_key ();
+
 	std::string endpoint_url () const;
 	std::string protocol_name () const;
 
@@ -89,10 +95,12 @@ private:
 	int  start ();
 	int  stop ();
 	void build_gui ();
+	void apply_key ();
 
 	std::unique_ptr<MCPHttpServer> _server;
 	uint16_t                       _port;
 	int                            _debug_level;
+	bool                           _require_key;
 	PBD::EventLoop*                _event_loop;
 	mutable void*                  _gui;
 };

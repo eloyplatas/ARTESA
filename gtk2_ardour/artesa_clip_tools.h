@@ -16,6 +16,8 @@
 
 #include <ytkmm/menu.h>
 
+#include "ardour/artesa_clips.h"
+
 namespace ARDOUR {
 	class Session;
 	class Trigger;
@@ -32,6 +34,10 @@ void add_clip_menu_items (Gtk::Menu_Helpers::MenuList&, std::shared_ptr<ARDOUR::
 
 /** Add the scene items to a scene (cue row) context menu. */
 void add_scene_menu_items (Gtk::Menu_Helpers::MenuList&, int32_t scene, ARDOUR::Session*, std::function<void ()> changed = std::function<void ()> ());
+
+/** Quantize a MIDI clip (see ArtesaClips::quantize_clip) and put the result in
+ * its slot. Returns the number of notes changed, or -1 with `error`. */
+int quantize (std::shared_ptr<ARDOUR::Trigger>, ARDOUR::Session*, ARDOUR::ArtesaClips::QuantizeParams const&, std::string& error);
 
 /** Tooltip text for a scene button (its tempo and meter, if any). */
 std::string scene_tooltip (ARDOUR::Session*, int32_t scene);

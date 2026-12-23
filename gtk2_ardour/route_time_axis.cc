@@ -76,6 +76,7 @@
 #include "debug.h"
 #include "enums_convert.h"
 #include "artesa_bounce_track.h"
+#include "artesa_take_lanes.h"
 #include "route_time_axis.h"
 #include "automation_time_axis.h"
 #include "enums.h"
@@ -204,6 +205,8 @@ RouteTimeAxisView::set_route (std::shared_ptr<Route> rt)
 		/* set playlist button tip to the current playlist, and make it update when it changes */
 		update_playlist_tip ();
 		track()->PlaylistChanged.connect (*this, invalidator (*this), ui_bind(&RouteTimeAxisView::update_playlist_tip, this), gui_context());
+
+		_take_lanes_ui.reset (new TakeLanes (*this, track (), parent_canvas)); /* Artesa */
 
 	} else {
 		gm.set_fader_name ("AudioBusFader");
@@ -337,6 +340,7 @@ RouteTimeAxisView::set_route (std::shared_ptr<Route> rt)
 
 RouteTimeAxisView::~RouteTimeAxisView ()
 {
+	_take_lanes_ui.reset ();
 	cleanup_gui_properties ();
 
 	for (list<ProcessorAutomationInfo*>::iterator i = processor_automation.begin(); i != processor_automation.end(); ++i) {
@@ -826,6 +830,7 @@ RouteTimeAxisView::build_display_menu ()
 		items.push_back (MenuElem (_("Playlist"), *playlist_action_menu));
 		items.back().set_sensitive (_editor.get_selection().tracks.size() <= 1);
 		/* Artesa */
+		TakeLanes::add_menu_items (items, track ());
 		items.push_back (MenuElem (_("Bounce Track..."), sigc::bind (sigc::ptr_fun (&ArtesaBounce::bounce_from_track_menu), std::weak_ptr<Route> (_route))));
 		items.push_back (SeparatorElem());
 	}

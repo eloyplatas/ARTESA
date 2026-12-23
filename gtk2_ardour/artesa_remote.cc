@@ -42,6 +42,9 @@ init ()
 	register_core_tools ();
 	register_feature_tools ();
 	register_session_tools ();
+	register_cue_tools ();
+	register_reference_tools ();
+	register_take_tools ();
 	ArtesaBounce::register_remote_tool ();
 }
 

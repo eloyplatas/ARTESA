@@ -88,7 +88,7 @@ Los nombres quedan separados de Ardour: ejecutable `artesa-9.x`, lanzador `artes
 - **Servidor MCP para IA** (`libs/surfaces/mcp_http`): **apagado por defecto**. Se enciende y apaga
   con *Edit → MCP Server for Claude* (o en *Preferencias → Control Surfaces*), y recuerda el
   estado. Punto de acceso: `http://127.0.0.1:4820/mcp` (solo escucha en esta máquina). Admite el
-  tipo `jsfx` para listar e insertar plugins, y añade unas 45 herramientas propias de Artesa al
+  tipo `jsfx` para listar e insertar plugins, y añade más de 60 herramientas propias de Artesa al
   centenar de Ardour (ver *Conectar Claude (MCP)*).
 - **Vídeo de Ardour** (restaurado): línea de tiempo de vídeo con fotogramas, monitor de vídeo
   (xjadeo), servidor de vídeo (harvid), abrir vídeo e importar su audio, exportar a fichero de
@@ -130,6 +130,50 @@ Además de lo que trae Ardour, la página Cue de Artesa tiene:
   en cada ataque y estira cada trozo por separado con Rubber Band (motor R3), como el modo *Beats* de
   Live, así que cada golpe empieza justo en su sitio y el clip conserva su longitud. Escribe un
   fichero nuevo; *Unwarp* (en el mismo menú) devuelve el original mientras Artesa siga abierto.
+- **Cuantizar clips MIDI, con swing:** clic derecho en un clip MIDI → *Quantize and Swing…*. Rejilla
+  de 1/4 a 1/32 (también tresillos), fuerza de 0 a 100 % y swing de 50 % (recto) a 75 %, como en una
+  MPC: 66 % es sensación de tresillo. Se puede probar con el clip sonando y cada cambio se deshace
+  con Ctrl+Z. El swing no se acumula: volver a cuantizar con otro valor lo sustituye. Una nota
+  adelantada al primer tiempo de la vuelta siguiente pasa al principio del clip. Si las notas también
+  se usan en el arreglo o en otra casilla, el clip recibe antes su propia copia.
+
+## Carriles de tomas (comping)
+
+*Track → Show/Hide Take Lanes*, o clic derecho en la cabecera de la pista → *Take Lanes*. Cada toma
+aparece en un carril bajo su pista, y la pista es el resultado (*comp*).
+
+- **Elegir un trozo:** arrastra con el ratón sobre el carril de la toma. Ese trozo pasa a la pista en
+  el lugar de lo que hubiera, con fundidos cruzados de 10 ms de potencia constante. Respeta el *snap*.
+  Doble clic: la región entera. Botón *Use*: la toma entera. Todo se deshace con Ctrl+Z.
+- Lo que está en uso se ve en cada carril con el color de la pista.
+- **Grabar:** con los carriles encendidos, cada pasada de grabación (también cada vuelta en bucle) crea
+  un carril nuevo. En la pista queda la última.
+- **Material que ya tenías:** al encenderlos por primera vez, las regiones superpuestas de la pista se
+  reparten en carriles. *Make Takes from the Comp's Layers* lo repite cuando quieras.
+- **Varias pistas a la vez** (batería, banda): si están en un grupo activo que comparte la selección,
+  elegir en una elige lo mismo en las demás, con las tomas grabadas en la misma pasada.
+- Clic derecho en un carril: escuchar la región, renombrar o quitar la toma, o guardar el comp actual
+  como una toma nueva.
+- Funciona con audio y con MIDI. En MIDI no hay fundidos, y las notas son las mismas en la toma y en el
+  comp: si editas una nota en un sitio, cambia en el otro.
+- Las tomas son *playlists* normales de Ardour: la sesión se abre igual en otra versión. Las
+  operaciones que mueven toda la línea de tiempo (insertar tiempo, *ripple*) no las mueven.
+
+## Referencia A/B
+
+*Window → Reference A/B…*. Compara la mezcla con temas terminados. Si la sesión tiene referencias, en
+la barra de transporte aparece el botón *Ref A/B*; también está en *Transport → Mix / Reference (A/B)*,
+a la que se le puede poner un atajo.
+
+- La referencia ocupa el lugar de la salida del máster: **no pasa por sus plugins ni por su fader**, y
+  la sección de monitor sí se aplica a las dos. **Nunca se exporta.**
+- **Misma sonoridad:** mide la mezcla (LUFS integrado) mientras suena y ajusta la referencia a ese nivel.
+  Hasta que no has reproducido unos segundos de mezcla, no hay ajuste. *Measure the mix again* empieza
+  la medida de cero, por ejemplo tras cambiar mucho la mezcla. Nunca sube la referencia por encima de
+  0 dBTP; si haría falta, lo avisa.
+- Varias referencias por sesión, cada una con su *trim* y su tramo en bucle (por ejemplo, el
+  estribillo). La sonoridad se mide en ese tramo.
+- Suena por su cuenta, o siguiendo la posición del transporte.
 
 ## Bounce de pista entera (Bounce Track)
 
@@ -433,8 +477,8 @@ Artesa **no incluye** Wine ni yabridge: usa los del sistema y se encarga del res
 - **Controles planos rediseñados** (`libs/widgets`): botones redondeados con un brillo superior
   sutil, knobs con arco de valor sobre un carril hundido y extremos redondeados, y faders
   con tirador sobre el carril.
-- **Barra de transporte abajo** en el editor, el mezclador y el grabador, al estilo Studio One.
-  Se puede volver arriba (estilo Cubase) en *Preferencias → Apariencia → Barra de aplicación*.
+- **Barra de transporte arriba** (estilo Cubase) por defecto. Se puede poner abajo, al estilo
+  Studio One, en *Preferencias → Apariencia → Barra de aplicación*.
 - **Color de pista por todas partes**: regiones pintadas con el color de su pista, cabeceras
   con el número de pista sobre su color, nombre del canal coloreado en el mezclador, faders
   con una versión atenuada del color de la pista, y paleta de colores de pista más viva.
@@ -451,7 +495,17 @@ Con el servidor encendido (*Edit → MCP Server for Claude*), añade el servidor
 claude mcp add --transport http artesa http://127.0.0.1:4820/mcp
 ```
 
-El servidor solo acepta conexiones de esta máquina (`127.0.0.1`): no tiene contraseña.
+**Seguridad:**
+
+- Solo acepta conexiones de esta máquina (`127.0.0.1`).
+- Rechaza las peticiones que vengan de páginas web: comprueba las cabeceras `Host` y `Origin` y
+  exige `Content-Type: application/json`. Así, una web abierta en el navegador no puede dar órdenes a
+  Artesa (tampoco con *DNS rebinding*).
+- **Clave de acceso opcional** (*Preferencias → Control Surfaces → MCP → Settings → Require an
+  access key*): los clientes tienen que enviar `Authorization: Bearer <clave>`; la ventana da la
+  orden completa para Claude Code. Está apagada por defecto. Sirve sobre todo si otras personas
+  usan el mismo ordenador con su propia cuenta: un programa que corra con tu usuario puede leer
+  la clave (`~/.config/artesa9/mcp_access_key`, solo legible por ti).
 
 Además de las herramientas de Ardour (sesión, transporte, marcadores, pistas, regiones, plugins,
 MIDI), Artesa añade las suyas. Se ejecutan en el hilo de la interfaz, como si se usaran a mano, y
@@ -486,6 +540,12 @@ las que cambian algo se pueden deshacer.
   sonoridad, máximos a corto plazo y momentáneo) sin dejar ficheros. Va más rápido que el tiempo
   real.
 - `video/info`, `video/open`, `video/close`, `video/set_offset`, `video/monitor`, `video/export`.
+- `cues/list`, `cues/launch_scene`, `cues/launch`, `cues/stop`, `cues/load`, `cues/clear`, `cues/set`,
+  `cues/set_scene`, `cues/record`, `cues/record_to_arrangement`, `cues/quantize`: la página Cue. Ver los
+  clips y escenas, lanzarlos y pararlos, cargar ficheros o regiones, ajustes del clip (estilo,
+  cuantización, acciones de seguimiento…), tempo de escena, grabar en una casilla y cuantizar.
+- `takes/list`, `takes/lanes`, `takes/choose`: tomas y comping.
+- `reference/status`, `reference/add`, `reference/set`: referencia A/B.
 - `tracks/bounce`: bounce de pistas enteras a pistas nuevas (procesado, cola y qué hacer con la
   original), como *Bounce Track…*.
 - `groups/list`, `groups/create`, `groups/modify`, `groups/delete`: grupos de pistas.
