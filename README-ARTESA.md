@@ -4,7 +4,7 @@ Artesa es una versión personal del DAW **Ardour** (GPL-2.0-or-later), pensada p
 grabación de bandas y solistas, mezcla, mastering y producción electrónica, con soporte
 nativo de **JSFX** (efectos JS de REAPER) y un **servidor MCP** para controlarla con IA (Claude).
 
-Base: Ardour `master` (commit upstream `c3ad6ad`, posterior a 9.11). Este repositorio es
+Base: Ardour `master` (commit upstream `1d4d45a`, 21 de diciembre de 2026, posterior a 9.12). Este repositorio es
 autónomo: el primer commit contiene el código de Ardour tal cual y los siguientes, los cambios
 de Artesa. La versión base (9.11) está fijada en `wscript` (`ARTESA_BASE_VERSION`), así que
 no hacen falta etiquetas de git: funciona tanto con `git clone` como con «Download ZIP».
@@ -52,6 +52,9 @@ Los nombres quedan separados de Ardour: ejecutable `artesa-9.x`, lanzador `artes
 - **Descargas**: descarga de librerías y de sesiones demo.
 - **Importar sesiones de Pro Tools** (`libs/ptformat`).
 - **Beatbox**, ventanas de prueba/depuración (canvas test, toolbar test, curvetest, evtest, idle-o-meter).
+- **Plugins incluidos**: los LV2 de Ardour (a-comp, a-delay, a-eq, a-exp, a-reverb, a-vapor y los instrumentos
+  a-fluidsynth y Reasonable Synth) y 22 scripts Lua (los DSP y los que dependían de esos plugins).
+  Una pista MIDI necesita un instrumento tuyo para sonar.
 - **Utilidades sin interfaz**: `headless/`, `luasession/`, `session_utils/`.
 
 ## Qué se ha añadido o mantenido

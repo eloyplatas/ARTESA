@@ -5120,13 +5120,16 @@ Editor::maybe_move_tracks ()
 		}
 	}
 
-	while (distance > 0) {
-		--distance;
-		move_selected_tracks (false);
-	}
-	while (distance < 0) {
-		++distance;
-		move_selected_tracks (true);
+	if (distance != 0) {
+		PresentationInfo::ChangeSuspender cs;
+		while (distance > 0) {
+			--distance;
+			move_selected_tracks (false);
+		}
+		while (distance < 0) {
+			++distance;
+			move_selected_tracks (true);
+		}
 	}
 }
 
