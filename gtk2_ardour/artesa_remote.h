@@ -40,6 +40,7 @@ void init ();
 void register_core_tools ();     ///< actions, controls, automation, Lua
 void register_feature_tools ();  ///< restoration, stems, jobs, presets
 void register_cue_tools ();      ///< Cue page: clips and scenes
+void register_loudness_tools (); ///< match loudness
 void register_live_output_tools (); ///< the master's output to a file
 void register_modulation_tools (); ///< modulators; delta and matched bypass
 void register_reference_tools (); ///< A/B with reference tracks
@@ -71,6 +72,15 @@ std::shared_ptr<ARDOUR::Stripable>         stripable_by_id (std::string const&);
 std::shared_ptr<ARDOUR::Route>             route_by_id (std::string const&);
 std::shared_ptr<ARDOUR::Region>            region_by_id (std::string const&);
 std::shared_ptr<ARDOUR::AutomationControl> control_by_id (std::string const&);
+
+/** run `f` in another thread and wait for it, while the GUI goes on */
+void off_gui_thread (std::function<void ()> const& f);
+
+/** loudness (LUFS) and true peak (dBTP; -200: silence) of what these routes put
+ * out between two points, by a faster than realtime export. Blocks, while the
+ * GUI goes on; `progress` returns false to stop. */
+bool measure_outputs (std::vector<std::shared_ptr<ARDOUR::Route> > const&, int64_t start, int64_t end,
+                      std::function<bool (double)> const& progress, std::vector<std::pair<double, double> >& levels, std::string& error);
 
 /** a time in samples from {"sample": n} or {"seconds": s} at `path` (prefix, may be "") */
 std::optional<int64_t> get_time (pt::ptree const&, std::string const& prefix);

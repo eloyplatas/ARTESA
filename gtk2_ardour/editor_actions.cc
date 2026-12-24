@@ -51,6 +51,7 @@
 #include "control_point.h"
 #include "editing.h"
 #include "artesa_bounce_track.h"
+#include "artesa_loudness.h"
 #include "artesa_modulation_window.h"
 #include "artesa_reference_window.h"
 #include "artesa_take_lanes.h"
@@ -336,6 +337,9 @@ Editor::register_actions ()
 	/* Artesa */
 	act = reg_sens (editor_actions, "artesa-take-lanes", _("Show/Hide Take Lanes"), sigc::ptr_fun (&TakeLanes::toggle_selected));
 	ActionManager::track_selection_sensitive_actions.push_back (act);
+	act = reg_sens (editor_actions, "artesa-loudness-tracks", _("Match Loudness..."), [] () { LoudnessWindow::instance ().open_tracks (); });
+	ActionManager::track_selection_sensitive_actions.push_back (act);
+	reg_sens (editor_actions, "artesa-loudness", _("Match Loudness..."), [] () { LoudnessWindow::instance ().present (); });
 	act = reg_sens (editor_actions, "artesa-bounce-track", _("Bounce Track..."), sigc::ptr_fun (&ArtesaBounce::bounce_selected_tracks));
 	ActionManager::track_selection_sensitive_actions.push_back (act);
 
@@ -1365,6 +1369,7 @@ Editor::register_region_actions ()
 
 	/* Open the normalize dialogue to operate on the selected regions */
 	register_region_action (_region_actions, RegionActionTarget (SelectedRegions|EnteredRegions), "normalize-region", _("Normalize..."), sigc::mem_fun(*this, &Editor::normalize_region));
+	register_region_action (_region_actions, RegionActionTarget (SelectedRegions), "artesa-loudness-regions", _("Match Loudness..."), [] () { LoudnessWindow::instance ().open_regions (); });
 	register_region_action (_region_actions, RegionActionTarget (SelectedRegions|EnteredRegions), "separate-stems", _("Separate Stems..."), sigc::mem_fun(*this, &Editor::separate_stems));
 	register_region_action (_region_actions, RegionActionTarget (SelectedRegions|EnteredRegions), "restore-audio", _("Restore Audio..."), sigc::mem_fun(*this, &Editor::restore_audio));
 	register_region_action (_region_actions, RegionActionTarget (SelectedRegions|EnteredRegions), "audio-to-midi", _("Audio to MIDI (Pitch)..."), sigc::mem_fun(*this, &Editor::audio_to_midi));

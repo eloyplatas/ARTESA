@@ -235,6 +235,7 @@ gtk2_ardour_sources = [
         'artesa_remote.cc',
         'artesa_remote_core.cc',
         'artesa_live_output_dialog.cc',
+        'artesa_loudness.cc',
         'artesa_modulation_window.cc',
         'artesa_reference_window.cc',
         'artesa_remote_cues.cc',

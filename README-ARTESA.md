@@ -178,6 +178,27 @@ a la que se le puede poner un atajo.
   estribillo). La sonoridad se mide en ese tramo.
 - Suena por su cuenta, o siguiendo la posición del transporte.
 
+## Igualar el loudness (Match Loudness)
+
+*Track → Match Loudness…* (pistas seleccionadas), *Region → Gain → Match Loudness…* (regiones seleccionadas) o
+*Window → Match Loudness…*. Mide el loudness integrado (LUFS, ITU-R BS.1770-4) y el pico real de cada una, enseña la
+ganancia que necesita y cómo quedaría, y la aplica.
+
+- **Qué:** regiones, pistas enteras o **ficheros de audio sueltos**, sin meterlos en la sesión.
+- **Objetivo:** un valor en LUFS (*Bring to*) o el loudness de una de ellas (*Match to*). Con *Same gain for all* todas
+  reciben la misma ganancia: la más fuerte llega al objetivo y se conserva el equilibrio entre ellas.
+- **Pico máximo** en dBTP: la ganancia se queda corta antes de pasarlo (o solo avisa, a elegir). La ventana dice
+  hasta qué valor pueden llegar todas sin pasarse, y *Use it* lo pone. No limita ni comprime.
+- **En pistas se mide:** el audio con el trim, antes de los plugins, y se aplica a las regiones (todas con la misma
+  ganancia: no cambia el equilibrio entre ellas) o al trim; o **lo que sale de la pista**, con plugins, fader y panorama
+  (sirve también para buses y pistas MIDI), y se aplica además al fader. Si se aplica antes de los plugins, un compresor
+  cambia el resultado: la ventana vuelve a medir, y se puede repetir.
+- **En ficheros** escribe copias en el mismo formato, con sus metadatos (los MP3 y similares, a WAV de 24 bits; los de
+  16 bits, con *dither*). Los originales no se tocan y nunca se sobrescribe nada.
+- *Revert* deshace lo último. La ganancia de las regiones también se deshace con Ctrl+Z.
+- Un sonido de menos de 0,4 s no tiene loudness según la norma: se da un valor aproximado y se avisa.
+- Una pista mono da 3 LU menos que el mismo audio repetido en los dos canales de un fichero estéreo.
+
 ## Guardar la salida en directo a disco
 
 *Session → Save Live Output to Disk…* (**Ctrl+Alt+B**), como *Save live output to disk (bounce)* de
@@ -614,6 +635,7 @@ las que cambian algo se pueden deshacer.
   cuantización, acciones de seguimiento…), tempo de escena, grabar en una casilla y cuantizar.
 - `takes/list`, `takes/lanes`, `takes/choose`: tomas y comping.
 - `reference/status`, `reference/add`, `reference/set`: referencia A/B.
+- `loudness/match`: mide regiones, pistas o ficheros y los lleva a un valor en LUFS o al de uno de ellos.
 - `liveOutput/start`, `liveOutput/stop`, `liveOutput/status`: guardar la salida en directo a disco.
 - `plugins/compare`: delta y bypass igualado de un plugin, y cuánto cambia la sonoridad.
 - `modulation/list`, `modulation/add`, `modulation/set`, `modulation/remove`, `modulation/link`: moduladores.

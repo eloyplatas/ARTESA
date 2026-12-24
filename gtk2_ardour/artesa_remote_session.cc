@@ -57,6 +57,7 @@
 #include "ardour/vca_manager.h"
 
 #include "ardour_ui.h"
+#include "artesa_loudness.h"
 #include "artesa_remote.h"
 #include "export_video_dialog.h"
 #include "public_editor.h"
@@ -123,10 +124,13 @@ public:
 		return true;
 	}
 
-	void stems (std::vector<std::shared_ptr<Route> > const& routes)
+	/** numbered: name the files by position and not by track */
+	void stems (std::vector<std::shared_ptr<Route> > const& routes, bool numbered = false)
 	{
 		_manager->clear_channel_configs ();
+		int count = 0;
 		for (auto const& route : routes) {
+			string const file_name = numbered ? string_compose ("no%1no", count++) : route->name ();
 			ExportProfileManager::ChannelConfigStatePtr state;
 			for (uint32_t i = 0; i < route->n_outputs ().n_audio (); ++i) {
 				std::shared_ptr<AudioPort> port = route->output ()->audio (i);
@@ -142,12 +146,20 @@ public:
 				state->config->register_channel (ch);
 			}
 			if (state) {
-				state->config->set_name (route->name ());
+				state->config->set_name (file_name);
 			}
 		}
 		_stems = true;
 		_n_stems = routes.size ();
 		_stem_name = routes.empty () ? string () : routes.front ()->name ();
+	}
+
+	void as_float ()
+	{
+		for (auto const& fm : _manager->get_formats ()) {
+			fm->format->set_sample_format (ExportFormatBase::SF_Float);
+			fm->format->set_dither_type (ExportFormatBase::D_None);
+		}
 	}
 
 	void normalize (std::optional<double> lufs, std::optional<double> dbtp, std::optional<double> dbfs)
@@ -219,13 +231,18 @@ public:
 		while (_status->running ()) {
 			GUIIdle ();
 			Glib::usleep (10000);
+			if (progress && _status->total_samples > 0 && !progress (_status->processed_samples / (double)_status->total_samples)) {
+				_status->abort ();
+			}
 		}
 
+		written.clear ();
 		std::ostringstream a;
 		a << "[";
 		bool first = true;
 		for (auto const& r : _status->result_map) {
 			ExportAnalysisPtr const& p = r.second;
+			written.push_back (r.first);
 			a << (first ? "" : ",") << "{\"file\":" << q (r.first)
 			  << ",\"peakDbfs\":" << num (accurate_coefficient_to_dB (p->peak));
 			if (p->have_dbtp) {
@@ -255,6 +272,9 @@ public:
 		}
 		return true;
 	}
+
+	std::vector<string>          written;  ///< by run()
+	std::function<bool (double)> progress; ///< false: abort
 
 private:
 	static string lower (string s)
@@ -427,6 +447,54 @@ do_export (pt::ptree const& a, std::ostringstream& out, string& err, bool stems,
 	out << ",\"analysis\":" << analysis << "}";
 	return true;
 }
+
+} // namespace
+
+bool
+measure_outputs (std::vector<std::shared_ptr<Route> > const& routes, samplepos_t start, samplepos_t end,
+                 std::function<bool (double)> const& progress, std::vector<std::pair<double, double> >& levels, string& err)
+{
+	Session* s = session ();
+	if (!s) {
+		err = "No session loaded";
+		return false;
+	}
+	RemoteExport ex;
+	ex.set_session (s);
+	if (!ex.choose_preset ("wav", err)) {
+		return false;
+	}
+	ex.stems (routes, true);
+	ex.as_float (); /* over 0 dBFS, too */
+	ex.progress = [&progress] (double f) { return !progress || progress (.7 * f); };
+	string const folder = Glib::build_filename (g_get_tmp_dir (), string_compose ("artesa-levels-%1", (long)getpid ()));
+	string       json;
+	bool const   ok = ex.run (start, end, "levels", folder, json, err);
+
+	levels.assign (routes.size (), std::make_pair (-200., -200.));
+	bool stopped = false;
+	for (size_t x = 0; ok && !stopped && x < ex.written.size (); ++x) {
+		/* the export's own analysis is coarser */
+		ArtesaLoudness::Item i;
+		i.path = ex.written[x];
+		off_gui_thread ([&i] () { ArtesaLoudness::measure (i, std::function<bool (double)> ()); });
+		stopped = progress && !progress (.7 + .3 * (x + 1) / ex.written.size ());
+		for (size_t n = 0; n < routes.size (); ++n) {
+			if (routes.size () == 1 || Glib::path_get_basename (i.path).find (string_compose ("no%1no", n)) != string::npos) {
+				levels[n] = std::make_pair (i.lufs, i.dbtp);
+			}
+		}
+	}
+	std::vector<string> all;
+	PBD::find_files_matching_pattern (all, folder, "*");
+	for (auto const& f : all) {
+		g_unlink (f.c_str ());
+	}
+	g_rmdir (folder.c_str ());
+	return ok;
+}
+
+namespace {
 
 bool
 export_presets (pt::ptree const&, std::ostringstream& out, string& err)
