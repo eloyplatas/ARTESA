@@ -37,6 +37,7 @@
 
 #include "waveview/wave_view.h"
 
+#include "artesa_warp_ui.h"
 #include "line_merger.h"
 #include "region_view.h"
 #include "time_axis_view_item.h"
@@ -133,6 +134,8 @@ public:
 
 	void thaw_after_trim ();
 
+	void update_warp_markers (); ///< Artesa
+
 	void drag_start ();
 	void drag_end ();
 
@@ -175,6 +178,7 @@ protected:
 	std::vector<ArdourWaveView::WaveView *> tmp_waves; ///< see \ref create_waves()
 
 	std::list<std::pair<samplepos_t, ArdourCanvas::Line*> > feature_lines;
+	std::unique_ptr<ArtesaWarpUI::Markers> _warp_markers;
 
 	ArdourCanvas::Rectangle*        fade_in_handle; ///< fade in handle, or 0
 	ArdourCanvas::Rectangle*        fade_out_handle; ///< fade out handle, or 0

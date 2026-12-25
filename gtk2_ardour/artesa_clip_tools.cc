@@ -37,7 +37,7 @@
 #include "ardour/filter.h"
 #include "ardour/session.h"
 #include "ardour/source.h"
-#include "ardour/transient_detector.h"
+#include "ardour/artesa_warp.h"
 #include "ardour/triggerbox.h"
 
 #include "ardour_dialog.h"
@@ -192,106 +192,7 @@ warp_to_grid (std::shared_ptr<AudioRegion> r, double beats, WarpParams const& p,
 		return false;
 	}
 
-	/* transients */
-	AnalysisFeatureList trans;
-	try {
-		TransientDetector td (sr);
-		for (uint32_t c = 0; c < nch; ++c) {
-			AnalysisFeatureList these;
-			td.reset ();
-			td.set_threshold (p.threshold > -80.f ? powf (10.f, p.threshold * 0.05f) : 0.f);
-			td.set_sensitivity (4, p.sensitivity);
-			if (td.run ("", r.get (), c, these) == 0) {
-				td.update_positions (r.get (), c, these);
-				trans.insert (trans.end (), these.begin (), these.end ());
-			}
-		}
-	} catch (...) {
-		err = _("Could not load the onset detector (vamp plugins)");
-		return false;
-	}
-	/* and an energy detector of our own: the onset plugin can miss soft
-	 * or low attacks (a kick's sine, for example). Peak envelope in short
-	 * frames; an onset is a jump over the recent average. */
-	{
-		samplecnt_t const F     = 128;
-		float const       floor = p.threshold > -80.f ? powf (10.f, p.threshold * 0.05f) : 0.f;
-		float const       ratio = 1.5f + 3.f * (100.f - p.sensitivity) / 100.f;
-		std::vector<float> env;
-		for (samplecnt_t i = 0; i + F <= len; i += F) {
-			float m = 0;
-			for (samplecnt_t j = i; j < i + F; ++j) {
-				for (uint32_t c = 0; c < nch; ++c) {
-					m = std::max (m, fabsf (in[c][j]));
-				}
-			}
-			env.push_back (m);
-		}
-		samplepos_t last = -(samplepos_t)sr;
-		for (size_t i = 1; i < env.size (); ++i) {
-			size_t const a    = i >= 8 ? i - 8 : 0;
-			float        prev = 0;
-			for (size_t j = a; j < i; ++j) {
-				prev += env[j];
-			}
-			prev /= (float)(i - a);
-			samplepos_t const pos = (samplepos_t)i * F;
-			if (env[i] > floor && env[i] > ratio * prev + 1e-4f && pos - last > (samplepos_t)(0.03 * sr)) {
-				trans.push_back (pos);
-				last = pos;
-			}
-		}
-		trans.sort ();
-	}
-
-	TransientDetector::cleanup_transients (trans, sr, 30.f);
-
-	/* the detectors work in frames (hundreds of samples): find each attack
-	 * in the waveform itself, the first point that reaches 30% of the hit's
-	 * peak with a clearly quieter stretch 2..4 ms before it (so a previous
-	 * hit's tail does not count) */
-	{
-		samplecnt_t const win  = (samplecnt_t)(0.012 * sr);
-		samplecnt_t const look = (samplecnt_t)(0.002 * sr);
-		auto amp = [&] (samplepos_t i) {
-			float v = 0;
-			for (uint32_t c = 0; c < nch; ++c) {
-				v = std::max (v, fabsf (in[c][i]));
-			}
-			return v;
-		};
-		AnalysisFeatureList confirmed;
-		for (auto t : trans) {
-			samplepos_t const a = std::max<samplepos_t> (2 * look, t - win);
-			samplepos_t const b = std::min<samplepos_t> (len, t + win);
-			float             peak = 0;
-			for (samplepos_t i = a; i < b; ++i) {
-				peak = std::max (peak, amp (i));
-			}
-			if (peak <= 0) {
-				continue;
-			}
-			for (samplepos_t i = a; i < b; ++i) {
-				if (amp (i) < 0.3f * peak) {
-					continue;
-				}
-				/* 2..4 ms before: a low note takes a while to rise */
-				float before = 0;
-				for (samplepos_t j = i - 2 * look; j < i - look; ++j) {
-					before = std::max (before, amp (j));
-				}
-				if (before < 0.21f * peak) {
-					/* only attacks found in the waveform count: a detector
-					 * can report a hit late, closer to a grid line */
-					confirmed.push_back (i);
-					break;
-				}
-			}
-		}
-		trans = confirmed;
-		trans.sort ();
-		trans.unique ();
-	}
+	std::vector<samplepos_t> const trans = ArtesaWarp::find_attacks (in, sr, p.threshold, p.sensitivity);
 	if (!progress (0.3)) {
 		err = "cancelled";
 		return false;

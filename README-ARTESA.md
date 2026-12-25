@@ -162,6 +162,32 @@ aparece en un carril bajo su pista, y la pista es el resultado (*comp*).
 - Las tomas son *playlists* normales de Ardour: la sesión se abre igual en otra versión. Las
   operaciones que mueven toda la línea de tiempo (insertar tiempo, *ripple*) no las mueven.
 
+## Marcadores de warp y cuantizar audio
+
+Mover golpes o notas dentro de una región de audio, sin cortarla: se arrastra un marcador, el sonido que tiene
+debajo va con él y se estira lo que hay hasta el marcador de cada lado. Los bordes de la región no se mueven.
+
+- **Poner un marcador:** Mayús+W, en el punto de edición (*Region → Add Warp Marker*). Solo pone la marca.
+- **Moverlo:** arrastra la pestaña naranja de arriba. Se ajusta a la rejilla si está activada, y dice cuánto se
+  mueve y cuánto se estira cada lado.
+- **Corregir a qué sonido apunta:** Mayús+arrastrar. El audio de ese punto se queda donde se oye.
+- **Clic derecho en la pestaña:** llevarlo a la rejilla, devolverlo a su sitio o quitarlo (también Mayús+clic derecho).
+- ***Region → Quantize Audio…*:** busca los ataques, les pone marcadores y los lleva a la rejilla, con *swing*, fuerza y
+  un límite para no tocar los que estén lejos. También puede solo poner los marcadores, o cuantizar los que ya hay.
+- ***Region → Remove Warp Markers*:** el audio vuelve a ser, muestra a muestra, el original.
+
+**Varios micros:** las regiones de un grupo de pistas que comparte la selección (o las seleccionadas), si tienen la misma posición
+y duración, se mueven a la vez y se estiran en un solo proceso para que sigan en fase. En *Listen to* se elige en cuál buscar los ataques.
+
+**Cómo suena:** los primeros 12 ms de cada marcador y los últimos momentos antes del siguiente son el original sin tocar; el resto
+lo hace Rubber Band R3. Un golpe que esté dentro de un tramo muy estirado y **sin marcador propio** se emborrona: ponle uno.
+
+- El original no se toca. En la carpeta `warp` de la sesión solo se guardan los tramos estirados; si se borra, se
+  rehacen al abrir la sesión. *Clean-up Unused Sources* quita los que ya no se usan.
+- Un tramo se puede estirar o encoger hasta 8 veces, y los marcadores tienen que estar a 10 ms o más.
+- Ardour no puede abrir las regiones con marcadores. Para llevártelas, consolídalas antes con *Bounce*.
+- El código está en `libs/ardour/artesa_warp.cc` y `gtk2_ardour/artesa_warp_ui.cc`.
+
 ## Referencia A/B
 
 *Window → Reference A/B…*. Compara la mezcla con temas terminados. Si la sesión tiene referencias, en
@@ -659,6 +685,7 @@ las que cambian algo se pueden deshacer.
   clips y escenas, lanzarlos y pararlos, cargar ficheros o regiones, ajustes del clip (estilo,
   cuantización, acciones de seguimiento…), tempo de escena, grabar en una casilla y cuantizar.
 - `takes/list`, `takes/lanes`, `takes/choose`: tomas y comping.
+- `warp/get`, `warp/add`, `warp/move`, `warp/remove`, `warp/quantize`: marcadores de warp y cuantizar audio.
 - `reference/status`, `reference/add`, `reference/set`: referencia A/B.
 - `loudness/match`: mide regiones, pistas o ficheros y los lleva a un valor en LUFS o al de uno de ellos.
 - `liveOutput/start`, `liveOutput/stop`, `liveOutput/status`: guardar la salida en directo a disco.

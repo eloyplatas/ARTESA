@@ -289,6 +289,19 @@ AudioRegionView::init (bool wfd)
 	_fx_line->canvas_group().raise_to_top ();
 
 	/* XXX sync mark drag? */
+
+	if (!_recregion && ArtesaWarp::source (_region)) {
+		_warp_markers.reset (new ArtesaWarpUI::Markers (*this, group));
+		update_warp_markers ();
+	}
+}
+
+void
+AudioRegionView::update_warp_markers ()
+{
+	if (_warp_markers) {
+		_warp_markers->update ();
+	}
 }
 
 AudioRegionView::~AudioRegionView ()
@@ -300,6 +313,7 @@ AudioRegionView::~AudioRegionView ()
 	}
 	_data_ready_connections.clear ();
 
+	_warp_markers.reset ();
 	for (list<std::pair<samplepos_t, ArdourCanvas::Line*> >::iterator i = feature_lines.begin(); i != feature_lines.end(); ++i) {
 		delete ((*i).second);
 	}
@@ -494,6 +508,7 @@ AudioRegionView::region_resized (const PropertyChange& what_changed)
 				l->second->show();
 			}
 		}
+		update_warp_markers ();
 	}
 }
 
@@ -519,6 +534,7 @@ AudioRegionView::reset_width_dependent_items (double pixel_width)
 	}
 
 	reset_fade_shapes ();
+	update_warp_markers ();
 
 	/* Update feature lines */
 	AnalysisFeatureList analysis_features;
@@ -640,6 +656,7 @@ AudioRegionView::set_height (gdouble height)
 	if (name_text) {
 		name_text->raise_to_top();
 	}
+	update_warp_markers ();
 
 	setup_fade_handle_positions();
 }

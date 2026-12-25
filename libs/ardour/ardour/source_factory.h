@@ -26,6 +26,7 @@
 #include "pbd/mutex.h"
 #include "pbd/pthread_utils.h"
 
+#include "ardour/artesa_warp.h"
 #include "ardour/source.h"
 
 class XMLNode;
@@ -45,6 +46,8 @@ public:
 	static PBD::Signal<void(std::shared_ptr<Source>)> SourceCreated;
 
 	static std::shared_ptr<Source> create (Session&, const XMLNode& node, bool async = false);
+	/** Artesa: with warp markers */
+	static std::shared_ptr<Source> createWarp (Session&, std::string const& name, std::shared_ptr<ArtesaWarpSource::Spec const>, uint32_t self, uint64_t generation);
 	static std::shared_ptr<Source> createSilent (Session&, const XMLNode& node, samplecnt_t, float sample_rate);
 	static std::shared_ptr<Source> createExternal (DataType, Session&, const std::string& path, int chn, Source::Flag, bool announce = true, bool async = false);
 	static std::shared_ptr<Source> createWritable (DataType, Session&, const std::string& path, samplecnt_t rate, bool announce = true, bool async = false);

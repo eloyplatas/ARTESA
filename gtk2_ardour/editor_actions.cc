@@ -53,6 +53,7 @@
 #include "artesa_bounce_track.h"
 #include "artesa_loudness.h"
 #include "artesa_modulation_window.h"
+#include "artesa_warp_ui.h"
 #include "artesa_reference_window.h"
 #include "artesa_take_lanes.h"
 #include "editor.h"
@@ -1369,6 +1370,10 @@ Editor::register_region_actions ()
 
 	/* Open the normalize dialogue to operate on the selected regions */
 	register_region_action (_region_actions, RegionActionTarget (SelectedRegions|EnteredRegions), "normalize-region", _("Normalize..."), sigc::mem_fun(*this, &Editor::normalize_region));
+	/* Artesa: warp markers */
+	register_region_action (_region_actions, RegionActionTarget (SelectedRegions|EnteredRegions), "artesa-warp-add", _("Add Warp Marker"), [this] () { ArtesaWarpUI::add_marker (*this); });
+	register_region_action (_region_actions, RegionActionTarget (SelectedRegions|EnteredRegions), "artesa-warp-quantize", _("Quantize Audio..."), [this] () { ArtesaWarpUI::quantize (*this); });
+	register_region_action (_region_actions, RegionActionTarget (SelectedRegions|EnteredRegions), "artesa-warp-remove", _("Remove Warp Markers"), [this] () { ArtesaWarpUI::remove_all (*this); });
 	register_region_action (_region_actions, RegionActionTarget (SelectedRegions), "artesa-loudness-regions", _("Match Loudness..."), [] () { LoudnessWindow::instance ().open_regions (); });
 	register_region_action (_region_actions, RegionActionTarget (SelectedRegions|EnteredRegions), "separate-stems", _("Separate Stems..."), sigc::mem_fun(*this, &Editor::separate_stems));
 	register_region_action (_region_actions, RegionActionTarget (SelectedRegions|EnteredRegions), "restore-audio", _("Restore Audio..."), sigc::mem_fun(*this, &Editor::restore_audio));

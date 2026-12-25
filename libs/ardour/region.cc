@@ -31,6 +31,7 @@
 #include "pbd/types_convert.h"
 #include "pbd/xml++.h"
 
+#include "ardour/artesa_warp.h"
 #include "ardour/audioregion.h"
 #include "ardour/debug.h"
 #include "ardour/filter.h"
@@ -1894,6 +1895,11 @@ Region::deep_sources (std::set<std::shared_ptr<Source> > & sources) const
 
 		/* add this source */
 		sources.insert (*i);
+		if (std::shared_ptr<ArtesaWarpSource> ws = std::dynamic_pointer_cast<ArtesaWarpSource> (*i)) {
+			for (auto const& o : ws->originals ()) {
+				sources.insert (o);
+			}
+		}
 	}
 
 	for (SourceList::const_iterator i = _master_sources.begin(); i != _master_sources.end(); ++i) {
@@ -1911,6 +1917,11 @@ Region::deep_sources (std::set<std::shared_ptr<Source> > & sources) const
 
 		/* add this source */
 		sources.insert (*i);
+		if (std::shared_ptr<ArtesaWarpSource> ws = std::dynamic_pointer_cast<ArtesaWarpSource> (*i)) {
+			for (auto const& o : ws->originals ()) {
+				sources.insert (o);
+			}
+		}
 	}
 }
 
@@ -1923,6 +1934,13 @@ Region::uses_source (std::shared_ptr<const Source> source, bool shallow) const
 		}
 
 		if (!shallow) {
+			if (std::shared_ptr<ArtesaWarpSource> ws = std::dynamic_pointer_cast<ArtesaWarpSource> (*i)) {
+				for (auto const& o : ws->originals ()) {
+					if (o == source) {
+						return true;
+					}
+				}
+			}
 			std::shared_ptr<PlaylistSource> ps = std::dynamic_pointer_cast<PlaylistSource> (*i);
 
 			if (ps) {
@@ -1939,6 +1957,13 @@ Region::uses_source (std::shared_ptr<const Source> source, bool shallow) const
 		}
 
 		if (!shallow) {
+			if (std::shared_ptr<ArtesaWarpSource> ws = std::dynamic_pointer_cast<ArtesaWarpSource> (*i)) {
+				for (auto const& o : ws->originals ()) {
+					if (o == source) {
+						return true;
+					}
+				}
+			}
 			std::shared_ptr<PlaylistSource> ps = std::dynamic_pointer_cast<PlaylistSource> (*i);
 
 			if (ps) {

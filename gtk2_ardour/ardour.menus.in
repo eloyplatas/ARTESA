@@ -427,6 +427,9 @@
         <menuitem action='deinterlace-midi'/>
         <menuitem action='show-region-list-editor'/>
       </menu>
+      <menuitem action='artesa-warp-add'/>
+      <menuitem action='artesa-warp-quantize'/>
+      <menuitem action='artesa-warp-remove'/>
       <menuitem action='separate-stems'/>
       <menuitem action='restore-audio'/>
       <menuitem action='audio-to-midi'/>
@@ -1013,6 +1016,9 @@
       <menuitem action='add-range-markers-from-region'/>
       <menuitem action='set-selection-from-region'/>
     </menu>
+    <menuitem action='artesa-warp-add'/>
+    <menuitem action='artesa-warp-quantize'/>
+    <menuitem action='artesa-warp-remove'/>
     <menuitem action='separate-stems'/>
     <menuitem action='restore-audio'/>
       <menuitem action='audio-to-midi'/>

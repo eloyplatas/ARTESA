@@ -30,6 +30,7 @@ libardour_sources = [
         'artesa_modulation.cc',
         'artesa_reference.cc',
         'artesa_remote.cc',
+        'artesa_warp.cc',
         'audio_track.cc',
         'audioanalyser.cc',
         'audioengine.cc',

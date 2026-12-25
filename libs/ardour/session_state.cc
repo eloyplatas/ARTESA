@@ -90,6 +90,7 @@
 #include "pbd/localtime_r.h"
 #include "pbd/unwind.h"
 
+#include "ardour/artesa_warp.h"
 #include "ardour/analyser.h"
 #include "ardour/amp.h"
 #include "ardour/async_midi_port.h"
@@ -1977,6 +1978,7 @@ Session::state (SessionSaveDisposition ssd, snapshot_t snapshot_type) const
 	node->add_child_nocopy (ARDOUR::SessionMetadata::Metadata()->get_state());
 
 	child = node->add_child ("Sources");
+	set<std::shared_ptr<Source> > sources_with_warp;
 
 	if (!save_template) {
 		PBD::Mutex::Lock sl (source_lock);
@@ -2035,6 +2037,15 @@ Session::state (SessionSaveDisposition ssd, snapshot_t snapshot_type) const
 
 			child->add_child_nocopy (src->get_state());
 		}
+
+		/* Artesa: sources with warp markers, after the ones they are made of */
+		collect_sources_of_this_snapshot (sources_with_warp, false);
+		for (auto const & [id,src] : sources) {
+			std::shared_ptr<ArtesaWarpSource> ws = std::dynamic_pointer_cast<ArtesaWarpSource> (src);
+			if (ws && (only_used_assets ? sources_with_warp.find (src) != sources_with_warp.end () : ws->keep (sources_with_warp))) {
+				child->add_child_nocopy (src->get_state());
+			}
+		}
 	}
 
 	node->add_child_nocopy (*TriggerBox::get_custom_midi_binding_state());
@@ -2056,6 +2067,10 @@ Session::state (SessionSaveDisposition ssd, snapshot_t snapshot_type) const
 				assert (r->sources().size() > 0 && r->master_sources().size() > 0);
 				/* only store regions not attached to playlists */
 				if (r->playlist() == 0) {
+					std::shared_ptr<ArtesaWarpSource> ws = ArtesaWarp::source (r);
+					if (ws && !ws->keep (sources_with_warp)) {
+						continue; /* its source is not there either */
+					}
 					if (std::dynamic_pointer_cast<AudioRegion>(r)) {
 						child->add_child_nocopy ((std::dynamic_pointer_cast<AudioRegion>(r))->get_basic_state ());
 					} else {
@@ -4454,6 +4469,12 @@ Session::cleanup_sources (CleanupReport& rep)
 
 		if ((fs = std::dynamic_pointer_cast<FileSource> (i->second)) == 0) {
 			/* not a file */
+			if (std::dynamic_pointer_cast<ArtesaWarpSource> (i->second) && sources_used_by_this_snapshot.find (i->second) == sources_used_by_this_snapshot.end ()) {
+				RegionFactory::remove_regions_using_source (i->second);
+				dead_sources.insert (i->second);
+				i = sources.erase (i);
+				continue;
+			}
 			++i;
 			continue;
 		}
@@ -4513,6 +4534,9 @@ Session::cleanup_sources (CleanupReport& rep)
 		i->drop_references ();
 		SourceRemoved (i); /* EMIT SIGNAL */
 	}
+
+	/* Artesa: what was stretched for warp markers that are gone. It can be made again */
+	rep.space += ArtesaWarpSource::cleanup (*this, sources_used_by_this_snapshot);
 
 	/* now check each candidate source to see if it exists in the list of
 	 * sources_used_by_all_snapshots. If it doesn't, put it into "unused".

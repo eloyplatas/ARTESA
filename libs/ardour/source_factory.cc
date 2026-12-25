@@ -182,6 +182,13 @@ SourceFactory::create (Session& s, const XMLNode& node, bool defer_peaks)
 	if (type == DataType::AUDIO) {
 		/* it could be nested */
 
+		if (node.property ("warp-map") != 0) { /* Artesa */
+			std::shared_ptr<Source> ret (new ArtesaWarpSource (s, node));
+			setup_peakfile (ret, true);
+			SourceCreated (ret);
+			return ret;
+		}
+
 		if (node.property ("playlist") != 0) {
 			try {
 				std::shared_ptr<AudioPlaylistSource> ap (new AudioPlaylistSource (s, node));
@@ -245,6 +252,15 @@ SourceFactory::create (Session& s, const XMLNode& node, bool defer_peaks)
 	}
 
 	throw failed_constructor ();
+}
+
+std::shared_ptr<Source>
+SourceFactory::createWarp (Session& s, std::string const& name, std::shared_ptr<ArtesaWarpSource::Spec const> spec, uint32_t self, uint64_t generation)
+{
+	std::shared_ptr<Source> ret (new ArtesaWarpSource (s, name, spec, self, generation));
+	setup_peakfile (ret, true);
+	SourceCreated (ret);
+	return ret;
 }
 
 std::shared_ptr<Source>

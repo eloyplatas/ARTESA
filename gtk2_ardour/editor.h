@@ -244,6 +244,7 @@ public:
 	void deselect_all ();
 	long select_range (Temporal::timepos_t const & , Temporal::timepos_t const &);
 
+	RegionView* get_entered_region_view () const { return entered_regionview; } ///< Artesa
 	void set_selected_regionview_from_region_list (std::shared_ptr<ARDOUR::Region> region, ARDOUR::SelectionOperation op = ARDOUR::SelectionSet);
 
 	void remove_tracks ();

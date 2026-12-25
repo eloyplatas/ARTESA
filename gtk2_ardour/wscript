@@ -241,6 +241,7 @@ gtk2_ardour_sources = [
         'artesa_reference_window.cc',
         'artesa_remote_cues.cc',
         'artesa_take_lanes.cc',
+        'artesa_warp_ui.cc',
         'artesa_remote_features.cc',
         'artesa_remote_session.cc',
         'stem_separation_dialog.cc',
