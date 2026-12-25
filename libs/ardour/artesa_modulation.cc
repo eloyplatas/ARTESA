@@ -369,6 +369,275 @@ ArtesaModulation::begin_cycle (Session& session, samplepos_t start, pframes_t nf
 	}
 }
 
+/* ---------------------------------------------------------------- settings */
+
+/** A setting of a modulator as a control from 0 to 1. The value may be set from
+ * any thread; the GUI thread puts it into the modulator. */
+class ArtesaModulation::Knob : public PBD::Controllable
+{
+public:
+	Knob (uint32_t i, Setting s, PBD::ID const& c, double v)
+		: PBD::Controllable (setting_name (s), s == SEnabled ? Toggle : Flag (0))
+		, id (i)
+		, setting (s)
+		, control (c)
+		, moved (false)
+		, _v (v)
+	{}
+
+	void set_value (double v, GroupControlDisposition)
+	{
+		_v    = std::isfinite (v) ? std::max (0.0, std::min (1.0, v)) : 0;
+		moved = true;
+		ArtesaModulation::instance ().SettingMoved (); /* EMIT SIGNAL */
+	}
+	double get_value () const { return _v; }
+	void   follow (double v) { _v = v; }
+
+	uint32_t const    id;
+	Setting const     setting;
+	PBD::ID const     control; ///< SDepth: what the link moves
+	std::atomic<bool> moved;
+
+private:
+	std::atomic<double> _v;
+};
+
+/* what a synced modulator's speed goes through, slow to fast */
+static double const speeds[] = { 32, 16, 8, 4, 3, 2, 1.5, 4. / 3, 1, .75, 2. / 3, .5, .375, 1. / 3, .25, 1. / 6, .125 };
+static int const    n_speeds = sizeof (speeds) / sizeof (speeds[0]);
+
+static double
+seconds_to_knob (double s)
+{
+	return cbrt (std::max (0.0, std::min (1.0, s / 5)));
+}
+
+string
+ArtesaModulation::setting_name (Setting s)
+{
+	switch (s) {
+		case SValue:     return _("Value");
+		case SSpeed:     return _("Speed");
+		case SPhase:     return _("Start");
+		case SWidth:     return _("On for");
+		case SGlide:     return _("Glide");
+		case SAttack:    return _("Attack");
+		case SDecay:     return _("Decay");
+		case SSustain:   return _("Sustain");
+		case SRelease:   return _("Release");
+		case SThreshold: return _("Threshold");
+		case SGain:      return _("Gain");
+		case SEnabled:   return _("On/off");
+		case SDepth:     return _("Amount");
+	}
+	return string ();
+}
+
+std::vector<ArtesaModulation::Setting>
+ArtesaModulation::settings (Modulator const& m) const
+{
+	std::vector<Setting> v;
+	bool const           osc = m.type == LFO || m.type == Steps || (m.type == Envelope && m.trigger == TriggerTempo);
+	if (m.type == Macro) {
+		v.push_back (SValue);
+	}
+	if (osc) {
+		v.push_back (SSpeed);
+		v.push_back (SPhase);
+	}
+	if ((m.type == LFO && m.shape == Square) || (m.type == Envelope && osc)) {
+		v.push_back (SWidth);
+	}
+	if (m.type == Steps) {
+		v.push_back (SGlide);
+	}
+	if (m.type == Envelope) {
+		if (m.trigger == TriggerLevel) {
+			v.push_back (SThreshold);
+		}
+		v.insert (v.end (), { SAttack, SDecay, SSustain, SRelease });
+	}
+	if (m.type == Follower) {
+		v.insert (v.end (), { SAttack, SRelease, SGain });
+	}
+	v.push_back (SEnabled);
+	return v;
+}
+
+double
+ArtesaModulation::knob_value (Knob const& k) const
+{
+	if (k.setting == SDepth) {
+		for (auto const& l : _links) {
+			if (l.modulator == k.id && l.control_id == k.control) {
+				return (l.depth + 1) / 2;
+			}
+		}
+		return .5;
+	}
+	Modulator const* m = get (k.id);
+	if (!m) {
+		return 0;
+	}
+	switch (k.setting) {
+		case SValue:     return m->value;
+		case SSpeed: {
+			if (!m->sync) {
+				return std::max (0.0, std::min (1.0, log (m->hz / .01) / log (2000.))); /* 0.01..20 Hz */
+			}
+			int best = 0;
+			for (int i = 1; i < n_speeds; ++i) {
+				if (fabs (speeds[i] - m->beats) < fabs (speeds[best] - m->beats)) {
+					best = i;
+				}
+			}
+			return best / double (n_speeds - 1);
+		}
+		case SPhase:     return m->phase;
+		case SWidth:     return m->width;
+		case SGlide:     return m->glide;
+		case SAttack:    return seconds_to_knob (m->attack);
+		case SDecay:     return seconds_to_knob (m->decay);
+		case SSustain:   return m->sustain;
+		case SRelease:   return seconds_to_knob (m->release);
+		case SThreshold: return std::max (0.0, std::min (1.0, (m->threshold_db + 60) / 60));
+		case SGain:      return (m->gain_db + 40) / 100;
+		case SEnabled:   return m->enabled;
+		default:         return 0;
+	}
+}
+
+/** GUI thread. Only the numbers: the caller publishes */
+bool
+ArtesaModulation::turn (Knob const& k, double v)
+{
+	if (k.setting == SDepth) {
+		for (auto& l : _links) {
+			if (l.modulator == k.id && l.control_id == k.control) {
+				l.depth = v * 2 - 1;
+				return true;
+			}
+		}
+		return false;
+	}
+	for (auto& m : _modulators) {
+		if (m.id != k.id) {
+			continue;
+		}
+		double const seconds = v * v * v * 5;
+		switch (k.setting) {
+			case SValue:     m.value        = v; break;
+			case SSpeed:
+				if (m.sync) {
+					m.beats = speeds[(int)lrint (v * (n_speeds - 1))];
+				} else {
+					m.hz = .01 * pow (2000., v);
+				}
+				break;
+			case SPhase:     m.phase        = v; break;
+			case SWidth:     m.width        = std::max (.01, std::min (.99, v)); break;
+			case SGlide:     m.glide        = v; break;
+			case SAttack:    m.attack       = seconds; break;
+			case SDecay:     m.decay        = seconds; break;
+			case SSustain:   m.sustain      = v; break;
+			case SRelease:   m.release      = seconds; break;
+			case SThreshold: m.threshold_db = v * 60 - 60; break;
+			case SGain:      m.gain_db      = v * 100 - 40; break;
+			case SEnabled:   m.enabled      = v >= .5; break;
+			default: break;
+		}
+		return true;
+	}
+	return false;
+}
+
+void
+ArtesaModulation::settings_moved ()
+{
+	bool any = false;
+	for (auto const& k : _knobs) {
+		if (k->moved.exchange (false)) {
+			any |= turn (*k, k->get_value ());
+		}
+	}
+	if (any) {
+		publish ();
+		save ();
+		SettingsTaken (); /* EMIT SIGNAL */
+	}
+}
+
+/** the settings were changed in some other way */
+void
+ArtesaModulation::sync_knobs ()
+{
+	for (auto const& k : _knobs) {
+		double const     v       = knob_value (*k);
+		Modulator const* m       = get (k->id);
+		bool const       rounded = k->setting == SSpeed && m && m->sync;
+		if (k->moved || fabs (v - k->get_value ()) < (rounded ? .5 / (n_speeds - 1) : k->setting == SEnabled ? .5 : 1e-6)) {
+			continue; /* the knob knows better than what it was rounded to */
+		}
+		k->follow (v);
+		k->Changed (true, PBD::Controllable::NoGroup); /* EMIT SIGNAL */
+	}
+}
+
+void
+ArtesaModulation::drop_knobs (uint32_t id, PBD::ID const* control)
+{
+	for (auto i = _knobs.begin (); i != _knobs.end ();) {
+		if ((*i)->id == id && (!control || ((*i)->setting == SDepth && (*i)->control == *control))) {
+			(*i)->drop_references ();
+			i = _knobs.erase (i);
+		} else {
+			++i;
+		}
+	}
+}
+
+shared_ptr<PBD::Controllable>
+ArtesaModulation::setting (uint32_t id, Setting s, PBD::ID const& control)
+{
+	bool ok = get (id) != 0;
+	if (s == SDepth) {
+		ok = std::any_of (_links.begin (), _links.end (), [&] (Link const& l) { return l.modulator == id && l.control_id == control; });
+	}
+	if (!ok) {
+		return shared_ptr<PBD::Controllable> ();
+	}
+	for (auto const& k : _knobs) {
+		if (k->id == id && k->setting == s && (s != SDepth || k->control == control)) {
+			return k;
+		}
+	}
+	shared_ptr<Knob> k (new Knob (id, s, control, 0));
+	k->follow (knob_value (*k));
+	_knobs.push_back (k);
+	save ();
+	return k;
+}
+
+string
+ArtesaModulation::describe (shared_ptr<PBD::Controllable> c) const
+{
+	for (auto const& k : _knobs) {
+		if (k != c) {
+			continue;
+		}
+		Modulator const* m = get (k->id);
+		string           d = string_compose ("%1 / %2", m ? m->name : string (), setting_name (k->setting));
+		for (auto const& l : _links) {
+			if (k->setting == SDepth && l.modulator == k->id && l.control_id == k->control) {
+				d += " / " + l.name;
+			}
+		}
+		return d;
+	}
+	return string ();
+}
+
 /* --------------------------------------------------------------- GUI thread */
 
 ArtesaModulation&
@@ -549,6 +818,10 @@ ArtesaModulation::set_session (Session* s)
 			ac->set_mod_target (0);
 		}
 	}
+	for (auto const& k : _knobs) {
+		k->drop_references ();
+	}
+	_knobs.clear ();
 	_modulators.clear ();
 	_links.clear ();
 	_restore.clear ();
@@ -615,7 +888,20 @@ ArtesaModulation::set_session (Session* s)
 				l.control                        = ac;
 				l.resolved                       = (bool)ac;
 				_links.push_back (l);
+			} else if (c->name () == X_("Knob")) {
+				uint32_t id = 0;
+				int      setting = 0;
+				PBD::ID  control (0), self (0);
+				if (c->get_property (X_("modulator"), id) && c->get_property (X_("setting"), setting) && c->get_property (X_("control"), control)
+				    && c->get_property (X_("id"), self) && setting >= SValue && setting <= SDepth) {
+					shared_ptr<Knob> k (new Knob (id, (Setting)setting, control, 0));
+					k->set_id (self.to_s ());
+					_knobs.push_back (k);
+				}
 			}
+		}
+		for (auto const& k : _knobs) {
+			k->follow (knob_value (*k));
 		}
 	}
 	publish ();
@@ -670,6 +956,14 @@ ArtesaModulation::save ()
 		c->set_property (X_("depth"), l.depth);
 		c->set_property (X_("name"), l.name);
 	}
+	for (auto const& k : _knobs) {
+		XMLNode* c = n->add_child (X_("Knob"));
+		c->set_property (X_("modulator"), k->id);
+		c->set_property (X_("setting"), (int)k->setting);
+		c->set_property (X_("control"), k->control);
+		c->set_property (X_("id"), k->PBD::Stateful::id ());
+	}
+	sync_knobs ();
 	_session->add_extra_xml (*n);
 	_session->set_dirty ();
 }
@@ -751,6 +1045,7 @@ ArtesaModulation::remove (uint32_t id)
 	for (auto const& c : controls) {
 		unlink (id, c);
 	}
+	drop_knobs (id, 0);
 	_modulators.erase (std::remove_if (_modulators.begin (), _modulators.end (), [id] (auto const& m) { return m.id == id; }), _modulators.end ());
 	publish ();
 	save ();
@@ -854,6 +1149,7 @@ ArtesaModulation::unlink (uint32_t id, PBD::ID const& control)
 	if (ac && !more) {
 		ac->set_mod_target (0);
 	}
+	drop_knobs (id, &control);
 	publish ();
 	if (ac && !more) {
 		/* give the plugin its own value back, once the process thread is done with the old list */
@@ -882,6 +1178,15 @@ ArtesaModulation::prune ()
 	size_t const n = _links.size ();
 	_links.erase (std::remove_if (_links.begin (), _links.end (), [] (auto const& l) { return l.resolved && l.control.expired (); }), _links.end ());
 	if (_links.size () != n) {
+		for (auto i = _knobs.begin (); i != _knobs.end ();) {
+			Knob const& k = **i;
+			if (k.setting == SDepth && std::none_of (_links.begin (), _links.end (), [&] (Link const& l) { return l.modulator == k.id && l.control_id == k.control; })) {
+				(*i)->drop_references ();
+				i = _knobs.erase (i);
+			} else {
+				++i;
+			}
+		}
 		publish ();
 		save ();
 		Changed (); /* EMIT SIGNAL */

@@ -29,9 +29,11 @@
 #include "midi++/types.h"
 
 #include "pbd/controllable.h"
+#include "pbd/microseconds.h"
 #include "pbd/signals.h"
 #include "pbd/stateful.h"
 
+#include "ardour/artesa_midi_bindings.h"
 #include "ardour/types.h"
 
 namespace MIDI {
@@ -115,11 +117,37 @@ public:
 
 	int lookup_controllable();
 
+	/* Artesa */
+	uint64_t                  key () const { return _key; }
+	ARDOUR::ArtesaMidiBinding binding () const;
+	void                      set_binding (ARDOUR::ArtesaMidiBinding const&);
+	void                      set_missing (PBD::ID const& id) { _controllable_id = id; }
+	void                      set_name (std::string const& n) { _name = n; }
+	PBD::ID const&            controllable_id () const { return _controllable_id; }
+
 	void bind_remap (std::shared_ptr<ARDOUR::Stripable>);
 
 private:
 
 	int max_value_for_type () const;
+
+	/* Artesa: the control's value as a part of the travel that is in use, 0..1, and back */
+	float to_fraction (float val) const;
+	float from_fraction (float) const;
+	bool  in_sync (float new_value, float threshold);
+	void  move (float fraction);
+
+	uint64_t                        _key;
+	PBD::ID                         _controllable_id; ///< learned: which one, also while it is missing
+	std::string                     _name;
+	ARDOUR::ArtesaMidiBinding::Mode _mode;
+	float                           _min, _max;
+	bool                            _invert;
+	bool                            _pickup;
+	bool                            _ours; ///< the value is the one we have set last
+	float                           _sent, _seen;
+	PBD::microseconds_t             _last_heard = 0;
+	float                           _position = 0; ///< of an endless knob
 
 	GenericMidiControlProtocol* _surface;
 	std::shared_ptr<PBD::Controllable> _controllable;

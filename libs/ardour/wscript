@@ -26,6 +26,7 @@ libardour_sources = [
         'artesa_comp.cc',
         'artesa_compare.cc',
         'artesa_live_output.cc',
+        'artesa_midi_bindings.cc',
         'artesa_modulation.cc',
         'artesa_reference.cc',
         'artesa_remote.cc',

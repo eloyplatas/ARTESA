@@ -46,6 +46,7 @@ init ()
 	register_reference_tools ();
 	register_live_output_tools ();
 	register_loudness_tools ();
+	register_midi_learn_tools ();
 	register_modulation_tools ();
 	register_take_tools ();
 	ArtesaBounce::register_remote_tool ();

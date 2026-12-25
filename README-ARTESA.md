@@ -264,6 +264,31 @@ recorrido), y varios moduladores pueden mover el mismo parámetro. Se guardan en
   mueven ahí. En la exportación normal, sí.
 - Un preset de plugin guardado mientras se modula puede recoger el valor modulado de ese instante.
 
+## MIDI Learn
+
+Casi cualquier parámetro se puede llevar con un controlador MIDI. No hay que preparar nada: la primera vez
+se activa la superficie *Generic MIDI* y, si no escucha a ningún puerto, se conectan todas las entradas MIDI
+físicas menos *Midi Through*.
+
+- **Clic derecho → MIDI Learn** en faders, trim, panorama, mute, solo, grabar, envíos, mandos del mezclador y
+  la ventana genérica de los plugins. Se mueve el mando y ya está. También vale Ctrl + clic central, como en Ardour.
+- **Ctrl+Alt+L** (*MIDI Learn: Last Parameter Moved*): aprende el último parámetro movido, también si se movió en
+  la ventana propia de un plugin.
+- **Botón *MIDI*** en la ventana de cada plugin: el último movido, o elegirlo en la lista.
+- **Botón *MIDI Learn*** en *Modulators*: valor de los Macros, velocidad, envolvente, cantidad de cada destino…
+
+*Window → MIDI Assignments…* muestra todo lo aprendido y deja cambiarlo:
+
+- **Kind:** mando normal, botón que alterna o que mantiene su estado, y mandos sin fin (relativos) en sus cuatro variantes.
+- **From / To / Inverted:** la parte del recorrido que cubre el mando, y al revés.
+- **Pick up:** el parámetro no se mueve hasta que el mando pasa por su valor, para que no salte. Sin marcar, salta al mando.
+- **Forget:** olvidar esa asignación.
+
+Se guarda con la sesión. Cada mando mueve un parámetro, y cada parámetro tiene un mando; para mover varios a la
+vez, asigna el mando a un Macro. Si falta un plugin, su asignación queda como *missing* y vuelve con él.
+
+Ardour guardaba lo aprendido en la sesión, pero no lo recuperaba al abrirla. En Artesa está corregido.
+
 ## Bounce de pista entera (Bounce Track)
 
 *Track → Bounce Track…*, o clic derecho en la cabecera de la pista (o en una zona vacía de la pista
@@ -638,6 +663,7 @@ las que cambian algo se pueden deshacer.
 - `loudness/match`: mide regiones, pistas o ficheros y los lleva a un valor en LUFS o al de uno de ellos.
 - `liveOutput/start`, `liveOutput/stop`, `liveOutput/status`: guardar la salida en directo a disco.
 - `plugins/compare`: delta y bypass igualado de un plugin, y cuánto cambia la sonoridad.
+- `midiLearn/list`, `midiLearn/learn`, `midiLearn/assign`, `midiLearn/set`, `midiLearn/remove`: MIDI Learn y sus asignaciones.
 - `modulation/list`, `modulation/add`, `modulation/set`, `modulation/remove`, `modulation/link`: moduladores.
 - `tracks/bounce`: bounce de pistas enteras a pistas nuevas (procesado, cola y qué hacer con la
   original), como *Bounce Track…*.

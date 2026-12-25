@@ -390,7 +390,10 @@ GenericMidiControlProtocol::set_active (bool yn)
 
 		for (list<GenericMidiControlProtocol::MapInfo>::iterator x = map_info.begin(); x != map_info.end(); ++x) {
 			if (cpdi.device_name == x->name) {
-				load_bindings (x->path);
+				/* Artesa: not again after set_state(), it would drop what has been learned */
+				if (_current_binding != x->name) {
+					load_bindings (x->path);
+				}
 				maybe_auto_connect ();
 				break;
 			}
@@ -469,28 +472,35 @@ GenericMidiControlProtocol::_send_feedback ()
 bool
 GenericMidiControlProtocol::start_learning (std::weak_ptr <Controllable> wc)
 {
+	if (wc.expired ()) {
+		return false;
+	}
+	/* Artesa: not here, this is some other thread, and the bindings that
+	 * go away may be in use */
+	call_slot (MISSING_INVALIDATOR, std::bind (&GenericMidiControlProtocol::do_start_learning, this, wc));
+	return true;
+}
+
+void
+GenericMidiControlProtocol::stop_learning (std::weak_ptr<PBD::Controllable> wc)
+{
+	call_slot (MISSING_INVALIDATOR, std::bind (&GenericMidiControlProtocol::do_stop_learning, this, wc));
+}
+
+void
+GenericMidiControlProtocol::do_start_learning (std::weak_ptr <Controllable> wc)
+{
 	std::shared_ptr<Controllable> c = wc.lock ();
 	if (!c) {
-		return false;
+		return;
 	}
 
 	PBD::Mutex::Lock lm2 (controllables_lock);
 	DEBUG_TRACE (DEBUG::GenericMidi, string_compose ("Learn binding: Controlable number: %1\n", c));
 
-	/* drop any existing mappings for the same controllable for which
-	 * learning has just started.
+	/* Artesa: an existing mapping for the same controllable is dropped when
+	 * learning is done, not now: it may be cancelled.
 	 */
-
-	MIDIControllables::iterator tmp;
-	for (MIDIControllables::iterator i = controllables.begin(); i != controllables.end(); ) {
-		tmp = i;
-		++tmp;
-		if ((*i)->get_controllable() == c) {
-			delete (*i);
-			controllables.erase (i);
-		}
-		i = tmp;
-	}
 
 	/* check pending controllables (those for which a learn is underway) to
 	 * see if it is for the same one for which learning has just started.
@@ -513,20 +523,8 @@ GenericMidiControlProtocol::start_learning (std::weak_ptr <Controllable> wc)
 		}
 	}
 
-	MIDIControllable* mc = 0;
-	bool own_mc = false;
-
-	for (MIDIControllables::iterator i = controllables.begin(); i != controllables.end(); ++i) {
-		if ((*i)->get_controllable() && ((*i)->get_controllable()->id() == c->id())) {
-			mc = *i;
-			break;
-		}
-	}
-
-	if (!mc) {
-		mc = new MIDIControllable (this, *_input_port->parser(), c, false);
-		own_mc = true;
-	}
+	MIDIControllable* mc = new MIDIControllable (this, *_input_port->parser(), c, false);
+	bool const own_mc = true;
 
 	/* stuff the new controllable into pending */
 
@@ -539,34 +537,196 @@ GenericMidiControlProtocol::start_learning (std::weak_ptr <Controllable> wc)
 		pending_controllables.push_back (element);
 	}
 	mc->learn_about_external_control ();
-	return true;
 }
 
 void
 GenericMidiControlProtocol::learning_stopped (MIDIControllable* mc)
 {
+	if (!caller_is_self ()) {
+		/* Artesa: it was heard by another one of these surfaces */
+		call_slot (MISSING_INVALIDATOR, std::bind (&GenericMidiControlProtocol::learning_stopped, this, mc));
+		return;
+	}
+
 	PBD::Mutex::Lock lm (pending_lock);
 	PBD::Mutex::Lock lm2 (controllables_lock);
 
+	bool pending = false;
 	for (MIDIPendingControllables::iterator i = pending_controllables.begin(); i != pending_controllables.end(); ) {
 		if ( (*i)->mc == mc) {
 			(*i)->connection.disconnect();
 			delete *i;
 			i = pending_controllables.erase(i);
+			pending = true;
 		} else {
 			++i;
 		}
+	}
+	if (!pending) {
+		return; /* cancelled in the meantime */
 	}
 
 	/* add the controllable for which learning stopped to our list of
 	 * controllables
 	 */
 
+	/* Artesa: with several of these surfaces, only one has heard the controller */
+	if (mc->get_control_type () == MIDI::none) {
+		mc->midi_forget ();
+		delete mc;
+		return;
+	}
+
+	/* one mapping per controllable; the new one goes on with the old one's range */
+	for (MIDIControllables::iterator i = controllables.begin(); i != controllables.end(); ) {
+		if ((*i)->learned () && (*i)->controllable_id () == mc->controllable_id ()) {
+			mc->set_binding ((*i)->binding ());
+			delete *i;
+			i = controllables.erase (i);
+		} else {
+			++i;
+		}
+	}
+
 	controllables.push_back (mc);
+	lm2.release ();
+	lm.release ();
+	session->set_dirty ();
+	BindingsChanged (); /* EMIT SIGNAL */
+}
+
+/* Artesa: list and change what has been learned */
+
+std::vector<ArtesaMidiBinding>
+GenericMidiControlProtocol::midi_bindings ()
+{
+	std::vector<ArtesaMidiBinding> v;
+	bool                           missing = false;
+	{
+		PBD::Mutex::Lock lm (controllables_lock);
+		for (auto const& c : controllables) {
+			if (c->learned ()) {
+				v.push_back (c->binding ());
+				v.back ().device = device_name ();
+				missing |= v.back ().control.expired ();
+			}
+		}
+	}
+	if (missing) {
+		call_slot (MISSING_INVALIDATOR, std::bind (&GenericMidiControlProtocol::find_missing, this));
+	}
+	return v;
 }
 
 void
-GenericMidiControlProtocol::stop_learning (std::weak_ptr<PBD::Controllable> wc)
+GenericMidiControlProtocol::find_missing ()
+{
+	bool found = false;
+	{
+		PBD::Mutex::Lock lm (controllables_lock);
+		for (auto const& c : controllables) {
+			if (c->learned () && !c->get_controllable ()) {
+				found |= c->lookup_controllable () == 0;
+			}
+		}
+	}
+	if (found) {
+		BindingsChanged (); /* EMIT SIGNAL */
+	}
+}
+
+void
+GenericMidiControlProtocol::name_midi_binding (uint64_t key, std::string const& name)
+{
+	PBD::Mutex::Lock lm (controllables_lock);
+	for (auto const& c : controllables) {
+		if (c->key () == key) {
+			c->set_name (name);
+		}
+	}
+}
+
+void
+GenericMidiControlProtocol::set_midi_binding (ArtesaMidiBinding const& b)
+{
+	call_slot (MISSING_INVALIDATOR, std::bind (&GenericMidiControlProtocol::do_set_binding, this, b));
+}
+
+void
+GenericMidiControlProtocol::add_midi_binding (ArtesaMidiBinding const& b)
+{
+	call_slot (MISSING_INVALIDATOR, std::bind (&GenericMidiControlProtocol::do_add_binding, this, b));
+}
+
+void
+GenericMidiControlProtocol::remove_midi_binding (uint64_t key)
+{
+	call_slot (MISSING_INVALIDATOR, std::bind (&GenericMidiControlProtocol::do_remove_binding, this, key));
+}
+
+void
+GenericMidiControlProtocol::do_set_binding (ArtesaMidiBinding b)
+{
+	{
+		PBD::Mutex::Lock lm (controllables_lock);
+		for (auto const& c : controllables) {
+			if (c->key () == b.key) {
+				c->set_binding (b);
+			}
+		}
+	}
+	session->set_dirty ();
+	BindingsChanged (); /* EMIT SIGNAL */
+}
+
+void
+GenericMidiControlProtocol::do_add_binding (ArtesaMidiBinding b)
+{
+	std::shared_ptr<Controllable> c = b.control.lock ();
+	if (!c) {
+		return;
+	}
+	check_used_event ((b.event & 0xf0) | (b.channel & 0xf), b.number);
+
+	MIDIControllable* mc = new MIDIControllable (this, *_input_port->parser(), c, false);
+	mc->bind_midi (b.channel & 0xf, MIDI::eventType (b.event & 0xf0), b.number & 0x7f);
+	{
+		PBD::Mutex::Lock lm (controllables_lock);
+		for (MIDIControllables::iterator i = controllables.begin(); i != controllables.end(); ) {
+			if ((*i)->learned () && (*i)->controllable_id () == c->id ()) {
+				delete *i;
+				i = controllables.erase (i);
+			} else {
+				++i;
+			}
+		}
+		mc->set_binding (b);
+		controllables.push_back (mc);
+	}
+	session->set_dirty ();
+	BindingsChanged (); /* EMIT SIGNAL */
+}
+
+void
+GenericMidiControlProtocol::do_remove_binding (uint64_t key)
+{
+	{
+		PBD::Mutex::Lock lm (controllables_lock);
+		for (MIDIControllables::iterator i = controllables.begin(); i != controllables.end(); ) {
+			if ((*i)->key () == key) {
+				delete *i;
+				i = controllables.erase (i);
+			} else {
+				++i;
+			}
+		}
+	}
+	session->set_dirty ();
+	BindingsChanged (); /* EMIT SIGNAL */
+}
+
+void
+GenericMidiControlProtocol::do_stop_learning (std::weak_ptr<PBD::Controllable> wc)
 {
 	std::shared_ptr<Controllable> c = wc.lock ();
 	if (!c) {
@@ -679,6 +839,8 @@ GenericMidiControlProtocol::get_state () const
 	}
 
 	XMLNode* children = new XMLNode (X_("Controls"));
+	/* Artesa: ids only mean something in their own session */
+	children->set_property ("session", session->uuid ());
 
 	node.add_child_nocopy (*children);
 
@@ -690,7 +852,7 @@ GenericMidiControlProtocol::get_state () const
 		   file.
 		*/
 
-		if (c->get_controllable() && c->learned()) {
+		if (c->learned()) {
 			children->add_child_nocopy (c->get_state());
 		}
 	}
@@ -701,8 +863,6 @@ GenericMidiControlProtocol::get_state () const
 int
 GenericMidiControlProtocol::set_state (const XMLNode& node, int version)
 {
-	XMLNodeList nlist;
-	XMLNodeConstIterator niter;
 	XMLNode const* child;
 
 	if (ControlProtocol::set_state (node, version)) {
@@ -745,7 +905,7 @@ GenericMidiControlProtocol::set_state (const XMLNode& node, int version)
 
 	std::string str;
 	// midi map has to be loaded first so learned binding can go on top
-	if (cpdi.device_name.empty() && node.get_property ("binding", str)) {
+	if (node.get_property ("binding", str)) {
 		for (list<MapInfo>::iterator x = map_info.begin(); x != map_info.end(); ++x) {
 			if (str == (*x).name) {
 				load_bindings ((*x).path);
@@ -767,45 +927,29 @@ GenericMidiControlProtocol::set_state (const XMLNode& node, int version)
 	 * <Controls><MidiControllable>...</MidiControllable><Controls> section
 	 */
 
-	bool load_dynamic_bindings = false;
-	node.get_property ("session-state", load_dynamic_bindings);
-
-	if (load_dynamic_bindings) {
+	/* Artesa: that section used to be ignored, so what had been learned was
+	 * lost on loading. It is also in the global preferences: only use it in
+	 * the session that it comes from.
+	 */
+	XMLNode* controls_node = node.child (X_("Controls"));
+	if (controls_node && controls_node->get_property ("session", str) && str == session->uuid ()) {
 		PBD::Mutex::Lock lm2 (controllables_lock);
-		XMLNode* controls_node = node.child (X_("Controls"));
 
-		if (controls_node) {
+		for (auto const& n : controls_node->children ()) {
+			PBD::ID id (0);
+			if (!n->get_property ("id", id)) {
+				continue;
+			}
+			std::shared_ptr<PBD::Controllable> c  = Controllable::by_id (id);
+			MIDIControllable*                  mc = new MIDIControllable (this, *_input_port->parser(), c, false);
+			mc->set_missing (id);
 
-			nlist = controls_node->children();
-
-			if (!nlist.empty()) {
-
-				for (niter = nlist.begin(); niter != nlist.end(); ++niter) {
-
-					PBD::ID id;
-
-					if ((*niter)->get_property ("id", id)) {
-
-						DEBUG_TRACE (DEBUG::GenericMidi, string_compose ("Relearned binding for session: Control ID: %1\n", id.to_s()));
-						std::shared_ptr<PBD::Controllable> c = Controllable::by_id (id);
-
-						if (c) {
-							MIDIControllable* mc = new MIDIControllable (this, *_input_port->parser(), c, false);
-
-							if (mc->set_state (**niter, version) == 0) {
-								controllables.push_back (mc);
-							} else {
-								warning << string_compose ("Generic MIDI control: Failed to set state for Control ID: %1\n", id.to_s());
-								delete mc;
-							}
-
-						} else {
-							warning << string_compose (
-								_("Generic MIDI control: controllable %1 not found in session (ignored)"),
-								id.to_s()) << endmsg;
-						}
-					}
-				}
+			if (mc->set_state (*n, version) == 0) {
+				/* if there is no such control (yet), it is looked for when it is needed */
+				controllables.push_back (mc);
+			} else {
+				warning << string_compose ("Generic MIDI control: Failed to set state for Control ID: %1\n", id.to_s());
+				delete mc;
 			}
 		}
 	}

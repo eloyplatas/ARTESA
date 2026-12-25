@@ -68,6 +68,7 @@
 #include "widgets/binding_proxy.h"
 #include "widgets/prompter.h"
 
+#include "artesa_midi_learn.h"
 #include "ardour_ui.h"
 #include "editor.h"
 #include "group_tabs.h"
@@ -979,6 +980,10 @@ RouteUI::build_record_menu ()
 			items.push_back (CheckMenuElem (_("Step Entry"), sigc::mem_fun (*this, &RouteUI::toggle_step_edit)));
 			_step_edit_item = dynamic_cast<Gtk::CheckMenuItem*> (&items.back());
 		}
+
+		/* Artesa */
+		items.push_back (SeparatorElem());
+		ArtesaMidiLearn::add_menu_items (*_record_menu, [this] () { return std::shared_ptr<PBD::Controllable> (_route ? _route->rec_enable_control () : std::shared_ptr<AutomationControl> ()); });
 	}
 
 	if (_step_edit_item) {
@@ -1500,6 +1505,10 @@ RouteUI::build_solo_menu (void)
 	items.push_back (CheckMenuElem(*check));
 	solo_safe_check = dynamic_cast<Gtk::CheckMenuItem*>(&items.back());
 	check->show_all();
+
+	/* Artesa */
+	items.push_back (SeparatorElem());
+	ArtesaMidiLearn::add_menu_items (*solo_menu, [this] () { return std::shared_ptr<PBD::Controllable> (_route ? _route->solo_control () : std::shared_ptr<AutomationControl> ()); });
 }
 
 void
@@ -1541,6 +1550,11 @@ RouteUI::build_mute_menu(void)
 	surround_mute_check->signal_toggled().connect(sigc::bind (sigc::mem_fun (*this, &RouteUI::toggle_mute_menu), MuteMaster::SurroundSend, surround_mute_check));
 	items.push_back (CheckMenuElem(*surround_mute_check));
 	surround_mute_check->show_all();
+
+
+	/* Artesa */
+	items.push_back (SeparatorElem());
+	ArtesaMidiLearn::add_menu_items (*mute_menu, [this] () { return std::shared_ptr<PBD::Controllable> (_route ? _route->mute_control () : std::shared_ptr<AutomationControl> ()); });
 
 	_route->mute_points_changed.connect (route_connections, invalidator (*this), std::bind (&RouteUI::muting_change, this), gui_context());
 }

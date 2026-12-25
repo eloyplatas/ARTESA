@@ -36,6 +36,7 @@
 #include "widgets/ardour_button.h"
 #include "widgets/ardour_knob.h"
 
+#include "artesa_midi_learn.h"
 #include "automation_controller.h"
 #include "context_menu_helper.h"
 #include "gui_thread.h"
@@ -100,11 +101,19 @@ AutomationController::AutomationController(std::shared_ptr<AutomationControl> ac
 			but->set_active(active);
 		}
 		_widget = but;
+		{
+			std::weak_ptr<PBD::Controllable> w = ac;
+			ArtesaMidiLearn::attach (*_widget, [w] () { return w.lock (); });
+		}
 	} else if (use_knob) {
 		ArdourKnob* knob = manage (new ArdourKnob (ArdourKnob::default_elements, ArdourKnob::Detent));
 		knob->set_controllable (ac);
 		knob->set_name("processor control knob");
 		_widget = knob;
+		{
+			std::weak_ptr<PBD::Controllable> w = ac;
+			ArtesaMidiLearn::attach (*_widget, [w] () { return w.lock (); });
+		}
 		knob->StartGesture.connect(sigc::mem_fun(*this, &AutomationController::start_touch));
 		knob->StopGesture.connect(sigc::mem_fun(*this, &AutomationController::end_touch));
 	} else {
@@ -309,16 +318,12 @@ AutomationController::on_button_release(GdkEventButton* ev)
 	}
 
 	const ARDOUR::ParameterDescriptor& desc = _controllable->desc();
+	Gtk::Menu* menu  = ARDOUR_UI_UTILS::shared_popup_menu ();
+	MenuList&  items = menu->items();
 	if (desc.unit == ARDOUR::ParameterDescriptor::MIDI_NOTE) {
-		Gtk::Menu* menu  = ARDOUR_UI_UTILS::shared_popup_menu ();
-		MenuList&  items = menu->items();
 		items.push_back(MenuElem(_("Select Note..."),
 		                         sigc::mem_fun(*this, &AutomationController::run_note_select_dialog)));
-		menu->popup(ev->button, ev->time);
-		return true;
 	} else if (desc.unit == ARDOUR::ParameterDescriptor::HZ) {
-		Gtk::Menu* menu  = ARDOUR_UI_UTILS::shared_popup_menu ();
-		MenuList&  items = menu->items();
 		items.push_back(MenuElem(_("Halve"),
 		                         sigc::bind(sigc::mem_fun(*this, &AutomationController::set_ratio),
 		                                    0.5)));
@@ -338,11 +343,16 @@ AutomationController::on_button_release(GdkEventButton* ev)
 				                                    (double)beats)));
 			}
 		}
-		menu->popup(ev->button, ev->time);
-		return true;
 	}
 
-	return false;
+	/* Artesa */
+	if (!items.empty ()) {
+		items.push_back (SeparatorElem ());
+	}
+	std::weak_ptr<PBD::Controllable> w = _controllable;
+	ArtesaMidiLearn::add_menu_items (*menu, [w] () { return w.lock (); });
+	menu->popup(ev->button, ev->time);
+	return true;
 }
 
 /** Stop updating our value from our controllable */

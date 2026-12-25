@@ -28,6 +28,7 @@
 #include "pbd/abstract_ui.h"
 #include "pbd/mutex.h"
 
+#include "ardour/artesa_midi_bindings.h"
 #include "ardour/types.h"
 #include "ardour/port.h"
 
@@ -58,7 +59,7 @@ public:
 };
 
 
-class GenericMidiControlProtocol : public ARDOUR::ControlProtocol, public AbstractUI<GenericMIDIRequest> {
+class GenericMidiControlProtocol : public ARDOUR::ControlProtocol, public AbstractUI<GenericMIDIRequest>, public ARDOUR::ArtesaMidiBindings {
 public:
 	static void init();
 
@@ -102,6 +103,14 @@ public:
 	void drop_all ();
 
 	void check_used_event (int, int);
+
+	/* Artesa */
+	std::vector<ARDOUR::ArtesaMidiBinding> midi_bindings ();
+	void set_midi_binding (ARDOUR::ArtesaMidiBinding const&);
+	void add_midi_binding (ARDOUR::ArtesaMidiBinding const&);
+	void remove_midi_binding (uint64_t key);
+	void name_midi_binding (uint64_t key, std::string const&);
+	std::shared_ptr<ARDOUR::Port> midi_bindings_port () const { return input_port (); }
 
 	std::string current_binding() const { return _current_binding; }
 
@@ -184,6 +193,14 @@ private:
 	void stop_learning (std::weak_ptr<PBD::Controllable>);
 
 	void learning_stopped (MIDIControllable*);
+
+	/* Artesa: in our own thread, which is the one that uses the bindings */
+	void do_start_learning (std::weak_ptr<PBD::Controllable>);
+	void do_stop_learning (std::weak_ptr<PBD::Controllable>);
+	void do_set_binding (ARDOUR::ArtesaMidiBinding);
+	void do_add_binding (ARDOUR::ArtesaMidiBinding);
+	void do_remove_binding (uint64_t key);
+	void find_missing ();
 
 	MIDIControllable* create_binding (const XMLNode&);
 	MIDIFunction* create_function (const XMLNode&);

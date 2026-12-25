@@ -16,6 +16,7 @@
 #include <string>
 #include <vector>
 
+#include "pbd/controllable.h"
 #include "pbd/id.h"
 #include "pbd/signals.h"
 
@@ -154,6 +155,20 @@ public:
 
 	float output (uint32_t id) const;       ///< last value, for meters
 
+	/* settings as controls, for MIDI learn. They exist from when somebody
+	 * asks for them, and keep their id with the session. */
+	enum Setting { SValue, SSpeed, SPhase, SWidth, SGlide, SAttack, SDecay, SSustain, SRelease, SThreshold, SGain, SEnabled, SDepth };
+
+	std::vector<Setting>               settings (Modulator const&) const; ///< the ones that matter for it; not SDepth
+	static std::string                 setting_name (Setting);
+	/** SDepth: of the link to `control` */
+	std::shared_ptr<PBD::Controllable> setting (uint32_t id, Setting, PBD::ID const& control = PBD::ID (0));
+	std::string                        describe (std::shared_ptr<PBD::Controllable>) const; ///< empty: not one of these
+	/** settings were moved from another thread (which emits SettingMoved): take them over */
+	void                               settings_moved ();
+	PBD::Signal<void()>                SettingMoved;
+	PBD::Signal<void()>                SettingsTaken; ///< instead of Changed: only numbers did
+
 	PBD::Signal<void()> Changed; ///< modulators or links were added, changed or removed
 
 	/** process thread: before the routes run */
@@ -187,6 +202,12 @@ private:
 
 	void run_item (RT::Item&, uint32_t points, pframes_t nframes, double q0, double q1, double t0, double sr, bool rolling);
 
+	class Knob;
+	double knob_value (Knob const&) const; ///< 0..1, from the modulator or link
+	bool   turn (Knob const&, double);
+	void   drop_knobs (uint32_t id, PBD::ID const* control);
+	void   sync_knobs ();
+
 	void publish ();
 	void retire ();
 	void save ();
@@ -196,6 +217,7 @@ private:
 	std::vector<Modulator> _modulators;
 	std::vector<Link>      _links;
 	uint32_t               _next_id;
+	std::vector<std::shared_ptr<Knob> > _knobs;
 
 	std::vector<std::pair<uint32_t, State*> >       _states;
 	std::vector<std::pair<PBD::ID, Target*> >       _targets;

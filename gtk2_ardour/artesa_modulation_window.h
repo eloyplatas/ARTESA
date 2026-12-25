@@ -17,6 +17,8 @@
 #include <ytkmm/box.h>
 #include <ytkmm/button.h>
 #include <ytkmm/checkbutton.h>
+#include <functional>
+
 #include <ytkmm/comboboxtext.h>
 #include <ytkmm/drawingarea.h>
 #include <ytkmm/entry.h>
@@ -50,6 +52,9 @@ public:
 	/** "Track / Plugin / Parameter" */
 	static std::string describe (std::shared_ptr<ARDOUR::AutomationControl>);
 
+	/** a menu item for each of its parameters */
+	static void add_params (Gtk::Menu&, std::shared_ptr<ARDOUR::PluginInsert>, std::function<void (std::shared_ptr<ARDOUR::AutomationControl>)> const&);
+
 private:
 	ModulationWindow ();
 
@@ -66,7 +71,8 @@ private:
 	bool expose_scope (GdkEventExpose*);
 	bool expose_steps (GdkEventExpose*);
 	bool step_mouse (double x, double y);
-	void add_params (Gtk::Menu&, std::shared_ptr<ARDOUR::PluginInsert>);
+	void midi_menu ();
+	void taken ();
 
 	typedef ARDOUR::ArtesaModulation Mod;
 	ARDOUR::ArtesaModulation::Modulator const* current () const;
@@ -103,10 +109,10 @@ private:
 
 	Gtk::ScrolledWindow _links_scroll;
 	Gtk::VBox           _links;
-	Gtk::Button         _add_param, _add_touched;
+	Gtk::Button         _add_param, _add_touched, _midi;
 	Gtk::Label          _hint;
 
 	std::unique_ptr<Gtk::Menu>          _menu;
 	std::weak_ptr<ARDOUR::PluginInsert> _plugin;
-	PBD::ScopedConnection               _changed_connection;
+	PBD::ScopedConnection               _changed_connection, _taken_connection;
 };

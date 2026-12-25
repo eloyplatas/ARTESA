@@ -18,6 +18,7 @@
 
 #include "ardour/plug_insert_base.h"
 #include "ardour/ardour.h"
+#include "ardour/artesa_midi_bindings.h"
 #include "ardour/artesa_modulation.h"
 #include "ardour/automation_control.h"
 #include "ardour/ladspa_plugin.h"
@@ -345,6 +346,9 @@ PlugInsertBase::PluginControl::catch_up_with_external_value (double user_val)
 				return;
 			}
 		}
+	}
+	if (user_val != AutomationControl::get_value ()) {
+		ArtesaLastMoved::maybe (std::weak_ptr<PBD::Controllable> (shared_from_this ()));
 	}
 	AutomationControl::actually_set_value (user_val, Controllable::NoGroup);
 }

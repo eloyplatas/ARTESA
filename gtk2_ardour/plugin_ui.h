@@ -150,6 +150,7 @@ protected:
 	ArdourWidgets::ArdourButton _delta_button;
 	ArdourWidgets::ArdourButton _matched_button;
 	ArdourWidgets::ArdourButton _modulators_button;
+	ArdourWidgets::ArdourButton _midi_button;
 	bool                        _compare_armed;
 	void update_compare ();
 	void arm_compare (bool);

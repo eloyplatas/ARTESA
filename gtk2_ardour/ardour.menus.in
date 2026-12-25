@@ -765,6 +765,8 @@
       <menuitem action='artesa-reference'/>
       <menuitem action='artesa-loudness'/>
       <menuitem action='artesa-modulation'/>
+      <menuitem action='MIDILearnLast'/>
+      <menuitem action='MIDIAssignments'/>
 
       <separator/><!-- Plugin Related !-->
       <menuitem action='toggle-plugin-manager'/>

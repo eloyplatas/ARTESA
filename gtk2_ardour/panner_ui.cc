@@ -40,6 +40,7 @@
 #include "gain_meter.h"
 #include "panner_ui.h"
 #include "panner2d.h"
+#include "artesa_midi_learn.h"
 #include "gui_thread.h"
 #include "stereo_panner.h"
 #include "timers.h"
@@ -380,10 +381,9 @@ PannerUI::pan_button_event (GdkEventButton* ev)
 		break;
 
 	case 3:
-		if (pan_menu == 0) {
-			pan_menu = new Menu;
-			pan_menu->set_name ("ArdourContextMenu");
-		}
+		delete pan_menu; /* Artesa: it is filled again each time */
+		pan_menu = new Menu;
+		pan_menu->set_name ("ArdourContextMenu");
 		build_pan_menu ();
 		pan_menu->popup (ev->button, ev->time);
 		return true;
@@ -438,6 +438,22 @@ PannerUI::build_pan_menu ()
 			i->set_active (_panshell->current_panner_uri() == p->first);
 		}
 		_suspend_menu_callbacks = false;
+	}
+
+	/* Artesa */
+	if (_panshell->pannable () && !_panshell->bypassed ()) {
+		std::weak_ptr<Pannable> w = _panshell->pannable ();
+		auto pannable = [w] (std::shared_ptr<AutomationControl> Pannable::* c) {
+			return [w, c] () {
+				std::shared_ptr<Pannable> p = w.lock ();
+				return std::shared_ptr<PBD::Controllable> (p ? (*p).*c : std::shared_ptr<AutomationControl> ());
+			};
+		};
+		items.push_back (SeparatorElem());
+		if (_stereo_panner) {
+			ArtesaMidiLearn::add_menu_items (*pan_menu, pannable (&Pannable::pan_width_control), _("Width"));
+		}
+		ArtesaMidiLearn::add_menu_items (*pan_menu, pannable (&Pannable::pan_azimuth_control));
 	}
 }
 

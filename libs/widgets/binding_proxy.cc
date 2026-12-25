@@ -36,6 +36,7 @@ using namespace ArdourWidgets;
 
 guint BindingProxy::bind_button = 2;
 guint BindingProxy::bind_statemask = Gdk::CONTROL_MASK;
+std::function<void (std::shared_ptr<PBD::Controllable>)> BindingProxy::learn;
 
 BindingProxy::BindingProxy (std::shared_ptr<Controllable> c)
 	: prompter (0),
@@ -93,6 +94,10 @@ bool
 BindingProxy::button_press_handler (GdkEventButton *ev)
 {
 	if ( controllable && is_bind_action(ev) ) {
+		if (learn) {
+			learn (controllable);
+			return true;
+		}
 		if (Controllable::StartLearning (controllable)) {
 			string prompt = _("operate controller now");
 			if (prompter == 0) {

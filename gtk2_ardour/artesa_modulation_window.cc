@@ -30,6 +30,7 @@
 #include "ardour/send.h"
 #include "ardour/session.h"
 
+#include "artesa_midi_learn.h"
 #include "artesa_modulation_window.h"
 #include "artesa_remote.h"
 #include "gui_thread.h"
@@ -243,6 +244,7 @@ ModulationWindow::ModulationWindow ()
 	, _value (0, 100, 0.1)
 	, _add_param (_("Add parameter"))
 	, _add_touched (_("Add last parameter moved"))
+	, _midi (_("MIDI Learn"))
 {
 	set_border_width (10);
 	set_default_size (760, 640);
@@ -360,13 +362,17 @@ ModulationWindow::ModulationWindow ()
 	_add_param.signal_clicked ().connect (sigc::mem_fun (*this, &ModulationWindow::param_menu));
 	_add_touched.signal_clicked ().connect ([this] () {
 		if (_session) {
-			add_link (std::dynamic_pointer_cast<AutomationControl> (_session->recently_touched_controllable ()));
+			add_link (std::dynamic_pointer_cast<AutomationControl> (ArtesaLastMoved::get ()));
 		}
 	});
 	Gtk::HBox* pb = Gtk::manage (new Gtk::HBox (false, 6));
 	pb->pack_start (_add_param, false, false);
 	pb->pack_start (_add_touched, false, false);
 	pb->pack_start (_hint, true, true);
+	pb->pack_start (_midi, false, false);
+	_midi.signal_clicked ().connect (sigc::mem_fun (*this, &ModulationWindow::midi_menu));
+	_midi.set_tooltip_text (_("Give a knob of a MIDI controller to a setting of this modulator, or to how much it moves a parameter"));
+	ArtesaMidiLearn::attach (_value, [this] () { return Mod::instance ().setting (_current, Mod::SValue); });
 	_hint.set_alignment (0, 0.5);
 	_hint.set_ellipsize (Pango::ELLIPSIZE_MIDDLE);
 
@@ -387,6 +393,7 @@ ModulationWindow::ModulationWindow ()
 	v->show_all ();
 
 	Mod::instance ().Changed.connect (_changed_connection, invalidator (*this), std::bind (&ModulationWindow::changed, this), gui_context ());
+	Mod::instance ().SettingsTaken.connect (_taken_connection, invalidator (*this), std::bind (&ModulationWindow::taken, this), gui_context ());
 	Glib::signal_timeout ().connect (sigc::mem_fun (*this, &ModulationWindow::tick), 50);
 	changed ();
 }
@@ -414,6 +421,50 @@ ModulationWindow::changed ()
 	fill_list ();
 	fill_settings ();
 	fill_links ();
+}
+
+/** a MIDI controller moved something */
+void
+ModulationWindow::taken ()
+{
+	if (_mine) {
+		return;
+	}
+	fill_list ();
+	fill_settings ();
+	fill_links ();
+}
+
+void
+ModulationWindow::midi_menu ()
+{
+	Mod::Modulator const* m = current ();
+	if (!m) {
+		return;
+	}
+	uint32_t const id = m->id;
+	_menu.reset (new Gtk::Menu);
+	auto item = [this, id] (string const& text, Mod::Setting s, PBD::ID const& control) {
+		Gtk::MenuItem* i = Gtk::manage (new Gtk::MenuItem (text));
+		i->signal_activate ().connect ([id, s, control] () {
+			Glib::signal_idle ().connect_once ([id, s, control] () { ArtesaMidiLearn::learn (Mod::instance ().setting (id, s, control)); });
+		});
+		_menu->append (*i);
+	};
+	for (auto const& s : Mod::instance ().settings (*m)) {
+		item (Mod::setting_name (s), s, PBD::ID (0));
+	}
+	for (auto const& l : Mod::instance ().links ()) {
+		if (l.modulator == id && l.resolved) {
+			item (string_compose ("%1: %2", Mod::setting_name (Mod::SDepth), l.name), Mod::SDepth, l.control_id);
+		}
+	}
+	_menu->append (*Gtk::manage (new Gtk::SeparatorMenuItem));
+	Gtk::MenuItem* i = Gtk::manage (new Gtk::MenuItem (_("MIDI Assignments...")));
+	i->signal_activate ().connect ([] () { MidiAssignmentsWindow::instance ().present (); });
+	_menu->append (*i);
+	_menu->show_all ();
+	_menu->popup (1, gtk_get_current_event_time ());
 }
 
 void
@@ -461,6 +512,7 @@ ModulationWindow::fill_settings ()
 	_remove.set_sensitive (m != 0);
 	_add.set_sensitive (Mod::instance ().session () != 0);
 	_add_param.set_sensitive (m != 0);
+	_midi.set_sensitive (m != 0);
 
 	vector<bool> on (_rows.size (), false);
 	if (m) {
@@ -668,7 +720,7 @@ ModulationWindow::add_menu ()
 }
 
 void
-ModulationWindow::add_params (Gtk::Menu& menu, shared_ptr<PluginInsert> pi)
+ModulationWindow::add_params (Gtk::Menu& menu, shared_ptr<PluginInsert> pi, std::function<void (shared_ptr<AutomationControl>)> const& f)
 {
 	vector<Param> const v    = plugin_params (pi);
 	size_t const        page = 30;
@@ -682,7 +734,7 @@ ModulationWindow::add_params (Gtk::Menu& menu, shared_ptr<PluginInsert> pi)
 		}
 		Gtk::MenuItem*                   i = Gtk::manage (new Gtk::MenuItem (v[n].name));
 		std::weak_ptr<AutomationControl> w = v[n].ac;
-		i->signal_activate ().connect ([this, w] () { add_link (w.lock ()); });
+		i->signal_activate ().connect ([f, w] () { f (w.lock ()); });
 		m->append (*i);
 	}
 }
@@ -694,10 +746,11 @@ ModulationWindow::param_menu ()
 	if (!s) {
 		return;
 	}
+	auto link = [this] (shared_ptr<AutomationControl> ac) { add_link (ac); };
 	_menu.reset (new Gtk::Menu);
 	if (shared_ptr<PluginInsert> pi = _plugin.lock ()) {
 		Gtk::Menu* m = Gtk::manage (new Gtk::Menu);
-		add_params (*m, pi);
+		add_params (*m, pi, link);
 		Gtk::MenuItem* i = Gtk::manage (new Gtk::MenuItem (pi->display_name ()));
 		i->set_submenu (*m);
 		_menu->append (*i);
@@ -713,7 +766,7 @@ ModulationWindow::param_menu ()
 		}
 		for (auto const& pi : plugins (r)) {
 			Gtk::Menu* pm = Gtk::manage (new Gtk::Menu);
-			add_params (*pm, pi);
+			add_params (*pm, pi, link);
 			Gtk::MenuItem* i = Gtk::manage (new Gtk::MenuItem (pi->display_name ()));
 			i->set_submenu (*pm);
 			m->append (*i);
@@ -739,7 +792,7 @@ ModulationWindow::tick ()
 		}
 		_scope.queue_draw ();
 	}
-	shared_ptr<AutomationControl> ac = _session ? std::dynamic_pointer_cast<AutomationControl> (_session->recently_touched_controllable ()) : shared_ptr<AutomationControl> ();
+	shared_ptr<AutomationControl> ac = _session ? std::dynamic_pointer_cast<AutomationControl> (ArtesaLastMoved::get ()) : shared_ptr<AutomationControl> ();
 	bool const                    ok = ac && _current && Mod::instance ().can_modulate (ac);
 	_add_touched.set_sensitive (ok);
 	string const text = ok ? describe (ac) : string ();

@@ -84,6 +84,7 @@
 #include "actions.h"
 #include "ardour_dialog.h"
 #include "ardour_ui.h"
+#include "artesa_midi_learn.h"
 #include "gui_thread.h"
 #include "io_selector.h"
 #include "keyboard.h"
@@ -1052,6 +1053,7 @@ ProcessorEntry::Control::build_ui ()
 
 		_button.set_fallthrough_to_parent (true);
 		_button.signal_button_release_event().connect (sigc::mem_fun(*this, &Control::button_released));
+		ArtesaMidiLearn::attach (_button, [this] () { return std::shared_ptr<PBD::Controllable> (_control.lock ()); });
 
 	} else {
 
@@ -1079,6 +1081,7 @@ ProcessorEntry::Control::build_ui ()
 		_slider.StopGesture.connect(sigc::mem_fun(*this, &Control::end_touch));
 
 		_slider.signal_button_release_event().connect (sigc::mem_fun(*this, &Control::button_released));
+		ArtesaMidiLearn::attach (_slider, [this] () { return std::shared_ptr<PBD::Controllable> (_control.lock ()); });
 
 		_adjustment.signal_value_changed().connect (sigc::mem_fun (*this, &Control::slider_adjusted));
 		c->Changed.connect (_connections, invalidator (*this), std::bind (&Control::control_changed, this), gui_context ());

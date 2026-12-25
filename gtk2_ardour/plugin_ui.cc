@@ -83,6 +83,7 @@ extern VST3PluginUI* create_mac_vst3_gui (std::shared_ptr<ARDOUR::PlugInsertBase
 #endif
 
 #include "ardour_ui.h"
+#include "artesa_midi_learn.h"
 #include "artesa_modulation_window.h"
 #include "ardour_window.h"
 #include "gui_thread.h"
@@ -641,6 +642,10 @@ PlugUIBase::PlugUIBase (std::shared_ptr<PlugInsertBase> pib)
 	_delta_button.set_name ("plugin bypass button");
 	_matched_button.set_name ("plugin bypass button");
 	_modulators_button.set_name ("generic button");
+	_midi_button.set_name ("generic button");
+	_midi_button.set_text (_("MIDI"));
+	set_tooltip (_midi_button, _("Control the parameters of this plugin with a MIDI controller (MIDI learn)"));
+	_midi_button.signal_clicked.connect ([this] () { ArtesaMidiLearn::plugin_menu (_pi); });
 	set_tooltip (_delta_button, _("Hear only what this plugin changes: its output minus its input. Never exported or saved."));
 	set_tooltip (_modulators_button, _("LFOs, envelopes and other modulators for the parameters of this plugin"));
 	_delta_button.signal_clicked.connect (sigc::bind (sigc::mem_fun (*this, &PlugUIBase::compare_clicked), ArtesaCompare::Delta));
@@ -767,6 +772,7 @@ PlugUIBase::add_common_widgets (Gtk::HBox* b, bool with_focus)
 		b->pack_end (_pin_management_button, false, false);
 		b->pack_start (_latency_button, false, false, 4);
 		b->pack_start (_modulators_button, false, false);
+		b->pack_start (_midi_button, false, false, 4);
 	}
 	else if (std::dynamic_pointer_cast<ARDOUR::RegionFxPlugin> (_pib)) {
 		b->pack_start (_tailtime_button, false, false, 4);

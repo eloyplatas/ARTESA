@@ -25,6 +25,7 @@
 
 #include <ytkmm/stock.h>
 
+#include "ardour/artesa_midi_bindings.h"
 #include "ardour/lv2_plugin.h"
 #include "ardour/plugin_insert.h"
 #include "ardour/session.h"
@@ -72,6 +73,9 @@ LV2PluginUI::write_from_ui(void*       controller,
 
 		if (ac) {
 			me->_updates.insert (port_index);
+			if (ac->get_value () != *(const float*)buffer) {
+				ArtesaLastMoved::set (ac);
+			}
 			ac->set_value(*(const float*)buffer, Controllable::NoGroup);
 		}
 	} else if (format == URIMap::instance().urids.atom_eventTransfer) {

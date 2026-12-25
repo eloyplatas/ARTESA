@@ -23,6 +23,9 @@
 #include <memory>
 #include <string>
 
+#include <functional>
+#include <memory>
+
 #include "pbd/signals.h"
 
 #include "ydk/gdkevents.h"
@@ -50,6 +53,9 @@ public:
 
 	static bool is_bind_action (GdkEventButton *);
 	bool button_press_handler (GdkEventButton *);
+
+	/** Artesa: does all of it, if set */
+	static std::function<void (std::shared_ptr<PBD::Controllable>)> learn;
 
 	std::shared_ptr<PBD::Controllable> get_controllable() const { return controllable; }
 	void set_controllable (std::shared_ptr<PBD::Controllable>);

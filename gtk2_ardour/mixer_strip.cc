@@ -75,6 +75,7 @@
 #include "widgets/tooltips.h"
 
 #include "ardour_ui.h"
+#include "artesa_midi_learn.h"
 #include "ardour_window.h"
 #include "automation_controller.h"
 #include "context_menu_helper.h"
@@ -315,6 +316,7 @@ MixerStrip::init ()
 	trim_control.set_size_request (PX_SCALE(19), PX_SCALE(19));
 	trim_control.set_tooltip_prefix (_("Trim: "));
 	trim_control.set_name ("trim knob");
+	ArtesaMidiLearn::attach (trim_control, [this] () { return std::shared_ptr<PBD::Controllable> (_route && _route->trim () ? _route->trim ()->gain_control () : std::shared_ptr<AutomationControl> ()); });
 	trim_control.set_no_show_all (true);
 	input_button_box.pack_start (trim_control, false, false);
 

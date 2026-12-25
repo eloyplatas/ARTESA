@@ -61,6 +61,7 @@
 #include "temporal/types_convert.h"
 
 #include "ardour/artesa_live_output.h"
+#include "ardour/artesa_midi_bindings.h"
 #include "ardour/artesa_modulation.h"
 #include "ardour/amp.h"
 #include "ardour/analyser.h"
@@ -7774,6 +7775,7 @@ void
 Session::controllable_touched (std::weak_ptr<PBD::Controllable> c)
 {
 	_recently_touched_controllable = c;
+	ArtesaLastMoved::set (c);
 }
 
 std::shared_ptr<PBD::Controllable>

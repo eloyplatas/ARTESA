@@ -69,6 +69,7 @@
 #include "plugin_ui.h"
 #include "plugin_presets_ui.h"
 #include "plugin_display.h"
+#include "artesa_midi_learn.h"
 #include "gui_thread.h"
 #include "automation_controller.h"
 #include "gain_meter.h"
@@ -985,6 +986,8 @@ GenericPluginUI::build_control_ui (const Evoral::Parameter&             param,
 			}
 
 			control_ui->combo->set_controllable (mcontrol);
+			std::weak_ptr<PBD::Controllable> wc = mcontrol;
+			ArtesaMidiLearn::attach (*control_ui->combo, [wc] () { return wc.lock (); });
 
 			update_control_display(control_ui);
 

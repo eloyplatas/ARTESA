@@ -37,6 +37,8 @@
 
 #include "ardour/async_midi_port.h"
 #include "ardour/automation_control.h"
+#include "pbd/microseconds.h"
+
 #include "ardour/midi_ui.h"
 #include "ardour/debug.h"
 #include "ardour/stripable.h"
@@ -53,7 +55,18 @@ MIDIControllable::MIDIControllable (GenericMidiControlProtocol* s, MIDI::Parser&
 	: _surface (s)
 	, _parser (p)
 	, _momentary (m)
+	, _key (ArtesaMidiBindings::new_key ())
+	, _controllable_id (0)
+	, _mode (ArtesaMidiBinding::Absolute)
+	, _min (0)
+	, _max (1)
+	, _invert (false)
+	, _pickup (true)
+	, _ours (false)
+	, _sent (0)
+	, _seen (0)
 {
+	control_type = none;
 	_learned = false; /* from URI */
 	_ctltype = Ctl_Momentary;
 	_encoder = No_enc;
@@ -72,8 +85,22 @@ MIDIControllable::MIDIControllable (GenericMidiControlProtocol* s, MIDI::Parser&
 	: _surface (s)
 	, _parser (p)
 	, _momentary (m)
+	, _key (ArtesaMidiBindings::new_key ())
+	, _controllable_id (0)
+	, _mode (ArtesaMidiBinding::Absolute)
+	, _min (0)
+	, _max (1)
+	, _invert (false)
+	, _pickup (true)
+	, _ours (false)
+	, _sent (0)
+	, _seen (0)
 {
+	control_type = none;
 	set_controllable (c);
+	if (c) {
+		_controllable_id = c->id ();
+	}
 
 	_learned = true; /* from controllable */
 	_ctltype = Ctl_Momentary;
@@ -148,6 +175,7 @@ MIDIControllable::set_controllable (std::shared_ptr<PBD::Controllable> c)
 	}
 
 	last_incoming = 256;
+	_ours = false;
 
 	if (c) {
 		c->DropReferences.connect_same_thread (controllable_death_connection, std::bind (&MIDIControllable::drop_controllable, this));
@@ -187,6 +215,53 @@ MIDIControllable::stop_learning ()
 	midi_learn_connection.disconnect ();
 }
 
+float
+MIDIControllable::to_fraction (float val) const
+{
+	float f;
+	if (_controllable->is_gain_like()) {
+		f = _controllable->internal_to_interface (val);
+	} else {
+		float lo = _controllable->lower ();
+		float hi = _controllable->upper ();
+		if (std::shared_ptr<AutomationControl> actl = std::dynamic_pointer_cast<AutomationControl> (_controllable)) {
+			lo  = actl->internal_to_interface (lo);
+			hi  = actl->internal_to_interface (hi);
+			val = actl->internal_to_interface (val);
+		}
+		f = hi != lo ? (val - lo) / (hi - lo) : 0;
+	}
+	f = _max > _min ? (f - _min) / (_max - _min) : 0;
+	f = max (0.f, min (1.f, f));
+	return _invert ? 1.f - f : f;
+}
+
+float
+MIDIControllable::from_fraction (float f) const
+{
+	f = max (0.f, min (1.f, f));
+	if (_invert) {
+		f = 1.f - f;
+	}
+	f = _min + f * (_max - _min);
+
+	if (_controllable->is_gain_like()) {
+		return _controllable->interface_to_internal (f);
+	}
+
+	float lo = _controllable->lower ();
+	float hi = _controllable->upper ();
+	if (f <= 0.f) return lo;
+	if (f >= 1.f) return hi;
+
+	if (std::shared_ptr<AutomationControl> actl = std::dynamic_pointer_cast<AutomationControl> (_controllable)) {
+		lo = actl->internal_to_interface (lo);
+		hi = actl->internal_to_interface (hi);
+		return actl->interface_to_internal (lo + f * (hi - lo));
+	}
+	return lo + f * (hi - lo);
+}
+
 int
 MIDIControllable::control_to_midi (float val)
 {
@@ -194,32 +269,16 @@ MIDIControllable::control_to_midi (float val)
 		return 0;
 	}
 
-	if (_controllable->is_gain_like()) {
-		return _controllable->internal_to_interface (val) * max_value_for_type ();
-	}
-
-	float control_min = _controllable->lower ();
-	float control_max = _controllable->upper ();
-	float control_range = control_max - control_min;
-
 	if (_controllable->is_toggle()) {
-		if (val >= (control_min + (control_range/2.0f))) {
-			return max_value_for_type();
-		} else {
-			return 0;
-		}
-	} else {
-		std::shared_ptr<AutomationControl> actl = std::dynamic_pointer_cast<AutomationControl> (_controllable);
-		if (actl) {
-			control_min = actl->internal_to_interface(control_min);
-			control_max = actl->internal_to_interface(control_max);
-			control_range = control_max - control_min;
-			val = actl->internal_to_interface(val);
-		}
+		bool const on = val >= (_controllable->lower () + _controllable->upper ()) / 2.0;
+		return on ? max_value_for_type() : 0;
+	}
+	if (_controllable->is_gain_like()) {
+		return to_fraction (val) * max_value_for_type ();
 	}
 	// fiddle value of max so value doesn't jump from 125 to 127 for 1.0
 	// otherwise decrement won't work.
-	return (val - control_min) / control_range * (max_value_for_type () - 1);
+	return to_fraction (val) * (max_value_for_type () - 1);
 }
 
 float
@@ -235,26 +294,90 @@ MIDIControllable::midi_to_control (int val)
 
 	float fv = (val == 0 ? 0 : float (val - 1) / (max_value_for_type() - 1));
 
-	if (_controllable->is_gain_like()) {
-		return _controllable->interface_to_internal (fv);
-	}
 	DEBUG_TRACE (DEBUG::GenericMidi, string_compose ("Raw value %1 float %2\n", val, fv));
+	return from_fraction (fv);
+}
 
-	float control_min = _controllable->lower ();
-	float control_max = _controllable->upper ();
-	float control_range = control_max - control_min;
-	DEBUG_TRACE (DEBUG::GenericMidi, string_compose ("Min %1 Max %2 Range %3\n", control_min, control_max, control_range));
+/** If the surface is not motorised, we try to prevent jumps when the MIDI
+ * controller and the controllable are out of sync: nothing happens until the
+ * controller passes the current value. From then on they stay together, however
+ * fast it moves, until something else changes the value. */
+bool
+MIDIControllable::in_sync (float new_value, float threshold)
+{
+	PBD::microseconds_t const now    = PBD::get_microseconds ();
+	bool const                moving = now - _last_heard < 400000;
+	_last_heard                      = now;
 
-	std::shared_ptr<AutomationControl> actl = std::dynamic_pointer_cast<AutomationControl> (_controllable);
-	if (actl) {
-		if (fv == 0.f) return control_min;
-		if (fv == 1.f) return control_max;
-		control_min = actl->internal_to_interface(control_min);
-		control_max = actl->internal_to_interface(control_max);
-		control_range = control_max - control_min;
-		return actl->interface_to_internal((fv * control_range) + control_min);
+	if (!_pickup || _surface->motorised ()) {
+		return true;
 	}
-	return (fv * control_range) + control_min;
+
+	float const val = _controllable->get_value ();
+	if (_ours && (val == _sent || val == _seen)) {
+		return true;
+	}
+
+	float const a = max (last_controllable_value, new_value);
+	float const b = min (last_controllable_value, new_value);
+	if (a - b >= threshold && !moving) {
+		return false; /* far from where it was a while ago: that is no way to tell that it passed */
+	}
+	float const top = max_value_for_type () - 1;
+	float const f   = to_fraction (val);
+	return f <= max (0.f, a - 1.f) / top + 1e-4f && f >= max (0.f, b - 1.f) / top - 1e-4f;
+}
+
+void
+MIDIControllable::move (float fraction)
+{
+	_sent = from_fraction (fraction);
+	_controllable->set_value (_sent, Controllable::UseGroup);
+	_seen = _controllable->get_value ();
+	_ours = true;
+}
+
+ArtesaMidiBinding
+MIDIControllable::binding () const
+{
+	std::shared_ptr<PBD::Controllable> c = _controllable;
+	ArtesaMidiBinding                  b;
+	b.key        = _key;
+	b.control    = c;
+	b.control_id = _controllable_id;
+	b.name       = _name;
+	b.toggle     = c && c->is_toggle ();
+	b.event      = control_type & 0xf0;
+	b.channel    = control_channel;
+	b.number     = control_type == MIDI::pitchbend ? 0 : control_additional;
+	b.mode       = _mode;
+	b.min        = _min;
+	b.max        = _max;
+	b.invert     = _invert;
+	b.pickup     = _pickup;
+	return b;
+}
+
+void
+MIDIControllable::set_binding (ArtesaMidiBinding const& b)
+{
+	auto unit = [] (double v) { return (v >= 0 && v <= 1) ? (float)v : v > 1 ? 1.f : 0.f; };
+	_mode   = b.mode;
+	_min    = unit (min (b.min, b.max));
+	_max    = unit (max (b.min, b.max));
+	_invert = b.invert;
+	_pickup = b.pickup;
+	_ours   = false;
+
+	_encoder = No_enc;
+	_ctltype = _mode == ArtesaMidiBinding::Latching ? Ctl_Toggle : Ctl_Momentary;
+	switch (_mode) {
+		case ArtesaMidiBinding::RelativeTwos:        _encoder = Enc_2; break;
+		case ArtesaMidiBinding::RelativeSign:        _encoder = Enc_L; break;
+		case ArtesaMidiBinding::RelativeSignInverse: _encoder = Enc_R; break;
+		case ArtesaMidiBinding::RelativeOffset:      _encoder = Enc_B; break;
+		default: break;
+	}
 }
 
 void
@@ -273,6 +396,14 @@ int
 MIDIControllable::lookup_controllable()
 {
 	if (_current_uri.empty()) {
+		if (_learned && _controllable_id != PBD::ID (0)) {
+			/* Artesa: learned, and not there until now: a plugin that was
+			 * missing, or that came back with undo */
+			if (std::shared_ptr<Controllable> c = Controllable::by_id (_controllable_id)) {
+				set_controllable (c);
+				return 0;
+			}
+		}
 		return -1;
 	}
 
@@ -298,6 +429,10 @@ MIDIControllable::drop_controllable ()
 void
 MIDIControllable::midi_sense_note (Parser &, EventTwoBytes *msg, bool /*is_on*/)
 {
+	if (control_additional != msg->note_number) {
+		return;
+	}
+
 	if (!_controllable) {
 		if (lookup_controllable()) {
 			return;
@@ -344,66 +479,41 @@ MIDIControllable::midi_sense_controller (Parser &, EventTwoBytes *msg)
 	if (!_controllable->is_toggle()) {
 		if (get_encoder() == No_enc) {
 			float new_value = msg->value;
-			float max_value = max(last_controllable_value, new_value);
-			float min_value = min(last_controllable_value, new_value);
-			float range = max_value - min_value;
-			float threshold = (float) _surface->threshold ();
 
-			bool const in_sync = (
-				range < threshold &&
-				_controllable->get_value() <= midi_to_control(max_value) &&
-				_controllable->get_value() >= midi_to_control(min_value)
-				);
-
-			/* If the surface is not motorised, we try to prevent jumps when
-			   the MIDI controller and controllable are out of sync.
-			   There might be a better way of doing this.
-			*/
-
-			if (in_sync || _surface->motorised ()) {
-				_controllable->set_value (midi_to_control (new_value), Controllable::UseGroup);
+			if (in_sync (new_value, _surface->threshold ())) {
+				move (new_value == 0 ? 0 : (new_value - 1) / (max_value_for_type () - 1));
 			}
 			DEBUG_TRACE (DEBUG::GenericMidi, string_compose ("MIDI CC %1 value %2  %3\n", (int) msg->controller_number, (float) midi_to_control(new_value), current_uri() ));
 
 			last_controllable_value = new_value;
 		} else {
-			uint32_t cur_val = control_to_midi(_controllable->get_value ());
-			int offset = (msg->value & 0x3f);
+			int const n    = msg->value & 0x3f;
+			int       step = 0;
 			switch (get_encoder()) {
 				case Enc_L:
-					if (msg->value & 0x40) {
-						_controllable->set_value (midi_to_control (cur_val - offset), Controllable::UseGroup);
-					} else {
-						_controllable->set_value (midi_to_control (cur_val + offset + 1), Controllable::UseGroup);
-					}
+					step = (msg->value & 0x40) ? -n : n;
 					break;
 				case Enc_R:
-					if (msg->value & 0x40) {
-						_controllable->set_value (midi_to_control (cur_val + offset + 1), Controllable::UseGroup);
-					} else {
-						_controllable->set_value (midi_to_control (cur_val - offset), Controllable::UseGroup);
-					}
+					step = (msg->value & 0x40) ? n : -n;
 					break;
 				case Enc_2:
-					// 0x40 is max pos offset
-					if (msg->value > 0x40) {
-						_controllable->set_value (midi_to_control (cur_val - (0x7f - msg->value)), Controllable::UseGroup);
-					} else {
-						_controllable->set_value (midi_to_control (cur_val + msg->value + 1), Controllable::UseGroup);
-					}
+					step = msg->value > 0x40 ? msg->value - 0x80 : msg->value;
 					break;
 				case Enc_B:
-					if (msg->value > 0x40) {
-						_controllable->set_value (midi_to_control (cur_val + offset + 1), Controllable::UseGroup);
-					} else if (msg->value < 0x40) {
-						_controllable->set_value (midi_to_control (cur_val - (0x40 - msg->value)), Controllable::UseGroup);
-					} // 0x40 = 0 do nothing
+					step = msg->value - 0x40;
 					break;
 				default:
 					break;
 			}
-			DEBUG_TRACE (DEBUG::GenericMidi, string_compose ("MIDI CC %1 value %2  %3\n", (int) msg->controller_number, (int) cur_val, current_uri() ));
-
+			/* a step is 1/127 of the travel. What has been sent counts, not what
+			 * the control made of it: one with few positions would never leave its own */
+			float const val = _controllable->get_value ();
+			if (!_ours || (val != _sent && val != _seen)) {
+				_position = to_fraction (val);
+			}
+			_position = max (0.f, min (1.f, _position + step / 127.f));
+			move (_position);
+			DEBUG_TRACE (DEBUG::GenericMidi, string_compose ("MIDI CC %1 step %2  %3\n", (int) msg->controller_number, step, current_uri() ));
 		}
 	} else {
 
@@ -491,19 +601,9 @@ MIDIControllable::midi_sense_pitchbend (Parser &, pitchbend_t pb)
 	if (!_controllable->is_toggle()) {
 
 		float new_value = pb;
-		float max_value = max (last_controllable_value, new_value);
-		float min_value = min (last_controllable_value, new_value);
-		float range = max_value - min_value;
-		float threshold = 128.f * _surface->threshold ();
 
-		bool const in_sync = (
-				range < threshold &&
-				_controllable->get_value() <= midi_to_control (max_value) &&
-				_controllable->get_value() >= midi_to_control (min_value)
-				);
-
-		if (in_sync || _surface->motorised ()) {
-			_controllable->set_value (midi_to_control (pb), Controllable::UseGroup);
+		if (in_sync (new_value, 128.f * _surface->threshold ())) {
+			move (new_value == 0 ? 0 : (new_value - 1) / (max_value_for_type () - 1));
 		}
 
 		DEBUG_TRACE (DEBUG::GenericMidi, string_compose ("MIDI pitchbend %1 value %2  %3\n", (int) control_channel, (float) midi_to_control (pb), current_uri() ));
@@ -527,6 +627,13 @@ MIDIControllable::midi_receiver (Parser &, MIDI::byte *msg, size_t /*len*/)
 	/* we only respond to channel messages */
 
 	if ((msg[0] & 0xF0) < 0x80 || (msg[0] & 0xF0) > 0xE0) {
+		return;
+	}
+
+	/* Artesa: aftertouch cannot be used, and the end of a note is that of one
+	 * that was held when learning began */
+	int const ev = msg[0] & 0xF0;
+	if (ev == 0xA0 || ev == 0xD0 || ev == 0x80 || (ev == 0x90 && msg[2] == 0)) {
 		return;
 	}
 
@@ -813,6 +920,18 @@ MIDIControllable::set_state (const XMLNode& node, int /*version*/)
 
 	bind_midi (control_channel, control_type, control_additional);
 
+	/* Artesa */
+	ArtesaMidiBinding b;
+	int               mode = 0;
+	node.get_property ("mode", mode);
+	node.get_property ("min", b.min);
+	node.get_property ("max", b.max);
+	node.get_property ("invert", b.invert);
+	node.get_property ("pickup", b.pickup);
+	node.get_property ("name", _name);
+	b.mode = (ArtesaMidiBinding::Mode) max (0, min ((int) ArtesaMidiBinding::RelativeOffset, mode));
+	set_binding (b);
+
 	return 0;
 }
 
@@ -823,13 +942,19 @@ MIDIControllable::get_state () const
 
 	XMLNode* node = new XMLNode ("MIDIControllable");
 
-	if (_current_uri.empty() && _controllable) {
-		node->set_property ("id", _controllable->id ());
+	if (_current_uri.empty() && _learned) {
+		node->set_property ("id", _controllable_id);
+		node->set_property ("mode", (int) _mode);
+		node->set_property ("min", _min);
+		node->set_property ("max", _max);
+		node->set_property ("invert", _invert);
+		node->set_property ("pickup", _pickup);
+		node->set_property ("name", _name);
 	} else {
 		node->set_property ("uri", _current_uri);
 	}
 
-	if (_controllable) {
+	if (_controllable || _learned) {
 		snprintf (buf, sizeof(buf), "0x%x", (int) control_type);
 		node->set_property ("event", (const char *)buf);
 		node->set_property ("channel", (int16_t)control_channel);

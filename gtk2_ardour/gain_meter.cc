@@ -52,6 +52,7 @@
 #include "pbd/fastlog.h"
 
 #include "ardour_ui.h"
+#include "artesa_midi_learn.h"
 #include "gain_meter.h"
 #include "gui_thread.h"
 #include "keyboard.h"
@@ -144,6 +145,7 @@ GainMeterBase::GainMeterBase (Session* s, bool horizontal, int fader_length, int
 	gain_slider->StartGesture.connect (sigc::mem_fun (*this, &GainMeter::amp_start_touch));
 	gain_slider->StopGesture.connect (sigc::mem_fun (*this, &GainMeter::amp_stop_touch));
 	gain_slider->set_name ("GainFader");
+	ArtesaMidiLearn::attach (*gain_slider, [this] () { return std::shared_ptr<PBD::Controllable> (_control); });
 
 	gain_display.set_name ("MixerStripGainDisplay");
 	set_size_request_to_display_given_text (gain_display, "-80.g", 2, 6); /* note the descender */

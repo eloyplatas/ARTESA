@@ -166,6 +166,7 @@ This mode provides many different operations on both regions and control points,
 @sess|Main/QuickExport|                                     <@PRIMARY@>e|quick export session
 @rop|Region/export-region|                     <@PRIMARY@><@SECONDARY@>e|export selected region(s)
 @sess|Main/ExportAudio|                                   <@SECONDARY@>e|export session
+@sess|Main/MIDILearnLast|                     <@PRIMARY@><@SECONDARY@>l|MIDI learn: last parameter moved
 @sess|Main/SaveLiveOutput|                    <@PRIMARY@><@SECONDARY@>b|save live output to disk
 @sess|Main/StemExport|                        <@SECONDARY@><@TERTIARY@>e|stem export selected tracks
 @select|Editor/select-all-after-edit-cursor|    <@PRIMARY@><@TERTIARY@>e|select all after EP
