@@ -12,6 +12,8 @@ no hacen falta etiquetas de git: funciona tanto con `git clone` como con «Downl
 Logo: una artesa gallega (recipiente de madera con cuatro patas y tapa en el que se amasa el
 pan) en la que se amasa la música. Fuentes SVG en `tools/artesa/logo/`.
 
+Manual de usuario completo, en inglés: [`doc/Artesa-User-Manual.pdf`](doc/Artesa-User-Manual.pdf).
+
 ## Compilar (Debian 13 «trixie»)
 
 ```sh

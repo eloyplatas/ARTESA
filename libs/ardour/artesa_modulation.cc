@@ -1216,3 +1216,7 @@ ArtesaModulation::output (uint32_t id) const
 	}
 	return 0;
 }
+
+/* needed by builds without optimisation, where these are used by reference */
+const uint32_t ARDOUR::ArtesaModTarget::grid;
+const uint32_t ARDOUR::ArtesaModTarget::max_points;

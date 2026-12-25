@@ -85,7 +85,7 @@ struct SincTable {
 		int p0 = (int)fp;
 		float pf = (float)(fp - p0);
 		float const* a = &t[(size_t)p0 * TAPS];
-		float const* b = &t[(size_t)std::min (p0 + 1, PH) * TAPS];
+		float const* b = &t[(size_t)std::min (p0 + 1, (int)PH) * TAPS];
 		long const L = (long)x.size ();
 		double acc = 0;
 		for (int k = 0; k < TAPS; ++k) {
