@@ -276,6 +276,7 @@ class CueEditor : public EditingContext, public PBD::HistoryOwner
 
 	virtual void unset_region ();
 	virtual void unset_trigger ();
+	void artesa_trigger_swapped (uint32_t slot);
 
 	bool maybe_set_from_rsu (PBD::ID const &);
 	virtual void set_from_rsu (RegionUISettings&);

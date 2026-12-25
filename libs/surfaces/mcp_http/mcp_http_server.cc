@@ -4294,6 +4294,26 @@ handle_session_save_tool (ARDOUR::Session& session, const pt::ptree& root, const
 	    std::string ("{\"content\":[{\"type\":\"text\",\"text\":\"Session saved\"}],\"structuredContent\":") + structured.str () + "}");
 }
 
+/** Artesa: undoing an edit made in the editor also restores its selection and
+ * mouse mode, which only the GUI's own thread may do.
+ * @return false if the GUI did not get to it (a dialog is open) */
+static bool
+artesa_undo_redo (ARDOUR::Session& session, uint32_t count, bool redo, std::string& error)
+{
+	ARDOUR::ArtesaRemote::Tool t;
+	t.name    = redo ? "session/redo" : "session/undo";
+	t.handler = [&session, count, redo] (std::string const&, std::string&, std::string&) {
+		if (redo) {
+			session.redo (count);
+		} else {
+			session.undo (count);
+		}
+		return true;
+	};
+	std::string result;
+	return artesa_call_tool (t, "{}", result, error);
+}
+
 static std::string
 handle_session_undo_tool (ARDOUR::Session& session, const pt::ptree& root, const std::string& id)
 {
@@ -4305,7 +4325,10 @@ handle_session_undo_tool (ARDOUR::Session& session, const pt::ptree& root, const
 
 	const uint32_t undo_before = session.undo_depth ();
 	const uint32_t redo_before = session.redo_depth ();
-	session.undo (count);
+	std::string error;
+	if (!artesa_undo_redo (session, count, false, error)) {
+		return jsonrpc_error (id, -32000, error);
+	}
 	const uint32_t undo_after = session.undo_depth ();
 	const uint32_t redo_after = session.redo_depth ();
 
@@ -4335,7 +4358,10 @@ handle_session_redo_tool (ARDOUR::Session& session, const pt::ptree& root, const
 
 	const uint32_t undo_before = session.undo_depth ();
 	const uint32_t redo_before = session.redo_depth ();
-	session.redo (count);
+	std::string error;
+	if (!artesa_undo_redo (session, count, true, error)) {
+		return jsonrpc_error (id, -32000, error);
+	}
 	const uint32_t undo_after = session.undo_depth ();
 	const uint32_t redo_after = session.redo_depth ();
 

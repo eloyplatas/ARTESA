@@ -41,6 +41,7 @@
 #include "control_point.h"
 #include "control_point_dialog.h"
 #include "edit_note_dialog.h"
+#include "artesa_scale_ui.h"
 #include "editing_context.h"
 #include "editing_convert.h"
 #include "editor_cursors.h"
@@ -695,6 +696,9 @@ EditingContext::register_midi_actions (Bindings* midi_bindings, std::string cons
 	ActionManager::register_action (_midi_actions, X_("transpose-down-octave-smush"), _("Transpose Down (octave, allow mush)"), sigc::bind (sigc::mem_fun (*this, &EditingContext::midi_action), &MidiView::transpose_down_octave_smush));
 	ActionManager::register_action (_midi_actions, X_("transpose-down-semitone"), _("Transpose Down (semitone)"), sigc::bind (sigc::mem_fun (*this, &EditingContext::midi_action), &MidiView::transpose_down_tone));
 	ActionManager::register_action (_midi_actions, X_("transpose-down-semitone-smush"), _("Transpose Down (semitone, allow mush)"), sigc::bind (sigc::mem_fun (*this, &EditingContext::midi_action), &MidiView::transpose_down_octave_smush));
+
+	ActionManager::register_action (_midi_actions, X_("artesa-scale-step-up"), _("Transpose Up (step of the scale)"), sigc::bind (sigc::mem_fun (*this, &EditingContext::artesa_scale_step), 1));
+	ActionManager::register_action (_midi_actions, X_("artesa-scale-step-down"), _("Transpose Down (step of the scale)"), sigc::bind (sigc::mem_fun (*this, &EditingContext::artesa_scale_step), -1));
 
 	ActionManager::register_action (_midi_actions, X_("nudge-later"), _("Nudge Notes Later (grid)"), sigc::bind (sigc::mem_fun (*this, &EditingContext::midi_action), &MidiView::nudge_notes_later));
 	ActionManager::register_action (_midi_actions, X_("nudge-later-fine"), _("Nudge Notes Later (1/4 grid)"), sigc::bind (sigc::mem_fun (*this, &EditingContext::midi_action), &MidiView::nudge_notes_later_fine));
@@ -2082,6 +2086,7 @@ EditingContext::popup_note_context_menu (ArdourCanvas::Item* item, GdkEvent* eve
 
 	items.push_back(MenuElem(_("Edit..."), sigc::bind(sigc::mem_fun(*this, &EditingContext::edit_notes), &mrv)));
 	items.push_back(MenuElem(_("Transpose..."),  sigc::bind(sigc::mem_fun(*this, &EditingContext::transpose_regions), mvs)));
+	items.push_back(MenuElem(_("Fit to Scale..."),  sigc::bind(sigc::mem_fun(*this, &EditingContext::artesa_fit_scale_views), mvs)));
 	items.push_back(MenuElem(_("Legatize"), sigc::bind(sigc::mem_fun(*this, &EditingContext::legatize_regions), mvs, false)));
 	if (sel_size < 2) {
 		items.back().set_sensitive (false);
@@ -2291,6 +2296,30 @@ EditingContext::add_semitone_interval (int semitones)
 		mv->add_semitone_interval (semitones, true);
 	}
 	commit_reversible_command ();
+}
+
+void
+EditingContext::artesa_fit_scale ()
+{
+	if (_session) {
+		artesa_fit_scale_views (midiviews_from_region_selection (region_selection ()));
+	}
+}
+
+void
+EditingContext::artesa_fit_scale_views (MidiViews const& v)
+{
+	EC_LOCAL_TEMPO_SCOPE;
+
+	ArtesaScaleUI::fit_views (*this, v);
+}
+
+void
+EditingContext::artesa_scale_step (int degrees)
+{
+	EC_LOCAL_TEMPO_SCOPE;
+
+	ArtesaScaleUI::step (*this, midiviews_from_region_selection (region_selection ()), degrees);
 }
 
 void

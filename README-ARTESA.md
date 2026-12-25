@@ -188,6 +188,28 @@ lo hace Rubber Band R3. Un golpe que esté dentro de un tramo muy estirado y **s
 - Ardour no puede abrir las regiones con marcadores. Para llevártelas, consolídalas antes con *Bounce*.
 - El código está en `libs/ardour/artesa_warp.cc` y `gtk2_ardour/artesa_warp_ui.cc`.
 
+## Ajustar notas a una escala (Fit to Scale)
+
+Lleva a una escala notas MIDI ya escritas y, si quieres, las transpone por grados de ella.
+
+- **Dónde está:** *Region → MIDI → Fit to Scale…*; clic derecho en una nota, en un clip MIDI de la página Cue o en el fondo
+  de su editor. Actúa sobre las notas seleccionadas o, si no hay ninguna, sobre todas.
+- **Escala:** al abrir sale la de la pista (o la de la sesión, si la pista no tiene).
+- **Notas que no están en ella:** a la más cercana (a la misma distancia, la de abajo), abajo, arriba o dejarlas.
+- **Mover por grados:** 2 es una tercera, 7 una octava en las escalas de siete notas; en negativo, hacia abajo. Las notas que se dejan
+  fuera de la escala conservan su distancia a la nota de abajo.
+- **Notas que coinciden:** si dos quedan en el mismo tono, canal y momento, se quita una; si una empieza antes de que acabe la otra,
+  la primera se acorta. El diálogo dice cuántas cambian, desaparecen o se acortan antes de aplicar.
+- **Un grado arriba o abajo sin diálogo:** acciones *Transpose Up/Down (step of the scale)*, para las notas seleccionadas y con la escala de
+  la pista. No traen tecla: se asignan en *Window → Keyboard Shortcuts*.
+
+Un clip cuyas notas también se usan en el arreglo recibe antes su propia copia. El código está en `libs/ardour/artesa_scale.cc` y
+`gtk2_ardour/artesa_scale_ui.cc`.
+
+**Corregido de Ardour:** *Key Enforcement → nearest* elegía siempre la nota de arriba; a *Harmonic Minor* le faltaba la quinta;
+*Hungarian Minor* tenía otras notas; una tonalidad copiada perdía sus notas. Las sesiones que ya usaran esas dos escalas guardan las
+notas antiguas: vuelve a elegir la escala en la pista.
+
 ## Referencia A/B
 
 *Window → Reference A/B…*. Compara la mezcla con temas terminados. Si la sesión tiene referencias, en
@@ -685,6 +707,7 @@ las que cambian algo se pueden deshacer.
   clips y escenas, lanzarlos y pararlos, cargar ficheros o regiones, ajustes del clip (estilo,
   cuantización, acciones de seguimiento…), tempo de escena, grabar en una casilla y cuantizar.
 - `takes/list`, `takes/lanes`, `takes/choose`: tomas y comping.
+- `scale/list`, `scale/fit`: escalas, y ajustar a una las notas de una región o de un clip.
 - `warp/get`, `warp/add`, `warp/move`, `warp/remove`, `warp/quantize`: marcadores de warp y cuantizar audio.
 - `reference/status`, `reference/add`, `reference/set`: referencia A/B.
 - `loudness/match`: mide regiones, pistas o ficheros y los lleva a un valor en LUFS o al de uno de ellos.

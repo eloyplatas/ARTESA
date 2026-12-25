@@ -74,7 +74,7 @@ MusicalMode::init ()
 	register_scales (TwelveTone, { _("Minor"), _("Aeolian") }, PitchClass, {  2, 3, 5, 7, 8, 10 });
 	register_scales (TwelveTone, { _("Dorian"), _("Melodic Minor Descending") }, PitchClass, { 2,3,5,7,9,10 });
 
-	register_scale (TwelveTone, _("Harmonic Minor"), PitchClass, { 2,3,5,8,11 });
+	register_scale (TwelveTone, _("Harmonic Minor"), PitchClass, { 2,3,5,7,8,11 });
 	register_scale (TwelveTone, _("Blues Scale"), PitchClass, { 2,3,4,7,9 });
 	register_scale (TwelveTone, _("Melodic Minor Ascending"), PitchClass, { 2,3,5,7,9,11 });
 	register_scale (TwelveTone, _("Phrygian"), PitchClass, { 1,3,5,7,8,10 });
@@ -90,7 +90,7 @@ MusicalMode::init ()
 	register_scale (TwelveTone, _("Double Harmonic"), PitchClass, { 1,4,5,7,8,11 });
 	register_scale (TwelveTone, _("Enigmatic"), PitchClass, { 1,4,6,8,10,11 });
 	register_scale (TwelveTone, _("Hirajoshi"), PitchClass, { 2,3,7,8 });
-	register_scale (TwelveTone, _("Hungarian Minor"), PitchClass, { 1,2,5,6,7,9 });
+	register_scale (TwelveTone, _("Hungarian Minor"), PitchClass, { 2,3,6,7,8,11 });
 	register_scale (TwelveTone, _("Hungarian Major"), PitchClass, { 3,4,6,7,9,10 });
 	register_scale (TwelveTone, _("Kumoi"), PitchClass, { 2,5,7,8 });
 	register_scale (TwelveTone, _("Iwato"), PitchClass, { 1,5,6,10 });
@@ -116,12 +116,9 @@ MusicalMode::register_scale (TuningSystem ts, std::string const & name, MusicalM
 	int id = mm.ring_id ();
 
 	if (id > 0) {
-		auto ret = modes_by_id.find (id);
-		if (ret != modes_by_id.end()) {
-			std::cerr << "trying to insert " << name << " but ring ID " << (id & 0xfff) << " matches " << ret->second.name() << std::endl;
-		} else {
-			modes_by_id.insert (std::make_pair (id, mm));
-		}
+		/* Artesa: the first one stays if there are two names for the same
+		 * notes (Harmonic Minor and Mohammedan) */
+		modes_by_id.insert (std::make_pair (id, mm));
 	}
 }
 
@@ -513,8 +510,8 @@ MusicalKey::MusicalKey (float root, std::string const & mode_name)
 MusicalKey::MusicalKey (MusicalKey const & other)
 	: MusicalMode (other)
 	, _root (other._root)
+	, _midi_notes (other._midi_notes)
 {
-	/* _midi_notes copied from other */
 }
 
 MusicalKey::MusicalKey (XMLNode const & node)
@@ -550,7 +547,7 @@ MusicalKey::lower_midi_note (int midi_note) const
 {
 	assert (!_midi_notes.empty());
 
-	if (midi_note < _midi_notes.front()) {
+	if (midi_note <= _midi_notes.front()) {
 		return _midi_notes.front();
 	}
 
@@ -579,7 +576,7 @@ MusicalKey::higher_midi_note (int midi_note) const
 		return _midi_notes.front();
 	}
 
-	if (midi_note > _midi_notes.back()) {
+	if (midi_note >= _midi_notes.back()) {
 		return _midi_notes.back();
 	}
 
@@ -597,7 +594,7 @@ MusicalKey::closest_midi_note (int midi_note) const
 {
 	assert (!_midi_notes.empty());
 
-	if (midi_note < _midi_notes.front()) {
+	if (midi_note <= _midi_notes.front()) {
 		return _midi_notes.front();
 	}
 
@@ -614,13 +611,13 @@ MusicalKey::closest_midi_note (int midi_note) const
 		return midi_note;
 	}
 
-	/* lower bound did not equal midi_note, so it must be lower */
+	/* Artesa: lower bound did not equal midi_note, so it is the next higher one */
 
-	int prev = *lb;
-	++lb;
 	int next = *lb;
+	--lb;
+	int prev = *lb;
 
-	if ((midi_note - prev) < (next - midi_note)) {
+	if ((midi_note - prev) <= (next - midi_note)) {
 		return prev;
 	}
 
@@ -648,17 +645,11 @@ MusicalKey::conform_midi_note (int midi_note, KeyEnforcementPolicy key_enforcmen
 	int new_note = midi_note;
 
 	if (key_enforcment_policy & ForceNearest) {
-		int old = midi_note;
 		new_note = closest_midi_note (midi_note);
-		std::cerr << string_compose ("mutated note to %1 from %2 due to key enforcement policy for %2\n", new_note, old, name());
 	} else if (key_enforcment_policy & ForceLower) {
-		int old = midi_note;
 		new_note = lower_midi_note (midi_note);
-		std::cerr << string_compose ("mutated note to %1 from %2 due to key enforcement policy for %2\n", new_note, old, name());
 	} else if (key_enforcment_policy & ForceHigher) {
-		int old = midi_note;
 		new_note = higher_midi_note (midi_note);
-		std::cerr << string_compose ("mutated note to %1 from %2 due to key enforcement policy for %2\n", new_note, old, name());
 	}
 
 	return new_note;
@@ -667,7 +658,8 @@ MusicalKey::conform_midi_note (int midi_note, KeyEnforcementPolicy key_enforcmen
 std::string
 MusicalKey::name() const
 {
-	return string_compose (_("%1 %2"), (char) (_root + 'C'), mode_name());
+	static char const* const roots[] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
+	return string_compose (_("%1 %2"), roots[((int) _root % 12 + 12) % 12], mode_name());
 }
 
 std::string

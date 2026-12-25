@@ -700,6 +700,14 @@ cues_quantize (pt::ptree const& a, std::ostringstream& out, string& err)
 
 } // namespace
 
+bool
+clip_arg (pt::ptree const& a, TriggerPtr& t, string& err)
+{
+	std::shared_ptr<Route>      r;
+	std::shared_ptr<TriggerBox> box;
+	return slot_arg (a, r, box, t, err) && loaded_arg (t, err);
+}
+
 void
 register_cue_tools ()
 {

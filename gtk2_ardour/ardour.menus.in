@@ -417,6 +417,7 @@
       </menu>
       <menu action='RegionMenuMIDI'>
         <menuitem action='transpose-region'/>
+        <menuitem action='artesa-fit-scale'/>
         <menuitem action='insert-patch-change'/>
         <menuitem action='quantize-region'/>
         <menuitem action='legatize-region'/>
@@ -965,6 +966,7 @@
     </menu>
     <menu action='RegionMenuMIDI'>
       <menuitem action='transpose-region'/>
+        <menuitem action='artesa-fit-scale'/>
       <menuitem action='insert-patch-change-context'/>
       <menuitem action='quantize-region'/>
       <menuitem action='legatize-region'/>

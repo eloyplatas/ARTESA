@@ -45,6 +45,7 @@ void register_live_output_tools (); ///< the master's output to a file
 void register_midi_learn_tools (); ///< MIDI learn and assignments
 void register_modulation_tools (); ///< modulators; delta and matched bypass
 void register_reference_tools (); ///< A/B with reference tracks
+void register_scale_tools ();    ///< scales, fit notes to them
 void register_warp_tools ();     ///< warp markers, quantize audio
 void register_take_tools ();     ///< take lanes and comping
 void register_session_tools ();  ///< export, video, groups, VCAs, ports
@@ -72,6 +73,8 @@ bool             parse_id (std::string const&, PBD::ID&); ///< strict: decimal d
 
 std::shared_ptr<ARDOUR::Stripable>         stripable_by_id (std::string const&);
 std::shared_ptr<ARDOUR::Route>             route_by_id (std::string const&);
+/** the slot that trackId and scene name; false if there is no clip in it */
+bool clip_arg (pt::ptree const&, std::shared_ptr<ARDOUR::Trigger>&, std::string& error);
 std::shared_ptr<ARDOUR::Region>            region_by_id (std::string const&);
 std::shared_ptr<ARDOUR::AutomationControl> control_by_id (std::string const&);
 

@@ -1400,6 +1400,7 @@ Editor::register_region_actions ()
 
 	/* Open the transpose dialogue for any selected MIDI regions */
 	register_region_action (_region_actions, RegionActionTarget (SelectedRegions|EnteredRegions), "transpose-region", _("Transpose..."), sigc::mem_fun (*this, &Editor::transpose_region));
+	register_region_action (_region_actions, RegionActionTarget (SelectedRegions|EnteredRegions), "artesa-fit-scale", _("Fit to Scale..."), sigc::mem_fun (*this, &Editor::artesa_fit_scale));
 
 	/* Toggle selected region opacity */
 	register_toggle_region_action (_region_actions, RegionActionTarget (SelectedRegions|EnteredRegions), "toggle-opaque-region", _("Opaque"), sigc::mem_fun (*this, &Editor::toggle_opaque_region));

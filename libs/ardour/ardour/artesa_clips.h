@@ -61,5 +61,9 @@ struct LIBARDOUR_API QuantizeParams {
 LIBARDOUR_API int quantize_clip (Session&, std::shared_ptr<Trigger>, QuantizeParams const&,
                                  std::shared_ptr<Region>& replacement, std::string& error);
 
+/** The MIDI region of a slot, to change its notes. If they are also used
+ * elsewhere it is a copy, and `replacement` is to be put in the slot. */
+LIBARDOUR_API std::shared_ptr<MidiRegion> own_region (Session&, std::shared_ptr<Trigger>, std::shared_ptr<Region>& replacement, std::string& error);
+
 } // namespace ArtesaClips
 } // namespace ARDOUR

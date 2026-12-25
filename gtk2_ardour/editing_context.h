@@ -420,6 +420,9 @@ class EditingContext : public ARDOUR::SessionHandlePtr, public AxisViewProvider,
 	void transform_region ();
 	void legatize_region (bool shrink_only);
 	void transpose_region ();
+	void artesa_fit_scale ();
+	void artesa_fit_scale_views (MidiViews const&);
+	void artesa_scale_step (int degrees);
 
 	void quantize_regions (const MidiViews& rs);
 	void legatize_regions (const MidiViews& rs, bool shrink_only);

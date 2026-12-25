@@ -339,6 +339,33 @@ to_grid (int64_t ticks, double step, double swing)
 
 } // namespace
 
+std::shared_ptr<MidiRegion>
+ArtesaClips::own_region (Session& s, std::shared_ptr<Trigger> t, std::shared_ptr<Region>& replacement, std::string& error)
+{
+	std::shared_ptr<MidiRegion> mr = t ? std::dynamic_pointer_cast<MidiRegion> (t->the_region ()) : std::shared_ptr<MidiRegion> ();
+	if (!mr) {
+		error = _("The slot has no MIDI clip");
+		return mr;
+	}
+	if (source_shared (s, *t, mr->midi_source (0))) {
+		try {
+			std::shared_ptr<MidiSource> ns = s.create_midi_source_for_session (mr->midi_source (0)->name ());
+			std::shared_ptr<MidiRegion> c  = ns ? mr->clone (ns) : std::shared_ptr<MidiRegion> ();
+			if (!c) {
+				error = _("Could not copy the clip");
+				return std::shared_ptr<MidiRegion> ();
+			}
+			replacement = c;
+			replacement->set_name (mr->name ());
+			mr          = c;
+		} catch (...) {
+			error = _("Could not copy the clip");
+			return std::shared_ptr<MidiRegion> ();
+		}
+	}
+	return mr;
+}
+
 int
 ArtesaClips::quantize_clip (Session& s, std::shared_ptr<Trigger> t, QuantizeParams const& p,
                             std::shared_ptr<Region>& replacement, std::string& error)
@@ -354,21 +381,9 @@ ArtesaClips::quantize_clip (Session& s, std::shared_ptr<Trigger> t, QuantizePara
 		return -1;
 	}
 
-	if (source_shared (s, *t, mr->midi_source (0))) {
-		try {
-			std::shared_ptr<MidiSource> ns = s.create_midi_source_for_session (mr->midi_source (0)->name ());
-			std::shared_ptr<MidiRegion> c  = ns ? mr->clone (ns) : std::shared_ptr<MidiRegion> ();
-			if (!c) {
-				error = _("Could not copy the clip");
-				return -1;
-			}
-			replacement = c;
-			replacement->set_name (mr->name ());
-			mr          = c;
-		} catch (...) {
-			error = _("Could not copy the clip");
-			return -1;
-		}
+	mr = own_region (s, t, replacement, error);
+	if (!mr) {
+		return -1;
 	}
 
 	std::shared_ptr<MidiModel> model = mr->model ();

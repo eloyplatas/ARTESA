@@ -32,6 +32,8 @@
 
 #include "ardour/artesa_clips.h"
 #include "ardour/audioregion.h"
+#include "ardour/midi_model.h"
+#include "ardour/midi_operator.h"
 #include "ardour/midi_region.h"
 #include "ardour/audiosource.h"
 #include "ardour/filter.h"
@@ -43,6 +45,7 @@
 #include "ardour_dialog.h"
 #include "artesa_clip_tools.h"
 #include "artesa_job.h"
+#include "artesa_scale_ui.h"
 #include "stem_separation_dialog.h"
 
 #include "pbd/i18n.h"
@@ -696,6 +699,29 @@ ArtesaClipTools::quantize (std::shared_ptr<Trigger> t, Session* s, ArtesaClips::
 	return n;
 }
 
+bool
+ArtesaClipTools::edit_notes (std::shared_ptr<Trigger> t, Session* s, MidiOperator& op, string& error)
+{
+	std::shared_ptr<Region>     nr;
+	std::shared_ptr<MidiRegion> r = t && s ? ArtesaClips::own_region (*s, t, nr, error) : std::shared_ptr<MidiRegion> ();
+	if (!r) {
+		return false;
+	}
+	std::shared_ptr<MidiModel> m = r->model ();
+	if (!m) {
+		error = _("The clip has no notes loaded");
+		return false;
+	}
+	std::vector<Evoral::Sequence<Temporal::Beats>::Notes> v (1, ArtesaScaleUI::notes_of (r));
+	if (PBD::Command* c = op (m, r->source_position ().beats (), v)) {
+		m->apply_diff_command_as_commit (*s, c);
+		if (nr) {
+			replace_clip_region (t, nr, t->name ());
+		}
+	}
+	return true;
+}
+
 void
 ArtesaClipTools::add_clip_menu_items (Gtk::Menu_Helpers::MenuList& items, std::shared_ptr<Trigger> t, Session* s)
 {
@@ -703,6 +729,7 @@ ArtesaClipTools::add_clip_menu_items (Gtk::Menu_Helpers::MenuList& items, std::s
 	if (t && s && std::dynamic_pointer_cast<MidiRegion> (t->the_region ())) {
 		items.push_back (SeparatorElem ());
 		items.push_back (MenuElem (_("Quantize and Swing..."), sigc::bind (&open_quantize, t, s)));
+		items.push_back (MenuElem (_("Fit to Scale..."), sigc::bind (&ArtesaScaleUI::fit_clip, t, s)));
 		return;
 	}
 	if (!t || !s || !std::dynamic_pointer_cast<AudioRegion> (t->the_region ())) {

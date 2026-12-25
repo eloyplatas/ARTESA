@@ -1380,6 +1380,7 @@ CueEditor::set_trigger (TriggerReference& tref)
 
 	ref.box()->Captured.connect (trigger_connections, invalidator (*this), std::bind (&CueEditor::data_captured, this, _1), gui_context());
 	ref.box()->RecEnableChanged.connect (trigger_connections, invalidator (*this), std::bind (&CueEditor::rec_enable_change, this), gui_context());
+	ref.box()->TriggerSwapped.connect (trigger_connections, invalidator (*this), std::bind (&CueEditor::artesa_trigger_swapped, this, _1), gui_context());
 	ref.box()->ReCountIn.connect (trigger_connections, invalidator (*this), std::bind (&CueEditor::count_in_change, this, _1), gui_context());
 	maybe_set_count_in ();
 
@@ -1421,6 +1422,17 @@ CueEditor::set_trigger (TriggerReference& tref)
 	}
 
 	setup_record_blink ();
+}
+
+/** Artesa: another clip was put in the slot that is shown here: do not go on
+ * editing the one that is no longer in it */
+void
+CueEditor::artesa_trigger_swapped (uint32_t slot)
+{
+	if (ref.box () && (uint32_t) ref.slot () == slot) {
+		TriggerReference r (ref);
+		set_trigger (r);
+	}
 }
 
 void
