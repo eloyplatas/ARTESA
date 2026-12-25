@@ -770,7 +770,10 @@ VST3Plugin::connect_and_run (BufferSet&  bufs,
 		} catch (...) {
 		}
 	}
-	if (speed != 0) {
+	/* Artesa: the latency pre-roll before the start of the session has negative
+	 * positions and no sound. Plugins that record what they hear (PitchNet) take
+	 * it for time zero, and play it back late by the length of the pre-roll. */
+	if (speed != 0 && !(speed > 0 && end <= 0)) {
 		context.state |= Vst::ProcessContext::kPlaying;
 	}
 	if (_session.actively_recording ()) {

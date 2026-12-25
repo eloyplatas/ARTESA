@@ -11,9 +11,13 @@
 #include <cstdlib>
 #include <filesystem>
 #include <cstdio>
+#include <cstring>
 #include <set>
 
 #include <dlfcn.h>
+#include <link.h>
+#include <sys/mman.h>
+#include <unistd.h>
 
 #include "pbd/file_archive.h"
 #include "pbd/progress.h"
@@ -244,6 +248,54 @@ Runtime::candidates (std::string const& configured)
 	return c;
 }
 
+/** Plugins bring an ONNX Runtime of their own (PitchNet), often another version.
+ * The dynamic linker takes any loaded library with the name that is asked for,
+ * whatever its path, so they would get this one and fail to load. Give it
+ * another name: the linker reads it from the library's (private) memory. */
+static void
+hide_library_name (void* handle)
+{
+#ifdef __linux__
+	struct link_map* lm = 0;
+	if (dlinfo (handle, RTLD_DI_LINKMAP, &lm) || !lm || !lm->l_ld) {
+		return;
+	}
+	ElfW (Addr) strtab = 0;
+	ElfW (Xword) soname = 0;
+	bool has_name = false;
+	for (ElfW (Dyn) const* d = lm->l_ld; d->d_tag != DT_NULL; ++d) {
+		if (d->d_tag == DT_STRTAB) {
+			strtab = d->d_un.d_ptr;
+		} else if (d->d_tag == DT_SONAME) {
+			soname   = d->d_un.d_val;
+			has_name = true;
+		}
+	}
+	if (!strtab || !has_name) {
+		return;
+	}
+	if (strtab < lm->l_addr) {
+		strtab += lm->l_addr; /* not relocated by the linker on some systems */
+	}
+	static char const from[] = "libonnxruntime";
+	static char const to[]   = "libartesaonnxr"; /* as long */
+	static_assert (sizeof (from) == sizeof (to), "the name has to be as long");
+
+	char* const name = (char*)(strtab + soname);
+	if (strncmp (name, from, sizeof (from) - 1)) {
+		return;
+	}
+	uintptr_t const page  = sysconf (_SC_PAGESIZE);
+	uintptr_t const begin = (uintptr_t)name & ~(page - 1);
+	uintptr_t const end   = ((uintptr_t)name + sizeof (from) + page - 1) & ~(page - 1);
+	if (mprotect ((void*)begin, end - begin, PROT_READ | PROT_WRITE)) {
+		return;
+	}
+	memcpy (name, to, sizeof (to) - 1);
+	mprotect ((void*)begin, end - begin, PROT_READ);
+#endif
+}
+
 bool
 Runtime::try_library (std::string const& path, std::string& error)
 {
@@ -261,6 +313,7 @@ Runtime::try_library (std::string const& path, std::string& error)
 		dlclose (h);
 		return false;
 	}
+	hide_library_name (h);
 
 	OrtApiBase const* base = get_base ();
 	OrtApi const*     api  = 0;

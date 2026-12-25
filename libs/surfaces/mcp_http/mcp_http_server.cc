@@ -6226,7 +6226,24 @@ handle_plugin_tool_call (ARDOUR::Session& session, PBD::EventLoop* event_loop, c
 static bool
 dispatch_plugin_tool_call (ARDOUR::Session& session, PBD::EventLoop* event_loop, const std::string& tool_name, const pt::ptree& root, const std::string& id, std::string& response)
 {
-	response = handle_plugin_tool_call (session, event_loop, tool_name, root, id);
+	/* Artesa: plugins belong to the GUI's thread. Those made with JUCE take the
+	 * thread that creates the first of them for it, and the GUI then waits
+	 * forever for this one. */
+	if (tool_name.compare (0, 7, "plugin/") == 0 && tool_name != "plugin/list_available" && Gtkmm2ext::UI::instance ()) {
+		ARDOUR::ArtesaRemote::Tool t;
+		t.name      = tool_name;
+		t.timeout_s = 120; /* Windows plugins start slowly */
+		t.handler   = [&session, event_loop, tool_name, root, id] (std::string const&, std::string& r, std::string&) {
+			r = handle_plugin_tool_call (session, event_loop, tool_name, root, id);
+			return true;
+		};
+		std::string error;
+		if (!artesa_call_tool (t, "{}", response, error)) {
+			response = jsonrpc_error (id, -32000, error);
+		}
+	} else {
+		response = handle_plugin_tool_call (session, event_loop, tool_name, root, id);
+	}
 	return !response.empty ();
 }
 

@@ -630,6 +630,22 @@ Artesa **no incluye** Wine ni yabridge: usa los del sistema y se encarga del res
   `WINELOADER`/`WINESERVER`/`WINEPREFIX`. REAPER y los demás programas siguen con el Wine
   del sistema. Sirve para probar un Wine nuevo sin tocar la configuración de trabajo.
 
+## Afinar voces con PitchNet
+
+[PitchNet](https://github.com/SessionLoops/PitchNet) (AGPLv3, no incluido) es un editor de notas al estilo de Melodyne. Artesa no tiene ARA:
+se usa en su modo de captura, como VST3.
+
+1. Ponlo en la pista y abre su ventana.
+2. Pulsa el círculo (*Capture*) y reproduce el trozo que quieras afinar, como mucho 5 minutos. Al parar, lo analiza.
+3. Edita las notas. Al reproducir, exportar o hacer *Bounce* suena la versión editada; se guarda con la sesión.
+
+Lo que se captura es el audio de esa posición: si luego mueves la región, hay que volver a capturar.
+
+Arreglado en Artesa para que funcione: los plugins que traen su propio ONNX Runtime no se podían cargar a la vez que las funciones de IA de
+Artesa, y durante el pre-roll de latencia antes del punto 0 se les decía que el transporte ya estaba en marcha, con lo que la toma sonaba tarde
+(37 ms en las pruebas). Además, los plugins que añade, quita o cambia Claude por MCP se manejan en el hilo de la interfaz: con los hechos con
+JUCE, Artesa se quedaba bloqueada.
+
 ## Interfaz (inspirada en Cubase y Studio One actuales)
 
 - **Tema «Artesa Graphite»** (por defecto): grafito neutro algo azulado en capas, un único
