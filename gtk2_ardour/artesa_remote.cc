@@ -45,6 +45,7 @@ init ()
 	register_cue_tools ();
 	register_reference_tools ();
 	register_live_output_tools ();
+	register_link_tools ();
 	register_loudness_tools ();
 	register_midi_learn_tools ();
 	register_modulation_tools ();

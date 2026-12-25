@@ -45,6 +45,7 @@
 
 #include "ardour/audio_backend.h"
 #include "ardour/artesa_clips.h"
+#include "ardour/artesa_link.h"
 #include "ardour/audioengine.h"
 #include "ardour/auditioner.h"
 #include "ardour/automation_watch.h"
@@ -518,6 +519,7 @@ Session::start_transport (bool after_loop)
 		_remaining_latency_preroll = worst_latency_preroll_buffer_size_ceil ();
 	}
 
+	bool const looped = have_looped;
 	have_looped = false;
 
 	/* if record status is Enabled, move it to Recording. if its
@@ -603,6 +605,14 @@ Session::start_transport (bool after_loop)
 			}
 
 			if (_count_in_samples < _remaining_latency_preroll) {
+				_count_in_samples = _remaining_latency_preroll;
+			}
+		}
+
+		/* Artesa: Ableton Link, wait until the others are at our place in the bar */
+		if (!after_loop && !looped && !transport_master_is_external ()) {
+			_remaining_latency_preroll = ArtesaLink::instance ().start_delay (*this, _transport_sample, _remaining_latency_preroll);
+			if (_count_in_samples > 0) {
 				_count_in_samples = _remaining_latency_preroll;
 			}
 		}

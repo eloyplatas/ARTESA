@@ -273,6 +273,28 @@ movimientos de faders, los clips, las colas de los efectos… también con el tr
 - Los WAV, AIFF, CAF y Wave64 se actualizan cada segundo: se pueden abrir mientras se graban y sobreviven a un cuelgue.
 - Graba **la mezcla**, aunque en ese momento estés oyendo una referencia A/B. No incluye la claqueta ni la sección de monitor.
 
+## Ableton Link
+
+Botón **Link** en la barra de transporte (o *Transport → Ableton Link*): tempo y compás compartidos por la red local con Ableton Live,
+apps de iPad, otros Artesa y cualquier programa o aparato con Link. Con otros conectados, el botón muestra cuántos hay. Se guarda con la sesión.
+
+- **Arranque a compás:** si hay otros, la reproducción espera hasta que su compás coincide con el del cabezal (el botón parpadea). Con clic
+  derecho se elige pulso, compás, 2 o 4 compases. Vale también para lanzar escenas y clips de la página Cue.
+- **Tempo:** lo cambia cualquiera. Al activar Link con otros ya conectados, **la sesión toma su tempo**. El tempo de una escena se manda a todos.
+- **Tempo en marcha:** el cambio entra en el siguiente pulso y se recupera en el posterior. Al parar, la sesión vuelve a tener un solo tempo, el
+  último, salvo que hayas grabado: entonces los cambios se quedan en el mapa de tempo, porque lo grabado va con ellos.
+- **Sesiones con cambios de tempo propios:** manda Artesa. Al reproducir, envía su tempo y no sigue el de los demás.
+- ***Start and Stop with the Others*** (clic derecho): arrancar y parar a la vez. Desactivado de fábrica, porque otro equipo podría parar una grabación.
+- **Deriva entre relojes:** se corrige con una variación de velocidad de hasta el 0,3 %, normalmente mucho menos. Si el desfase pasa de 25 ms (por ejemplo, al unirse a
+  otros que ya tocan), vuelve a esperar al compás; nunca mientras graba.
+- El audio de la línea de tiempo no se estira al cambiar el tempo. Siguen el tempo la claqueta, el MIDI y los clips de Cue con *Stretch*.
+- En pausa con sincronía externa (MTC, MIDI Clock, JACK), y no actúa al exportar ni con varispeed.
+- Usa multidifusión UDP en el puerto 20808: si no aparece nadie, mira el cortafuegos y que estéis en la misma red.
+
+Código: `libs/ardour/artesa_link.cc` y `gtk2_ardour/artesa_link_ui.cc`; la biblioteca está en `libs/ableton_link/`.
+
+De paso se arregla un fallo que venía de Ardour: si el tempo cambiaba mientras sonaba un clip de audio, sus vueltas siguientes entraban fuera de tiempo.
+
 ## Delta y bypass igualado en volumen
 
 Dos botones en la ventana de cualquier plugin que tenga entrada de audio:
@@ -747,6 +769,7 @@ las que cambian algo se pueden deshacer.
 - `warp/get`, `warp/add`, `warp/move`, `warp/remove`, `warp/quantize`: marcadores de warp y cuantizar audio.
 - `reference/status`, `reference/add`, `reference/set`: referencia A/B.
 - `loudness/match`: mide regiones, pistas o ficheros y los lleva a un valor en LUFS o al de uno de ellos.
+- `link/status`, `link/set`: Ableton Link: activar, opciones, tempo y precisión de la sincronía.
 - `liveOutput/start`, `liveOutput/stop`, `liveOutput/status`: guardar la salida en directo a disco.
 - `tracks/bypass_effects`: pistas con y sin plugins, con el volumen igualado.
 - `plugins/compare`: delta y bypass igualado de un plugin, y cuánto cambia la sonoridad.
@@ -764,5 +787,5 @@ El código está en `gtk2_ardour/artesa_remote*.cc`, y el registro que lee el se
 
 ## Licencias
 
-Artesa es GPL-2.0-or-later, como Ardour. ysfx y WDL tienen licencias permisivas
+Artesa es GPL-2.0-or-later, como Ardour. Ableton Link también lo es, y Asio usa la licencia Boost 1.0. ysfx y WDL tienen licencias permisivas
 (Apache-2.0 / zlib), compatibles. Si distribuyes binarios, debes ofrecer también el código fuente.

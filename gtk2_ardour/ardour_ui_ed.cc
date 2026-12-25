@@ -67,6 +67,8 @@
 #include "gui_thread.h"
 #include "actions.h"
 #include "artesa_fx_bypass_button.h"
+#include "ardour/artesa_link.h"
+#include "artesa_link_ui.h"
 #include "artesa_live_output_dialog.h"
 #include "artesa_midi_learn.h"
 #include "artesa_reference_window.h"
@@ -549,6 +551,12 @@ ARDOUR_UI::install_actions ()
 		ReferenceAB::instance ().set_active (!ReferenceAB::instance ().active ());
 	});
 	ActionManager::session_sensitive_actions.push_back (act);
+	{
+		Glib::RefPtr<ToggleAction> link = Glib::RefPtr<ToggleAction>::cast_dynamic (ActionManager::register_toggle_action (transport_actions, X_("ToggleLink"), _("Ableton Link"), [] () {}));
+		link->signal_toggled ().connect ([link] () { ArtesaLink::instance ().set_enabled (link->get_active ()); });
+		ArtesaLink::instance ().Changed.connect (forever_connections, MISSING_INVALIDATOR, [link] () { link->set_active (ArtesaLink::instance ().enabled ()); }, gui_context ());
+		ActionManager::session_sensitive_actions.push_back (link);
+	}
 	act = ActionManager::register_toggle_action (transport_actions, X_("ToggleClick"), _("Click"), sigc::mem_fun(*this, &ARDOUR_UI::click_action_toggled));
 	ActionManager::session_sensitive_actions.push_back (act);
 	ActionManager::transport_sensitive_actions.push_back (act);

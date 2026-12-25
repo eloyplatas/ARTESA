@@ -1498,6 +1498,8 @@ AudioTrigger::AudioData::append (Sample const * src, samplecnt_t cnt, uint32_t c
 
 AudioTrigger::AudioTrigger (uint32_t n, TriggerBox& b)
 	: Trigger (n, b)
+	, _next_sample (-1)
+	, _end_exact (true)
 	, _stretcher (nullptr)
 	, read_index (0)
 	, last_readable_sample (0)
@@ -1684,6 +1686,10 @@ AudioTrigger::compute_end (Temporal::TempoMap::SharedPtr const & tmap, Temporal:
 
 	const Temporal::BBT_Offset beat_length = internal_use_follow_length() ? _follow_length : Temporal::BBT_Offset (0, bc.get_beats(), bc.get_ticks());
 	samplepos_t end_by_beats = tmap->sample_at (tmap->bbt_walk (transition_bba, beat_length));
+
+	_end_beats   = tmap->quarters_at (tmap->bbt_walk (transition_bba, beat_length));
+	_next_sample = -1;
+	_end_exact   = true;
 
 	/* These are non-tempo-sensitive, and represent data-centric sample counts. */
 	samplepos_t end_by_data_length = transition_sample + data_length();
@@ -2001,6 +2007,59 @@ AudioTrigger::retrigger ()
 	_legato_offset = 0; /* used one time only */
 
 	DEBUG_TRACE (DEBUG::Triggers, string_compose ("%1 retriggered to %2\n", _index, read_index));
+}
+
+/** Artesa: the end was computed when the clip started. If the tempo has changed
+ * since, compute it again, so that the next iteration starts on the beat.
+ */
+void
+AudioTrigger::follow_tempo (samplepos_t start_sample, Temporal::Beats const & start)
+{
+	if (_next_sample < 0 || process_index == 0 || _playout) {
+		return;
+	}
+	switch (_state) {
+	case Running:
+	case WaitingToStop:
+	case WaitingToSwitch:
+		break;
+	default:
+		return;
+	}
+
+	/* did the position jump? (transport loop, or a tempo change before it) */
+	const Temporal::Beats jump = start - _next_beats;
+	if (start_sample != _next_sample || abs (jump.to_ticks ()) > 2) {
+		_end_beats += jump;
+		_end_exact = false;
+	}
+
+	Temporal::TempoMap::SharedPtr tmap (Temporal::TempoMap::use ());
+	samplecnt_t left = std::max<samplecnt_t> (0, tmap->sample_at (_end_beats) - start_sample);
+
+	if (!stretching ()) {
+		left = std::min<samplecnt_t> (left, std::max<samplecnt_t> (0, data_length () - process_index));
+	}
+
+	const samplecnt_t was = final_process_index - process_index;
+	if (std::abs (left - was) > (_end_exact ? 1 : 24)) {
+		final_process_index = process_index + left;
+		expected_end_sample = transition_samples + final_process_index;
+	}
+}
+
+pframes_t
+AudioTrigger::run (BufferSet& bufs, samplepos_t start_sample, samplepos_t end_sample, Temporal::Beats const & start, Temporal::Beats const & end,
+                   pframes_t nframes, pframes_t dest_offset, double bpm, pframes_t& quantize_offset)
+{
+	follow_tempo (start_sample, start);
+
+	const pframes_t n = audio_run<true> (bufs, start_sample, end_sample, start, end, nframes, dest_offset, bpm, quantize_offset);
+
+	_next_sample = start_sample + quantize_offset + n;
+	_next_beats  = Temporal::TempoMap::use ()->quarters_at_sample (_next_sample);
+
+	return n;
 }
 
 template<bool in_process_context>

@@ -1,0 +1,6 @@
+Ableton Link 4.1.1 (https://github.com/Ableton/link, tag Link-4.1.1), GPL-2.0-or-later,
+and the version of Asio that it uses (https://github.com/chriskohlhoff/asio,
+commit 8806a68), Boost Software License 1.0.
+
+Unmodified headers; only what is needed on Linux. Included by
+libs/ardour/artesa_link.cc and nowhere else.

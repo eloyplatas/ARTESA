@@ -41,6 +41,7 @@ void register_core_tools ();     ///< actions, controls, automation, Lua
 void register_feature_tools ();  ///< restoration, stems, jobs, presets
 void register_cue_tools ();      ///< Cue page: clips and scenes
 void register_loudness_tools (); ///< match loudness
+void register_link_tools ();     ///< Ableton Link
 void register_live_output_tools (); ///< the master's output to a file
 void register_midi_learn_tools (); ///< MIDI learn and assignments
 void register_modulation_tools (); ///< modulators; delta and matched bypass

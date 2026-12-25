@@ -60,6 +60,7 @@
 
 #include "temporal/types_convert.h"
 
+#include "ardour/artesa_link.h"
 #include "ardour/artesa_live_output.h"
 #include "ardour/artesa_midi_bindings.h"
 #include "ardour/artesa_modulation.h"
@@ -686,6 +687,10 @@ Session::destroy ()
 	Analyser::flush ();
 
 	_state_of_the_state = StateOfTheState (CannotSave | Deletion);
+
+	if (ArtesaLink::instance ().session () == this) {
+		ArtesaLink::instance ().set_session (0);
+	}
 
 	/* Artesa: complete the file while there still are locations; let go of controls */
 	if (ArtesaLiveOutput::instance ().session () == this) {

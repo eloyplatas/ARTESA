@@ -21,6 +21,7 @@
 #include "temporal/tempo.h"
 
 #include "ardour/artesa_clips.h"
+#include "ardour/artesa_link.h"
 #include "ardour/audioregion.h"
 #include "ardour/midi_model.h"
 #include "ardour/midi_region.h"
@@ -112,7 +113,15 @@ ArtesaClips::apply_scene (Session& s, int32_t scene)
 	if (scene < 0 || scene == CueRecord::stop_all) {
 		return;
 	}
-	SceneInfo const si = scene_info (s, scene);
+	SceneInfo si = scene_info (s, scene);
+	if (si.bpm > 0) {
+		/* with Ableton Link the tempo is everybody's, and we follow it. A scene's is in
+		 * notes of the meter in effect */
+		int const nt = TempoMap::fetch ()->tempo_at (timepos_t (s.transport_sample ())).note_type ();
+		if (ArtesaLink::instance ().session () == &s && ArtesaLink::instance ().set_tempo (si.bpm * 4. / nt)) {
+			si.bpm = 0;
+		}
+	}
 	if (si.empty ()) {
 		return;
 	}

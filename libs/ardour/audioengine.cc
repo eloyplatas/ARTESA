@@ -48,6 +48,7 @@
 
 #include "ardour/async_midi_port.h"
 #include "ardour/ardour.h"
+#include "ardour/artesa_link.h"
 #include "ardour/audio_port.h"
 #include "ardour/audio_backend.h"
 #include "ardour/audioengine.h"
@@ -500,6 +501,8 @@ AudioEngine::process_callback (pframes_t nframes)
 		*/
 		double catch_speed = tmm.pre_process_transport_masters (nframes, sample_time_at_cycle_start());
 		catch_speed = _session->plan_master_strategy (nframes, tmm.get_current_speed_in_process_context(), tmm.get_current_position_in_process_context(), catch_speed);
+		/* Artesa: Ableton Link, small corrections to stay in time */
+		catch_speed *= ArtesaLink::instance ().cycle (*_session, nframes);
 		Port::set_varispeed_ratio (catch_speed);
 		DEBUG_TRACE (DEBUG::Slave, string_compose ("transport master (current=%1) gives speed %2 (ports using %3)\n", tmm.current() ? tmm.current()->name() : string("[]"), catch_speed, Port::speed_ratio()));
 

@@ -34,6 +34,7 @@
 
 #include "main_clock.h"
 #include "mini_timeline.h"
+#include "artesa_link_ui.h"
 #include "shuttle_control.h"
 #include "startup_fsm.h"
 #include "transport_control.h"
@@ -124,6 +125,7 @@ private:
 	TransportControlUI            _transport_ctrl;
 	ShuttleControl                _shuttle_box;
 	ArdourWidgets::ArdourButton   _sync_button;
+	ArtesaLinkButton              _link_button; ///< Artesa: Ableton Link
 	Gtk::Label                    _punch_label;
 	Gtk::Label                    _layered_label;
 	Gtk::Label                    _punch_space;

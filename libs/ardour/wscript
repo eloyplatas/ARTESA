@@ -26,6 +26,7 @@ libardour_sources = [
         'artesa_comp.cc',
         'artesa_compare.cc',
         'artesa_fx_bypass.cc',
+        'artesa_link.cc',
         'artesa_live_output.cc',
         'artesa_midi_bindings.cc',
         'artesa_modulation.cc',
@@ -410,7 +411,7 @@ def build(bld):
         obj.defines      = []
 
     obj.export_includes = ['.']
-    obj.includes     = ['.', '../vst3/', '../ctrl-interface/control_protocol', '..']
+    obj.includes     = ['.', '../vst3/', '../ctrl-interface/control_protocol', '..', '../ableton_link/include', '../ableton_link/asio']
     obj.name         = 'libardour'
     obj.target       = 'ardour'
     obj.uselib       = ['GLIBMM','GTHREAD','AUBIO','SIGCPP','XML','UUID', 'LO', 'USB',

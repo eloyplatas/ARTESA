@@ -114,6 +114,7 @@
 #include "editing.h"
 #include "editing_convert.h"
 #include "artesa_bounce_track.h"
+#include "artesa_link_ui.h"
 #include "artesa_live_output_dialog.h"
 #include "artesa_midi_learn.h"
 #include "artesa_modulation_window.h"
@@ -1298,6 +1299,7 @@ Editor::set_session (Session *t)
 	ArtesaMidiLearn::init ();
 	ArtesaWarpUI::session_loaded (_session);
 	ArtesaLiveOutputUI::init ();
+	ArtesaLinkButton::set_session (_session);
 	nudge_clock->set_session (_session);
 	_summary->set_session (_session);
 	_vsummary->set_session (_session);

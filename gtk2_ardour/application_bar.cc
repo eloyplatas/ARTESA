@@ -223,6 +223,9 @@ ApplicationBar::on_parent_changed (Gtk::Widget*)
 	_table.attach (*ssbox,         TCOL, 1, 2 , FILL,   SHRINK, 0, 0);
 	++col;
 
+	_table.attach (_link_button, TCOL, 0, 1 , FILL, SHRINK, 3, vpadding);
+	++col;
+
 	_table.attach (_recpunch_spacer, TCOL, 0, 2 , SHRINK, EXPAND|FILL, 3, 0);
 	++col;
 
@@ -377,6 +380,7 @@ ApplicationBar::on_parent_changed (Gtk::Widget*)
 	Glib::RefPtr<SizeGroup> button_height_size_group = ARDOUR_UI::instance()->button_height_size_group;
 	button_height_size_group->add_widget (_transport_ctrl.size_button ());
 	button_height_size_group->add_widget (_sync_button);
+	button_height_size_group->add_widget (_link_button);
 	button_height_size_group->add_widget (_punch_in_button);
 	button_height_size_group->add_widget (_punch_out_button);
 	button_height_size_group->add_widget (_record_mode_selector);

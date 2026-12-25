@@ -530,9 +530,7 @@ class LIBARDOUR_API AudioTrigger : public Trigger {
 	                                                  Temporal::Beats const & start, Temporal::Beats const & end,
 	                                                  pframes_t nframes, pframes_t dest_offset, double bpm, pframes_t& quantize_offset);
 
-	pframes_t run (BufferSet& bufs, samplepos_t start_sample, samplepos_t end_sample, Temporal::Beats const & start, Temporal::Beats const & end, pframes_t nframes, pframes_t dest_offset, double bpm, pframes_t& quantize_offset) {
-		return audio_run<true> (bufs, start_sample, end_sample, start, end, nframes, dest_offset, bpm, quantize_offset);
-	}
+	pframes_t run (BufferSet& bufs, samplepos_t start_sample, samplepos_t end_sample, Temporal::Beats const & start, Temporal::Beats const & end, pframes_t nframes, pframes_t dest_offset, double bpm, pframes_t& quantize_offset);
 
 	bool playable() const { return data_length() || _region; }
 
@@ -627,6 +625,13 @@ class LIBARDOUR_API AudioTrigger : public Trigger {
 
   private:
 	AudioData         data;
+	/* Artesa: where the clip has to end when the tempo changes while it plays */
+	Temporal::Beats _end_beats;       ///< end of this iteration, on the timeline
+	samplepos_t     _next_sample;     ///< start of the next run(); -1: unknown
+	Temporal::Beats _next_beats;      ///< the same, with the tempo map used then
+	bool            _end_exact;       ///< the timeline has not jumped since the start
+	void follow_tempo (samplepos_t start_sample, Temporal::Beats const & start);
+
 	RubberBand::RubberBandStretcher*  _stretcher;
 
 	/* computed during run */

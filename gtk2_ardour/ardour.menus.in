@@ -105,6 +105,7 @@
       <menuitem action='Record'/>
       <menuitem action='ToggleClipRecording'/>
       <menuitem action='ToggleReference'/>
+      <menuitem action='ToggleLink'/>
       <menuitem action='RecordPreroll'/>
       <menuitem action='RecordCountIn'/>
 #if 0
