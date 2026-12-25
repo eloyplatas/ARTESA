@@ -540,6 +540,7 @@
       <separator/>
       <menuitem action='artesa-take-lanes'/>
       <menuitem action='artesa-bounce-track'/>
+      <menuitem action='artesa-bypass-effects'/>
       <menuitem action='artesa-loudness-tracks'/>
       <separator/>
       <menuitem action='insert-time'/>

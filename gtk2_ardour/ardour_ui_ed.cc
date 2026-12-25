@@ -66,6 +66,7 @@
 #include "enums_convert.h"
 #include "gui_thread.h"
 #include "actions.h"
+#include "artesa_fx_bypass_button.h"
 #include "artesa_live_output_dialog.h"
 #include "artesa_midi_learn.h"
 #include "artesa_reference_window.h"
@@ -699,6 +700,8 @@ ARDOUR_UI::install_dependent_actions ()
 	act = ActionManager::register_action (main_actions, X_("MIDILearnLast"), _("MIDI Learn: Last Parameter Moved"), sigc::ptr_fun (&ArtesaMidiLearn::learn_last_moved));
 	ActionManager::session_sensitive_actions.push_back (act);
 	act = ActionManager::register_action (main_actions, X_("MIDIAssignments"), _("MIDI Assignments..."), [] () { MidiAssignmentsWindow::instance ().present (); });
+	ActionManager::session_sensitive_actions.push_back (act);
+	act = ActionManager::register_action (main_actions, X_("artesa-bypass-effects"), _("Bypass Plugins of Selected Tracks (On/Off)"), [this] () { ArtesaFXBypassButton::toggle_selected (_session); });
 	ActionManager::session_sensitive_actions.push_back (act);
 	act = ActionManager::register_action (main_actions, X_("SaveLiveOutput"), _("Save Live Output to Disk..."), sigc::ptr_fun (&ArtesaLiveOutputUI::toggle));
 	ActionManager::session_sensitive_actions.push_back (act);

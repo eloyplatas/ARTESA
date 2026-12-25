@@ -234,6 +234,7 @@ gtk2_ardour_sources = [
         'artesa_bounce_track.cc',
         'artesa_remote.cc',
         'artesa_remote_core.cc',
+        'artesa_fx_bypass_button.cc',
         'artesa_live_output_dialog.cc',
         'artesa_midi_learn.cc',
         'artesa_loudness.cc',

@@ -29,7 +29,7 @@ class BufferSet;
 class LIBARDOUR_API ArtesaCompare
 {
 public:
-	enum Mode { Normal, Delta, Matched };
+	enum Mode { Normal, Delta, Matched, Dry };
 
 	ArtesaCompare (uint32_t channels, samplecnt_t max_latency, double rate);
 
@@ -44,10 +44,17 @@ public:
 	float gain_db () const { return _gain_db; }    ///< of the input to match the output
 	bool  ready () const { return _ready; }        ///< there was enough signal to measure
 
+	/* for whole tracks (ArtesaFXBypass): remember the last gain, use it at once,
+	 * and begin with silence instead of the plugins' output */
+	void set_keep () { _keep = true; }
+	bool known (float& db) const { db = _known_db; return _known; }
+	void set_known (float db) { _known_db = db; _known = true; }
+
 	/* process thread */
 	bool wanted ();                                ///< false: nothing to do in this cycle
 	void input (BufferSet&, int const* source, pframes_t); ///< source: per output, which buffer is its input (-1: none)
-	void output (BufferSet&, samplecnt_t latency, pframes_t);
+	/** hold: go by the gain that is known, do not measure; cut: no fade */
+	void output (BufferSet&, samplecnt_t latency, pframes_t, bool hold = false, bool cut = false);
 	void idle () { _running = false; }
 
 private:
@@ -73,6 +80,9 @@ private:
 	std::atomic<float> _gain_db;
 	std::atomic<bool>  _ready;
 	std::atomic<bool>  _changed;
+	std::atomic<float> _known_db;
+	std::atomic<bool>  _known;
+	bool               _keep;
 };
 
 } // namespace ARDOUR

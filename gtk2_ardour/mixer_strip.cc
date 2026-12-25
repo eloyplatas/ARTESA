@@ -351,6 +351,7 @@ MixerStrip::init ()
 	global_vpacker.pack_start (invert_button_box, Gtk::PACK_SHRINK);
 	global_vpacker.pack_start (_tmaster_widget, Gtk::PACK_SHRINK);
 	global_vpacker.pack_start (processor_box, true, true);
+	global_vpacker.pack_start (_fx_bypass_button, Gtk::PACK_SHRINK);
 	global_vpacker.pack_start (panners, Gtk::PACK_SHRINK);
 	global_vpacker.pack_start (rec_mon_table, Gtk::PACK_SHRINK);
 	global_vpacker.pack_start (master_volume_table, Gtk::PACK_SHRINK);
@@ -553,6 +554,7 @@ MixerStrip::set_route (std::shared_ptr<Route> rt)
 	   GUI object state.
 	*/
 	processor_box.set_route (rt);
+	_fx_bypass_button.set_route (rt, _session);
 
 	revert_to_default_display ();
 
@@ -781,6 +783,7 @@ MixerStrip::set_route (std::shared_ptr<Route> rt)
 	output_button.show();
 	name_button.show();
 	_comment_button.show();
+	_fx_bypass_button.show();
 	group_button.show();
 	rta_button->show();
 	gpm.gain_automation_state_button.show();

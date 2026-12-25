@@ -48,6 +48,7 @@
 #include "pbd/types_convert.h"
 #include "pbd/unwind.h"
 
+#include "ardour/artesa_fx_bypass.h"
 #include "ardour/amp.h"
 #include "ardour/artesa_live_output.h"
 #include "ardour/artesa_modulation.h"
@@ -165,6 +166,8 @@ Route::weakroute () {
 int
 Route::init ()
 {
+	_fx_bypass.reset (new ArtesaFXBypass (_session));
+
 	/* default master bus to use strict i/o */
 	if (is_singleton ()) {
 		_strict_io = true;
@@ -535,6 +538,8 @@ Route::process_output_buffers (BufferSet& bufs,
 
 	samplecnt_t latency = 0;
 
+	_fx_bypass->begin (_session.exporting (), start_sample, nframes);
+
 	ArtesaModTap* const tap = _mod_tap.load ();
 	if (tap) {
 		tap->start (nframes);
@@ -604,6 +609,8 @@ Route::process_output_buffers (BufferSet& bufs,
 			}
 		}
 
+		_fx_bypass->before (proc.get (), bufs, nframes);
+
 		if (speed < 0) {
 			proc->run (bufs, start_sample + latency, end_sample + latency, pspeed, nframes, proc != _processors.back());
 		} else {
@@ -611,6 +618,8 @@ Route::process_output_buffers (BufferSet& bufs,
 		}
 
 		bufs.set_count (proc->output_streams());
+
+		_fx_bypass->after (proc.get (), bufs, nframes);
 
 		if (re_inject_oob_data) {
 			write_out_of_band_data (bufs, nframes);
@@ -646,6 +655,8 @@ Route::bounce_process (BufferSet& buffers, samplepos_t start, samplecnt_t nframe
 	/* trim is always at the top, for bounce no latency compensation is needed */
 	_trim->set_gain_automation_buffer (_session.trim_automation_buffer ());
 	_trim->setup_gain_automation (start, start + nframes, nframes);
+
+	_fx_bypass->begin (true, start, nframes);
 
 	latency = 0;
 	bool seen_disk_io = false;
@@ -684,8 +695,10 @@ Route::bounce_process (BufferSet& buffers, samplepos_t start, samplecnt_t nframe
 		 * Also don't bother with metering.
 		 */
 		if (!proc->does_routing() && !std::dynamic_pointer_cast<PeakMeter>(proc)) {
+			_fx_bypass->before (proc.get (), buffers, nframes);
 			proc->run (buffers, start - latency, start - latency + nframes, 1.0, nframes, true);
 			buffers.set_count (proc->output_streams());
+			_fx_bypass->after (proc.get (), buffers, nframes);
 			latency += proc->effective_latency ();
 		}
 
@@ -2127,10 +2140,72 @@ Route::configure_processors_unlocked (ProcessorStreams* err, PBD::RWLock::Writer
 	*/
 	_session.ensure_buffers (n_process_buffers ());
 
+	{
+		ArtesaFXBypass::Parts parts = _fx_bypass->build (_processors);
+		_fx_bypass->swap (parts);
+	}
+
 	DEBUG_TRACE (DEBUG::Processors, string_compose ("%1: configuration complete\n", _name));
+	FXBypassChanged (); /* EMIT SIGNAL */
 
 	_in_configure_processors = false;
 	return 0;
+}
+
+void
+Route::use_fx_bypass ()
+{
+	if (_fx_bypass->used () || _session.bounce_processing ()) {
+		return;
+	}
+	_fx_bypass->use ();
+	ArtesaFXBypass::Parts parts;
+	{
+		PBD::RWLock::ReaderLock lm (_processor_lock);
+		parts = _fx_bypass->build (_processors);
+	}
+	PBD::Mutex::Lock        lx (AudioEngine::instance ()->process_lock ());
+	PBD::RWLock::WriterLock lm (_processor_lock);
+	_fx_bypass->swap (parts);
+}
+
+void
+Route::set_fx_bypassed (bool yn)
+{
+	if (_fx_bypass->bypassed () == yn) {
+		return;
+	}
+	use_fx_bypass ();
+	_fx_bypass->set_bypassed (yn);
+	_session.set_dirty ();
+	FXBypassChanged (); /* EMIT SIGNAL */
+}
+
+bool
+Route::fx_bypassed () const
+{
+	return _fx_bypass->bypassed ();
+}
+
+bool
+Route::has_fx () const
+{
+	return _fx_bypass->any ();
+}
+
+void
+Route::arm_fx_bypass (bool yn)
+{
+	if (yn) {
+		use_fx_bypass ();
+	}
+	_fx_bypass->arm (yn);
+}
+
+bool
+Route::fx_bypass_gain_db (float& db) const
+{
+	return _fx_bypass->gain_db (db);
 }
 
 /** Set all visible processors to a given active state (except Fader, whose state is not changed)
@@ -2679,6 +2754,10 @@ Route::state (bool save_template) const
 
 	node->set_property (X_("active"), _active);
 	node->set_property (X_("denormal-protection"), _denormal_protection);
+	if (_fx_bypass->bypassed () || !_fx_bypass->gains ().empty ()) {
+		node->set_property (X_("artesa-fx-bypass"), _fx_bypass->bypassed ());
+		node->set_property (X_("artesa-fx-gains"), _fx_bypass->gains ());
+	}
 	node->set_property (X_("meter-point"), _meter_point);
 	node->set_property (X_("disk-io-point"), _disk_io_point);
 
@@ -2789,6 +2868,18 @@ Route::set_state (const XMLNode& node, int version)
 
 	set_id (node);
 	_initial_io_setup = true;
+
+	{
+		bool        yn;
+		std::string gains;
+		if (node.get_property (X_("artesa-fx-gains"), gains)) {
+			_fx_bypass->set_gains (gains);
+		}
+		if (node.get_property (X_("artesa-fx-bypass"), yn) && yn) {
+			_fx_bypass->use (); /* made with the processors */
+			_fx_bypass->set_bypassed (true);
+		}
+	}
 
 	Stripable::set_state (node, version);
 

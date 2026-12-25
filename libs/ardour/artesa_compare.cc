@@ -35,6 +35,9 @@ ArtesaCompare::ArtesaCompare (uint32_t channels, samplecnt_t max_latency, double
 	, _gain_db (0)
 	, _ready (false)
 	, _changed (false)
+	, _known_db (0)
+	, _known (false)
+	, _keep (false)
 {
 	/* K-weighting (ITU-R BS.1770) for any rate: high shelf, then high pass */
 	{
@@ -111,6 +114,11 @@ ArtesaCompare::input (BufferSet& bufs, int const* source, pframes_t nframes)
 		_ready   = false;
 		_a       = 1;
 		_b       = 0;
+		if (_keep) {
+			for (auto& r : _ring) {
+				std::fill (r.begin (), r.end (), 0.f);
+			}
+		}
 		std::fill (_fw.begin (), _fw.end (), KFilter ());
 		std::fill (_fd.begin (), _fd.end (), KFilter ());
 	}
@@ -124,7 +132,7 @@ ArtesaCompare::input (BufferSet& bufs, int const* source, pframes_t nframes)
 }
 
 void
-ArtesaCompare::output (BufferSet& bufs, samplecnt_t latency, pframes_t nframes)
+ArtesaCompare::output (BufferSet& bufs, samplecnt_t latency, pframes_t nframes, bool hold, bool cut)
 {
 	Mode const m    = _mode.load ();
 	uint32_t const nc = std::min<uint32_t> (_channels, bufs.count ().n_audio ());
@@ -138,7 +146,7 @@ ArtesaCompare::output (BufferSet& bufs, samplecnt_t latency, pframes_t nframes)
 	}
 	double ew = 0, ed = 0;
 	bool const have = fits && _filled >= (uint64_t)latency;
-	if (have) {
+	if (have && !hold) {
 		for (uint32_t c = 0; c < nc; ++c) {
 			Sample const* const w = bufs.get_audio (c).data ();
 			float const* const  d = _ring[c].data ();
@@ -163,6 +171,9 @@ ArtesaCompare::output (BufferSet& bufs, samplecnt_t latency, pframes_t nframes)
 		_gain_db.store (20.f * log10f (gain));
 	}
 	_ready.store (_measured >= 0.4);
+	if (_keep && !hold && _measured >= 0.4) {
+		set_known (_gain_db);
+	}
 
 	/* mix = wet * a + dry * b */
 	float ta = 1, tb = 0;
@@ -171,6 +182,14 @@ ArtesaCompare::output (BufferSet& bufs, samplecnt_t latency, pframes_t nframes)
 	} else if (have && m == Matched && _measured >= 0.4) {
 		ta = 0;
 		tb = gain;
+	}
+	if (_keep && fits && (m == Dry || (m == Matched && (_known || hold)))) {
+		ta = 0;
+		tb = m == Matched && _known ? powf (10.f, _known_db / 20.f) : 1.f;
+	}
+	if (cut) {
+		_a = ta;
+		_b = tb;
 	}
 	if (!(_a == ta && _b == tb) || ta != 1 || tb != 0) {
 		float const coeff = 1.f - expf (-1.f / (0.005f * _rate)); /* some 20 ms to settle */

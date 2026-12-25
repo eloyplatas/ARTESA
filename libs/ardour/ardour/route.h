@@ -73,6 +73,7 @@ class RouteCommentEditor;
 namespace ARDOUR {
 
 struct ArtesaModTap;
+class ArtesaFXBypass;
 class Amp;
 class BeatBox;
 class DelayLine;
@@ -546,6 +547,14 @@ public:
 	/** Artesa: let modulators listen to what goes through here, before mute */
 	void set_mod_tap (ArtesaModTap* t) { _mod_tap = t; }
 
+	/* Artesa: hear it without its plugins (see ArtesaFXBypass) */
+	void set_fx_bypassed (bool);
+	bool fx_bypassed () const;
+	bool has_fx () const;                    ///< there is something to bypass
+	void arm_fx_bypass (bool);               ///< measure the loudness, to be ready; counted
+	bool fx_bypass_gain_db (float&) const;   ///< of the sound without plugins; false if not known yet
+	PBD::Signal<void()> FXBypassChanged;
+
 	std::shared_ptr<Processor> the_instrument() const;
 	InstrumentInfo& instrument_info() { return _instrument_info; }
 	bool instrument_fanned_out () const { return _instrument_fanned_out;}
@@ -814,6 +823,8 @@ private:
 	bool    _in_sidechain_setup;
 	gain_t  _monitor_gain;
 	std::atomic<ArtesaModTap*> _mod_tap { 0 };
+	std::unique_ptr<ArtesaFXBypass> _fx_bypass;
+	void use_fx_bypass ();
 
 	void add_well_known_ctrl (WellKnownCtrl, std::shared_ptr<PluginInsert>, int param);
 	void add_well_known_ctrl (WellKnownCtrl);

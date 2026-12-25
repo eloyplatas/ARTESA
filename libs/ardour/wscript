@@ -25,6 +25,7 @@ libardour_sources = [
         'artesa_clips.cc',
         'artesa_comp.cc',
         'artesa_compare.cc',
+        'artesa_fx_bypass.cc',
         'artesa_live_output.cc',
         'artesa_midi_bindings.cc',
         'artesa_modulation.cc',

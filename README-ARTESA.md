@@ -285,6 +285,23 @@ delta no se cancela: corrígela con el botón de latencia de su ventana. En el m
 delante `Δ` o `≈` mientras están activos. Son solo para escuchar: **no se guardan ni se exportan** (ni entran en Bounce
 ni Freeze), pero lo que se guarde con *Save Live Output* sí es lo que se oye.
 
+## Escuchar una pista sin sus plugins (botón FX)
+
+Botón **FX** en cada canal del mezclador (pistas, buses y máster), también en la tira del editor. Quita de golpe todos los plugins y los
+devuelve, **con el volumen igualado**, para comparar con y sin ellos.
+
+- **Tecla:** Ctrl+Mayús+B, para las pistas seleccionadas (*Track → Bypass Plugins of Selected Tracks*). El botón también actúa sobre toda
+  la selección si la pista está en ella.
+- **Clic derecho:** activar o no *Match Volume* (vale para todas las pistas), y quitar o devolver los plugins de todas a la vez.
+- **Igualado:** mide la sonoridad (ponderación K) de la pista con y sin plugins mientras suena, y ajusta la versión *sin*. La primera vez necesita
+  0,4 s de señal; empieza a medir al poner el ratón encima. El valor se ve en el texto de ayuda y se guarda con la sesión.
+- Los plugins siguen funcionando por detrás: el cambio es inmediato, sin clics y sin mover la latencia. No ahorra CPU.
+- No se quitan los envíos, los inserts, el fader ni el instrumento de una pista MIDI (ni lo que haya delante de él).
+- **Lo que oyes es lo que se exporta:** con el botón en *FX off*, la exportación y el *Bounce* también salen sin plugins, con la ganancia medida.
+- La versión sin plugins puede tener picos más altos a igual sonoridad, y saturar si el máster va muy justo.
+
+El código está en `libs/ardour/artesa_fx_bypass.cc` y `gtk2_ardour/artesa_fx_bypass_button.cc`. Claude: `tracks/bypass_effects`.
+
 ## Moduladores
 
 *Window → Modulators…*, o el botón *Mod* de la ventana de un plugin. Mueven parámetros solos, alrededor
@@ -728,6 +745,7 @@ las que cambian algo se pueden deshacer.
 - `reference/status`, `reference/add`, `reference/set`: referencia A/B.
 - `loudness/match`: mide regiones, pistas o ficheros y los lleva a un valor en LUFS o al de uno de ellos.
 - `liveOutput/start`, `liveOutput/stop`, `liveOutput/status`: guardar la salida en directo a disco.
+- `tracks/bypass_effects`: pistas con y sin plugins, con el volumen igualado.
 - `plugins/compare`: delta y bypass igualado de un plugin, y cuánto cambia la sonoridad.
 - `midiLearn/list`, `midiLearn/learn`, `midiLearn/assign`, `midiLearn/set`, `midiLearn/remove`: MIDI Learn y sus asignaciones.
 - `modulation/list`, `modulation/add`, `modulation/set`, `modulation/remove`, `modulation/link`: moduladores.

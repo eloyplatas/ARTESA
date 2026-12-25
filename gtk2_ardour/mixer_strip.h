@@ -41,6 +41,7 @@
 #include <ytkmm/textview.h>
 #include <ytkmm/togglebutton.h>
 
+#include "artesa_fx_bypass_button.h"
 #include "pbd/stateful.h"
 
 #include "ardour/types.h"
@@ -235,6 +236,7 @@ private:
 
 	ArdourWidgets::ArdourButton name_button;
 	ArdourWidgets::ArdourButton _comment_button;
+	ArtesaFXBypassButton        _fx_bypass_button;
 	ArdourWidgets::ArdourKnob   trim_control;
 
 	Gtk::Menu* _master_volume_menu;
