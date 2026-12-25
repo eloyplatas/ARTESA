@@ -13,6 +13,7 @@ Logo: una artesa gallega (recipiente de madera con cuatro patas y tapa en el que
 pan) en la que se amasa la música. Fuentes SVG en `tools/artesa/logo/`.
 
 Manual de usuario completo, en inglés: [`doc/Artesa-User-Manual.pdf`](doc/Artesa-User-Manual.pdf).
+Se genera desde [`doc/manual/`](doc/manual/).
 
 ## Compilar (Debian 13 «trixie»)
 
