@@ -1107,6 +1107,43 @@ register_modulation_tools ()
 		     modulator_json (out, *Mod::instance ().get (id));
 		     return true;
 	     });
+	add ("plugins/oversampling", "Plugin: oversampling",
+	     "Run one plugin of a track at 2 or 4 times the sample rate of the session (at most 192 kHz), against the aliasing of distortion, saturation, "
+	     "clippers and fast compressors. Only JSFX and VST3 plugins with audio inputs. factor 1 is off. exportOnly: 1x while playing, the factor for "
+	     "export, bounce and freeze. Without factor: just reports. pluginIndex: as in controls/list.",
+	     "{\"type\":\"object\",\"properties\":{\"trackId\":{\"type\":\"string\"},\"pluginIndex\":{\"type\":\"integer\"},"
+	     "\"factor\":{\"type\":\"integer\",\"enum\":[1,2,4]},\"exportOnly\":{\"type\":\"boolean\"}},\"required\":[\"trackId\",\"pluginIndex\"],\"additionalProperties\":false}",
+	     [] (pt::ptree const& a, std::ostringstream& out, string& err) {
+		     shared_ptr<Route> r = route_by_id (get_str (a, "trackId").value_or (""));
+		     if (!r) {
+			     err = "No track or bus with that id";
+			     return false;
+		     }
+		     shared_ptr<PluginInsert> pi = std::dynamic_pointer_cast<PluginInsert> (r->nth_plugin (get_num (a, "pluginIndex").value_or (0)));
+		     if (!pi) {
+			     err = "No plugin with that index";
+			     return false;
+		     }
+		     shared_ptr<Plugin> p = pi->plugin ();
+		     if (auto f = get_num (a, "factor")) {
+			     if (*f != 1 && *f != 2 && *f != 4) {
+				     err = "factor must be 1, 2 or 4";
+				     return false;
+			     }
+			     if (*f > p->max_oversampling ()) {
+				     err = p->can_oversample () ? "That would be more than 192 kHz" : "Only JSFX and VST3 plugins with audio inputs and outputs can be oversampled";
+				     return false;
+			     }
+			     if (!pi->set_oversampling (*f, a.get<bool> ("exportOnly", false))) {
+				     err = "The plugin does not work at that rate";
+				     return false;
+			     }
+		     }
+		     out << "{\"plugin\":" << q (pi->name ()) << ",\"supported\":" << b (pi->can_oversample ()) << ",\"factor\":" << p->oversampling ()
+		         << ",\"exportOnly\":" << b (p->oversampling_export_only ()) << ",\"maxFactor\":" << p->max_oversampling ()
+		         << ",\"latencySamples\":" << pi->effective_latency () << "}";
+		     return true;
+	     });
 	add ("plugins/compare", "Plugin: hear what it does",
 	     "Listening aids for one plugin of a track. mode delta: only the difference between its output and its input. matched: the input instead of "
 	     "the output, at the output's loudness (a fair bypass; it needs some 0.4 s of signal to measure). normal: neither. Never exported or saved. "

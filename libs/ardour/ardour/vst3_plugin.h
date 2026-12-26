@@ -156,7 +156,7 @@ public:
 	/* MIDI/Event interface */
 	void cycle_start ();
 	void add_event (Evoral::Event<samplepos_t> const&, int32_t bus);
-	void vst3_to_midi_buffers (ARDOUR::BufferSet&, ARDOUR::ChanMapping const&);
+	void vst3_to_midi_buffers (ARDOUR::BufferSet&, ARDOUR::ChanMapping const&, uint32_t oversampling);
 
 	uint32_t n_midi_inputs () const;
 	uint32_t n_midi_outputs () const;
@@ -187,6 +187,8 @@ public:
 	uint32_t plugin_latency ();
 	uint32_t plugin_tailtime ();
 	bool     set_block_size (int32_t);
+	bool     set_rate_and_block_size (double, int32_t);
+	void     process_silence ();
 	bool     activate ();
 	bool     deactivate ();
 	bool     active () const { return _is_processing; }
@@ -437,8 +439,11 @@ public:
 
 	void activate ()
 	{
+		_os_reset = true;
 		_plug->activate ();
 	}
+
+	bool can_oversample () const;
 
 	void deactivate ()
 	{
@@ -469,11 +474,16 @@ private:
 	samplecnt_t plugin_latency () const;
 	samplecnt_t plugin_tailtime () const;
 	void        init ();
+	bool        apply_oversampling (uint32_t);
 	void        find_presets ();
 	void        forward_resize_view (int w, int h);
 	void        parameter_change_handler (Steinberg::VST3PI::ParameterChange, uint32_t, float);
 
 	Steinberg::VST3PI* _plug;
+
+	/* the plugin was (re)activated: forget what is in the oversampling filters */
+	std::atomic<bool> _os_reset;
+	pframes_t         _host_block_size;
 
 	PBD::ScopedConnectionList _connections;
 

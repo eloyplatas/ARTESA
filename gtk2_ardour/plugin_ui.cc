@@ -676,6 +676,26 @@ PlugUIBase::PlugUIBase (std::shared_ptr<PlugInsertBase> pib)
 			ModulationWindow::instance ().show_for (_pi);
 		}
 	});
+	if (_pi && _pi->can_oversample ()) {
+		using namespace Gtk::Menu_Helpers;
+		_oversampling_dropdown.set_name ("generic button");
+		_oversampling_dropdown.disable_scrolling ();
+		uint32_t const max = plugin->max_oversampling ();
+		_oversampling_dropdown.add_menu_elem (MenuElem (_("Off"), sigc::bind (sigc::mem_fun (*this, &PlugUIBase::oversampling_selected), 1, false)));
+		for (bool export_only : { false, true }) {
+			_oversampling_dropdown.add_separator ();
+			for (uint32_t f : { 2, 4 }) {
+				_oversampling_dropdown.add_menu_elem (MenuElem (string_compose (export_only ? _("%1x, only for export") : _("%1x"), f),
+				                                                sigc::bind (sigc::mem_fun (*this, &PlugUIBase::oversampling_selected), f, export_only)));
+				_oversampling_dropdown.items ().back ().set_sensitive (f <= max);
+			}
+		}
+		_pi->OversamplingChanged.connect (*this, invalidator (*this), std::bind (&PlugUIBase::update_oversampling, this), gui_context ());
+		set_tooltip (_oversampling_dropdown, _("Oversampling: run this plugin at 2 or 4 times the sample rate (up to 192 kHz), so that the harmonics it adds do not fold back as aliasing.\n"
+		                                       "For distortion, saturation, clippers and fast compressors without oversampling of their own. It takes CPU and adds some 1.5 ms of latency, which is compensated.\n"
+		                                       "\"Only for export\" also applies to bounce and freeze."));
+		update_oversampling ();
+	}
 	if (_pi) {
 		_pi->CompareModeChanged.connect (*this, invalidator (*this), std::bind (&PlugUIBase::update_compare, this), gui_context ());
 		ArtesaModulation::instance ().Changed.connect (*this, invalidator (*this), std::bind (&PlugUIBase::update_compare, this), gui_context ());
@@ -794,6 +814,9 @@ PlugUIBase::add_common_widgets (Gtk::HBox* b, bool with_focus)
 		b->pack_start (_latency_button, false, false, 4);
 		b->pack_start (_modulators_button, false, false);
 		b->pack_start (_midi_button, false, false, 4);
+		if (_pi->can_oversample ()) {
+			b->pack_start (_oversampling_dropdown, false, false);
+		}
 	}
 	else if (std::dynamic_pointer_cast<ARDOUR::RegionFxPlugin> (_pib)) {
 		b->pack_start (_tailtime_button, false, false, 4);
@@ -829,6 +852,25 @@ PlugUIBase::update_compare ()
 	uint32_t const n = ArtesaModulation::instance ().count (*_pi);
 	_modulators_button.set_text (n ? string_compose (_("Mod (%1)"), n) : string (_("Mod")));
 	set_tooltip (_matched_button, _("Hear the plugin's input at the loudness of its output, to judge its sound and not its level.\nIt starts once there have been some 0.4 seconds of signal to measure. Never exported or saved."));
+}
+
+void
+PlugUIBase::oversampling_selected (uint32_t factor, bool export_only)
+{
+	if (_pi) {
+		_pi->set_oversampling (factor, export_only);
+	}
+}
+
+void
+PlugUIBase::update_oversampling ()
+{
+	uint32_t const f = plugin->oversampling ();
+	if (f <= 1) {
+		_oversampling_dropdown.set_text (_("OS: Off"));
+	} else {
+		_oversampling_dropdown.set_text (string_compose (plugin->oversampling_export_only () ? _("OS: %1x export") : _("OS: %1x"), f));
+	}
 }
 
 void

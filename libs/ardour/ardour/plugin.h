@@ -51,6 +51,7 @@ namespace ARDOUR
 class AudioEngine;
 class Session;
 class BufferSet;
+class ArtesaOversampler;
 class IOPlug;
 class PlugInsertBase;
 class PluginInsert;
@@ -195,6 +196,23 @@ public:
 	void realtime_handle_transport_stopped ();
 	void realtime_locate (bool);
 	void monitoring_changed ();
+
+	/* Artesa: run the plugin at a multiple of the sample rate of the session,
+	 * to keep the harmonics it adds from folding back (aliasing).
+	 * Only for plugins with audio inputs and outputs. Not from the process thread. */
+	virtual bool can_oversample () const { return false; }
+	/** the largest factor that stays within 192 kHz; 1: none */
+	uint32_t     max_oversampling () const;
+	/** @param factor 1 (off), 2 or 4
+	 *  @param export_only 1x while playing; the factor applies to export, bounce and freeze
+	 *  @return false if the plugin does not work at that rate. It goes on without. */
+	bool         set_oversampling (uint32_t factor, bool export_only);
+	uint32_t     oversampling () const { return _os_factor; }
+	bool         oversampling_export_only () const { return _os_export_only; }
+	/** the factor in use right now */
+	uint32_t     active_oversampling () const { return _os_active; }
+	/** the session is being exported or bounced */
+	void         set_rendering (bool);
 
 	/* use plugin for offline processing */
 	virtual void set_non_realtime (bool) {}
@@ -429,6 +447,16 @@ protected:
 	SessionObject*       _owner;
 	bool                 _for_impulse_analysis;
 
+	/** switch to @p factor, blocking the process thread's use of the plugin.
+	 *  When it returns false the plugin has to be as before. */
+	virtual bool apply_oversampling (uint32_t /*factor*/) { return false; }
+	void         copy_oversampling (Plugin const&);
+	void         restore_oversampling (XMLNode const&);
+
+	/** null while the plugin runs at the rate of the session */
+	std::unique_ptr<ArtesaOversampler> _os;
+	uint32_t                           _os_active;
+
 	std::map<std::string, PresetRecord> _presets;
 
 private:
@@ -444,6 +472,12 @@ private:
 
 	/** Add state to an existing XMLNode */
 	virtual void add_state (XMLNode*) const = 0;
+
+	bool update_oversampling ();
+
+	uint32_t _os_factor;
+	bool     _os_export_only;
+	bool     _os_rendering;
 
 	bool             _have_presets;
 	MidiNoteTracker _tracker;

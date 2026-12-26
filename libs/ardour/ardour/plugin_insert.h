@@ -276,6 +276,12 @@ public:
 	float               compare_gain_db () const;
 	PBD::Signal<void()> CompareModeChanged;
 
+	/* Artesa: see Plugin::set_oversampling. All instances. Not from the process thread */
+	bool                can_oversample () const { return plugin ()->can_oversample (); }
+	bool                set_oversampling (uint32_t factor, bool export_only);
+	bool                set_rendering (bool); ///< @return true if this changed the latency
+	PBD::Signal<void()> OversamplingChanged;
+
 	/* Artesa: which parameters a modulator moves (from ArtesaModulation) */
 	void set_mod_targets (ArtesaModTargets const* t) { _mod_targets = t; }
 

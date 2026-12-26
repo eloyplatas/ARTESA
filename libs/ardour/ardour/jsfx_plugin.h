@@ -91,6 +91,8 @@ public:
 	/** true if the effect has a @gfx section (custom GUI) */
 	bool has_editor () const { return _has_gfx; }
 
+	bool can_oversample () const;
+
 	/* JSFX specific, for the GUI */
 	ysfx_s*            ysfx () const { return _fx; }
 	std::string const& path () const { return _path; }
@@ -119,6 +121,7 @@ private:
 	void        find_presets ();
 
 	void        init ();
+	bool        apply_oversampling (uint32_t);
 	bool        load_and_compile ();
 	ysfx_s*     compile_new (std::string& name, std::string& author) const;
 	void        update_watch_list ();
@@ -152,6 +155,8 @@ private:
 	/* set in the process thread when the effect produced inf/NaN */
 	std::atomic<bool> _bad_output;
 	bool              _bad_output_reported;
+	/* the plugin was (re)activated: forget what is in the oversampling filters */
+	std::atomic<bool> _os_reset;
 	std::atomic<bool>                     _any_dirty;
 
 	/* changes made by the JSFX itself; RT -> GUI */

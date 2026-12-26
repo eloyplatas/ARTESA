@@ -127,6 +127,7 @@ libardour_sources = [
         'ltc_file_reader.cc',
         'ltc_slave.cc',
         'lua_api.cc',
+        'artesa_oversampler.cc',
         'artesa_ir_dsp.cc',
         'artesa_ir_plugin.cc',
         'jsfx_plugin.cc',

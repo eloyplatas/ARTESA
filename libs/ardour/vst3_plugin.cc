@@ -39,6 +39,7 @@
 #include <shlobj.h> // CSIDL_*
 #endif
 
+#include "ardour/artesa_oversampler.h"
 #include "ardour/audio_buffer.h"
 #include "ardour/audioengine.h"
 #include "ardour/debug.h"
@@ -62,6 +63,8 @@ using namespace Presonus;
 VST3Plugin::VST3Plugin (AudioEngine& engine, Session& session, VST3PI* plug)
 	: Plugin (engine, session)
 	, _plug (plug)
+	, _os_reset (false)
+	, _host_block_size (0)
 	, _parameter_queue (128 + plug->parameter_count ())
 {
 	init ();
@@ -69,11 +72,14 @@ VST3Plugin::VST3Plugin (AudioEngine& engine, Session& session, VST3PI* plug)
 
 VST3Plugin::VST3Plugin (const VST3Plugin& other)
 	: Plugin (other)
+	, _os_reset (false)
+	, _host_block_size (0)
 	, _parameter_queue (128 + other.parameter_count ())
 {
 	std::shared_ptr<VST3PluginInfo> nfo = std::dynamic_pointer_cast<VST3PluginInfo> (other.get_info ());
 	_plug = new VST3PI (nfo->m, nfo->unique_id);
 	init ();
+	copy_oversampling (other);
 
 	XMLNode root (other.state_node_name ());
 	other.add_state (&root);
@@ -97,7 +103,8 @@ VST3Plugin::init ()
 #endif
 	Vst::ProcessContext& context (_plug->context ());
 	context.sampleRate = _session.nominal_sample_rate ();
-	_plug->set_block_size (_session.get_block_size ());
+	_host_block_size   = _session.get_block_size ();
+	_plug->set_block_size (_host_block_size);
 	_plug->OnResizeView.connect_same_thread (_connections, std::bind (&VST3Plugin::forward_resize_view, this, _1, _2));
 	_plug->OnParameterChange.connect_same_thread (_connections, std::bind (&VST3Plugin::parameter_change_handler, this, _1, _2, _3));
 	_plug->OnProcessorChange.connect_same_thread (_connections, [&](ARDOUR::RouteProcessorChange const& rpc) { Plugin::send_processors_changed (rpc); });
@@ -177,7 +184,7 @@ VST3Plugin::set_parameter (uint32_t port, float val, sampleoffset_t when)
 {
 	if (!_plug->active () || _plug->is_loading_state () || AudioEngine::instance ()->in_process_thread ()) {
 		/* directly use VST3PI::_input_param_changes */
-		_plug->set_parameter (port, val, when, true);
+		_plug->set_parameter (port, val, when * _os_active, true);
 	} else {
 		assert (when == 0);
 		_plug->set_parameter (port, val, when, false);
@@ -460,7 +467,7 @@ VST3PI::evoral_to_vst3 (Vst::Event& e, Evoral::Event<samplepos_t> const& ev, int
 #define vst_to_midi(x) (static_cast<uint8_t> ((x)*127.f) & 0x7f)
 
 void
-VST3PI::vst3_to_midi_buffers (BufferSet& bufs, ChanMapping const& out_map)
+VST3PI::vst3_to_midi_buffers (BufferSet& bufs, ChanMapping const& out_map, uint32_t oversampling)
 {
 	for (int32 i = 0; i < _output_events.getEventCount (); ++i) {
 		Vst::Event e;
@@ -481,25 +488,25 @@ VST3PI::vst3_to_midi_buffers (BufferSet& bufs, ChanMapping const& out_map)
 		switch (e.type) {
 			case Vst::Event::kDataEvent:
 				/* sysex */
-				mb.push_back (e.sampleOffset, Evoral::MIDI_EVENT, e.data.size, (uint8_t const*)e.data.bytes);
+				mb.push_back (e.sampleOffset / oversampling, Evoral::MIDI_EVENT, e.data.size, (uint8_t const*)e.data.bytes);
 				break;
 			case Vst::Event::kNoteOffEvent:
 				data[0] = MIDI_CMD_NOTE_OFF | e.noteOff.channel;
 				data[1] = e.noteOff.pitch;
 				data[2] = vst_to_midi (e.noteOff.velocity);
-				mb.push_back (e.sampleOffset, Evoral::MIDI_EVENT, 3, data);
+				mb.push_back (e.sampleOffset / oversampling, Evoral::MIDI_EVENT, 3, data);
 				break;
 			case Vst::Event::kNoteOnEvent:
 				data[0] = MIDI_CMD_NOTE_ON | e.noteOn.channel;
 				data[1] = e.noteOn.pitch;
 				data[2] = vst_to_midi (e.noteOn.velocity);
-				mb.push_back (e.sampleOffset, Evoral::MIDI_EVENT, 3, data);
+				mb.push_back (e.sampleOffset / oversampling, Evoral::MIDI_EVENT, 3, data);
 				break;
 			case Vst::Event::kPolyPressureEvent:
 				data[0] = MIDI_CMD_NOTE_PRESSURE | e.noteOff.channel;
 				data[1] = e.polyPressure.pitch;
 				data[2] = vst_to_midi (e.polyPressure.pressure);
-				mb.push_back (e.sampleOffset, Evoral::MIDI_EVENT, 3, data);
+				mb.push_back (e.sampleOffset / oversampling, Evoral::MIDI_EVENT, 3, data);
 				break;
 			case Vst::Event::kLegacyMIDICCOutEvent: {
 				size_t size = 0;
@@ -536,7 +543,7 @@ VST3PI::vst3_to_midi_buffers (BufferSet& bufs, ChanMapping const& out_map)
 						data[2] = e.midiCCOut.value2;
 						break;
 				}
-				mb.push_back (e.sampleOffset, Evoral::MIDI_EVENT, size, data);
+				mb.push_back (e.sampleOffset / oversampling, Evoral::MIDI_EVENT, size, data);
 				break;
 			}
 
@@ -590,6 +597,8 @@ VST3Plugin::set_state (const XMLNode& node, int version)
 		error << string_compose (_("VST3<%1>: Bad node sent to VST3Plugin::set_state"), name ()) << endmsg;
 		return -1;
 	}
+
+	restore_oversampling (node);
 
 	const Plugin::PresetRecord* r = 0;
 	std::string                 preset_uri;
@@ -669,20 +678,53 @@ VST3Plugin::set_owner (ARDOUR::SessionObject* o)
 int
 VST3Plugin::set_block_size (pframes_t n_samples)
 {
-	_plug->set_block_size (n_samples);
+	_host_block_size = n_samples;
+	if (_os && _os->block_size () != n_samples) {
+		_os->set_block_size (n_samples);
+	}
+	_plug->set_block_size (n_samples * _os_active);
 	return 0;
 }
 
 samplecnt_t
 VST3Plugin::plugin_tailtime () const
 {
-	return _plug->plugin_tailtime ();
+	uint32_t const t = _plug->plugin_tailtime ();
+	return t == Vst::kInfiniteTail ? t : t / _os_active;
 }
 
 samplecnt_t
 VST3Plugin::plugin_latency () const
 {
-	return _plug->plugin_latency ();
+	uint32_t const f = _os_active;
+	uint32_t const l = _plug->plugin_latency ();
+	return f > 1 ? ArtesaOversampler::total_latency (f, l) : l;
+}
+
+bool
+VST3Plugin::can_oversample () const
+{
+	return _plug->n_audio_inputs () > 0 && _plug->n_audio_outputs () > 0 && !(get_info () && get_info ()->is_instrument ());
+}
+
+bool
+VST3Plugin::apply_oversampling (uint32_t factor)
+{
+	std::unique_ptr<ArtesaOversampler> os;
+	if (factor > 1) {
+		os.reset (new ArtesaOversampler (factor, _plug->n_audio_inputs (), _plug->n_audio_outputs (), _host_block_size));
+	}
+
+	PBD::Mutex::Lock    lx (_plug->process_lock ());
+	PBD::Unwinder<bool> uw (_plug->component_is_synced (), true);
+
+	if (!_plug->set_rate_and_block_size ((double)_session.nominal_sample_rate () * factor, _host_block_size * factor)) {
+		return false;
+	}
+	_plug->process_silence ();
+	_os.swap (os);
+	_os_active = factor;
+	return true;
 }
 
 void
@@ -723,6 +765,11 @@ VST3Plugin::connect_and_run (BufferSet&  bufs,
 	DEBUG_TRACE (DEBUG::VST3Process, string_compose ("%1 run %2 offset %3\n", name (), n_samples, offset));
 	Plugin::connect_and_run (bufs, start, end, speed, in_map, out_map, n_samples, offset);
 
+	uint32_t const os = _os_active;
+	if (_os_reset.exchange (false) && _os) {
+		_os->reset ();
+	}
+
 	Vst::ProcessContext& context (_plug->context ());
 
 	/* clear event ports */
@@ -731,8 +778,8 @@ VST3Plugin::connect_and_run (BufferSet&  bufs,
 	context.state =
 	    Vst::ProcessContext::kContTimeValid | Vst::ProcessContext::kSystemTimeValid | Vst::ProcessContext::kSmpteValid | Vst::ProcessContext::kProjectTimeMusicValid | Vst::ProcessContext::kBarPositionValid | Vst::ProcessContext::kTempoValid | Vst::ProcessContext::kTimeSigValid | Vst::ProcessContext::kClockValid;
 
-	context.projectTimeSamples   = start;
-	context.continousTimeSamples = _engine.processed_samples ();
+	context.projectTimeSamples   = start * os;
+	context.continousTimeSamples = _engine.processed_samples () * os;
 	context.systemTime           = g_get_monotonic_time ();
 
 	{
@@ -831,13 +878,22 @@ VST3Plugin::connect_and_run (BufferSet&  bufs,
 		uint32_t index = in_map.get (DataType::MIDI, in_index++, &valid);
 		if (valid && bufs.count ().n_midi () > index) {
 			for (MidiBuffer::iterator m = bufs.get_midi (index).begin (); m != bufs.get_midi (index).end (); ++m) {
-				const Evoral::Event<samplepos_t> ev (*m, false);
+				Evoral::Event<samplepos_t> ev (*m, false);
+				ev.set_time (ev.time () * os);
 				_plug->add_event (ev, i);
 			}
 		}
 	}
 
-	_plug->process (ins, outs, n_samples);
+	if (_os) {
+		if (n_samples > _os->block_size ()) {
+			_os->set_block_size (n_samples); /* never, if set_block_size () was called as it should */
+		}
+		_plug->process (_os->upsample (ins, n_samples), _os->outputs (), n_samples * os);
+		_os->downsample (outs, n_samples, _plug->plugin_latency ());
+	} else {
+		_plug->process (ins, outs, n_samples);
+	}
 
 	/* handle outgoing MIDI events */
 	if (_plug->n_midi_outputs () > 0 && bufs.count ().n_midi () > 0) {
@@ -851,7 +907,7 @@ VST3Plugin::connect_and_run (BufferSet&  bufs,
 			}
 		}
 
-		_plug->vst3_to_midi_buffers (bufs, out_map);
+		_plug->vst3_to_midi_buffers (bufs, out_map, os);
 	}
 
 	return 0;
@@ -2027,6 +2083,52 @@ VST3PI::set_block_size (int32_t n_samples)
 	}
 	_block_size = n_samples;
 	return update_processor ();
+}
+
+/** Artesa: some plugins only find out their latency when they process, and an
+ *  export asks for it before anything is played. Process lock held. */
+void
+VST3PI::process_silence ()
+{
+	if (!_is_processing) {
+		return;
+	}
+	std::vector<float>              silence (_block_size, 0.f);
+	std::vector<std::vector<float>> trash (std::max<uint32_t> (1, n_audio_outputs ()), silence);
+	std::vector<float*>             in (std::max<uint32_t> (1, n_audio_inputs ()), silence.data ());
+	std::vector<float*>             out;
+	for (auto& o : trash) {
+		out.push_back (o.data ());
+	}
+	cycle_start ();
+	_context.state &= ~(Vst::ProcessContext::kPlaying | Vst::ProcessContext::kRecording);
+	process (in.data (), out.data (), _block_size);
+	_plugin_latency.reset ();
+}
+
+/** Artesa: for oversampling. The plugin is as before if it returns false */
+bool
+VST3PI::set_rate_and_block_size (double rate, int32_t n_samples)
+{
+	bool const    was_active = _is_processing;
+	double const  old_rate   = _context.sampleRate;
+	int32_t const old_size   = _block_size;
+
+	_context.sampleRate = rate;
+	_block_size         = n_samples;
+
+	bool const ok = update_processor ();
+	if (!ok) {
+		_context.sampleRate = old_rate;
+		_block_size         = old_size;
+		update_processor ();
+		if (was_active) {
+			activate ();
+		}
+	}
+	_plugin_latency.reset ();
+	_plugin_tail.reset ();
+	return ok;
 }
 
 float

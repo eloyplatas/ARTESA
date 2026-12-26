@@ -680,6 +680,52 @@ PluginInsert::set_block_size (pframes_t nframes)
 	return ret;
 }
 
+bool
+PluginInsert::set_oversampling (uint32_t factor, bool export_only)
+{
+	bool ok = true;
+	for (auto const& p : _plugins) {
+		ok = p->set_oversampling (factor, export_only) && ok;
+	}
+	if (!ok) {
+		/* all instances alike */
+		for (auto const& p : _plugins) {
+			p->set_oversampling (1, export_only);
+		}
+	}
+	if (std::shared_ptr<Plugin> iap = _impulseAnalysisPlugin.lock ()) {
+		iap->set_oversampling (plugin ()->oversampling (), export_only);
+	}
+	if (_compare_owner) {
+		ensure_compare (); /* its delay may have to grow */
+	}
+
+	const samplecnt_t l = effective_latency ();
+	if (owner () && _plugin_signal_latency != l) {
+		_plugin_signal_latency = l;
+		latency_changed ();
+	}
+	_session.set_dirty ();
+	OversamplingChanged (); /* EMIT SIGNAL */
+	return ok;
+}
+
+bool
+PluginInsert::set_rendering (bool yn)
+{
+	for (auto const& p : _plugins) {
+		p->set_rendering (yn);
+	}
+	const samplecnt_t l = effective_latency ();
+	if (_plugin_signal_latency == l) {
+		return false;
+	}
+	/* no signal: the caller updates the session, once for all plugins */
+	_plugin_signal_latency = l;
+	_latency_changed       = true;
+	return true;
+}
+
 void
 PluginInsert::automation_run (samplepos_t start, pframes_t nframes, bool only_active)
 {

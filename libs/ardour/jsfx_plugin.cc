@@ -33,6 +33,7 @@
 
 #include "temporal/tempo.h"
 
+#include "ardour/artesa_oversampler.h"
 #include "ardour/audio_buffer.h"
 #include "ardour/audioengine.h"
 #include "ardour/buffer_set.h"
@@ -123,6 +124,7 @@ JSFXPlugin::JSFXPlugin (AudioEngine& engine, Session& session, string const& pat
 	, _any_dirty (false)
 	, _bad_output (false)
 	, _bad_output_reported (false)
+	, _os_reset (false)
 	, _changes (0)
 	, _block_size (engine.samples_per_cycle ())
 	, _sample_rate (engine.sample_rate ())
@@ -144,6 +146,7 @@ JSFXPlugin::JSFXPlugin (const JSFXPlugin& other)
 	, _any_dirty (false)
 	, _bad_output (false)
 	, _bad_output_reported (false)
+	, _os_reset (false)
 	, _changes (0)
 	, _block_size (other._block_size)
 	, _sample_rate (other._sample_rate)
@@ -160,6 +163,8 @@ JSFXPlugin::JSFXPlugin (const JSFXPlugin& other)
 	for (uint32_t i = 0; i < _sliders.size (); ++i) {
 		_values[i] = (float) ysfx_slider_get_value (_fx, _sliders[i]);
 	}
+	lm.release ();
+	copy_oversampling (other);
 }
 
 JSFXPlugin::~JSFXPlugin ()
@@ -220,8 +225,8 @@ JSFXPlugin::compile_new (std::string& name, std::string& author) const
 	const char* a = ysfx_get_author (fx);
 	author = (a && *a) ? a : "";
 
-	ysfx_set_sample_rate (fx, _sample_rate);
-	ysfx_set_block_size (fx, _block_size);
+	ysfx_set_sample_rate (fx, _sample_rate * _os_active);
+	ysfx_set_block_size (fx, _block_size * _os_active);
 	ysfx_set_midi_capacity (fx, 4096, true);
 	ysfx_init (fx);
 	return fx;
@@ -612,7 +617,50 @@ JSFXPlugin::plugin_latency () const
 	if (!_fx) {
 		return 0;
 	}
-	return (samplecnt_t) rint (ysfx_get_pdc_delay (_fx));
+	samplecnt_t const l = rint (ysfx_get_pdc_delay (_fx));
+	uint32_t const    f = _os_active;
+	return f > 1 ? ArtesaOversampler::total_latency (f, std::max<samplecnt_t> (0, l)) : l;
+}
+
+bool
+JSFXPlugin::can_oversample () const
+{
+	return _n_audio_in > 0 && _n_audio_out > 0;
+}
+
+bool
+JSFXPlugin::apply_oversampling (uint32_t factor)
+{
+	std::unique_ptr<ArtesaOversampler> os;
+	if (factor > 1) {
+		os.reset (new ArtesaOversampler (factor, _n_audio_in, _n_audio_out, _block_size));
+	}
+
+	PBD::Mutex::Lock lm (_lock);
+	ysfx_state_t* st = ysfx_save_state (_fx);
+	ysfx_set_sample_rate (_fx, _sample_rate * factor);
+	ysfx_set_block_size (_fx, _block_size * factor);
+	ysfx_init (_fx);
+	if (st) {
+		ysfx_load_state (_fx, st);
+		ysfx_state_free (st);
+	}
+	{
+		/* a block of silence: @slider and @block may set pdc_delay for the new
+		 * rate, and an export asks for the latency before anything is played */
+		uint32_t const                  n  = _block_size * factor;
+		std::vector<float>              silence (n, 0.f);
+		std::vector<std::vector<float>> trash (_n_audio_out, silence);
+		std::vector<float const*>       in (_n_audio_in, silence.data ());
+		std::vector<float*>             out;
+		for (auto& o : trash) {
+			out.push_back (o.data ());
+		}
+		ysfx_process_float (_fx, in.data (), out.data (), _n_audio_in, _n_audio_out, n);
+	}
+	_os.swap (os);
+	_os_active = factor;
+	return true;
 }
 
 void
@@ -622,9 +670,10 @@ JSFXPlugin::activate ()
 	if (sr != _sample_rate) {
 		PBD::Mutex::Lock lm (_lock);
 		_sample_rate = sr;
-		ysfx_set_sample_rate (_fx, _sample_rate);
+		ysfx_set_sample_rate (_fx, _sample_rate * _os_active);
 		ysfx_init (_fx);
 	}
+	_os_reset = true;
 }
 
 int
@@ -633,7 +682,10 @@ JSFXPlugin::set_block_size (pframes_t nframes)
 	if ((samplecnt_t) nframes != _block_size) {
 		PBD::Mutex::Lock lm (_lock);
 		_block_size = nframes;
-		ysfx_set_block_size (_fx, _block_size);
+		if (_os) {
+			_os->set_block_size (_block_size);
+		}
+		ysfx_set_block_size (_fx, _block_size * _os_active);
 		ysfx_init (_fx);
 	}
 	return 0;
@@ -659,6 +711,11 @@ JSFXPlugin::connect_and_run (BufferSet& bufs,
 			}
 		}
 		return 0;
+	}
+
+	uint32_t const os = _os_active;
+	if (_os_reset.exchange (false) && _os) {
+		_os->reset ();
 	}
 
 	/* 1. parameter changes from Ardour */
@@ -704,7 +761,7 @@ JSFXPlugin::connect_and_run (BufferSet& bufs,
 			}
 			ysfx_midi_event_t yev;
 			yev.bus    = 0;
-			yev.offset = ev.time () - offset;
+			yev.offset = (ev.time () - offset) * os;
 			yev.size   = ev.size ();
 			yev.data   = ev.buffer ();
 			ysfx_send_midi (_fx, &yev);
@@ -726,21 +783,37 @@ JSFXPlugin::connect_and_run (BufferSet& bufs,
 		_outs[i] = valid ? bufs.get_audio (idx).data (offset) : scratch_bufs.get_audio (0).data (0);
 	}
 
-	ysfx_process_float (_fx, _ins.data (), _outs.data (), _n_audio_in, _n_audio_out, nframes);
+	/* what the effect writes to; not where it has to go in the end, if it is oversampled */
+	float**         fx_outs   = _os ? _os->outputs () : _outs.data ();
+	pframes_t const fx_frames = nframes * os;
+
+	if (_os) {
+		if (nframes > _os->block_size ()) {
+			_os->set_block_size (nframes); /* never, if set_block_size () was called as it should */
+			fx_outs = _os->outputs ();
+		}
+		ysfx_process_float (_fx, _os->upsample (_ins.data (), nframes), fx_outs, _n_audio_in, _n_audio_out, fx_frames);
+	} else {
+		ysfx_process_float (_fx, _ins.data (), fx_outs, _n_audio_in, _n_audio_out, nframes);
+	}
 
 	/* safety: never pass inf/NaN on (it would hit the bus and the speakers
 	 * at full scale). Bit test, since the build uses -ffast-math. */
 	for (uint32_t i = 0; i < _n_audio_out; ++i) {
-		float* d = _outs[i];
-		for (pframes_t n = 0; n < nframes; ++n) {
+		float* d = fx_outs[i];
+		for (pframes_t n = 0; n < fx_frames; ++n) {
 			uint32_t u;
 			memcpy (&u, &d[n], sizeof (u));
 			if ((u & 0x7f800000u) == 0x7f800000u) {
-				memset (d, 0, sizeof (float) * nframes);
+				memset (d, 0, sizeof (float) * fx_frames);
 				_bad_output = true;
 				break;
 			}
 		}
+	}
+
+	if (_os) {
+		_os->downsample (_outs.data (), nframes, std::max (0., rint (ysfx_get_pdc_delay (_fx))));
 	}
 
 	/* 5. MIDI output */
@@ -751,10 +824,10 @@ JSFXPlugin::connect_and_run (BufferSet& bufs,
 		mb.silence (nframes, offset);
 		ysfx_midi_event_t yev;
 		while (ysfx_receive_midi (_fx, &yev)) {
-			if (yev.bus != 0 || yev.offset >= nframes) {
+			if (yev.bus != 0 || yev.offset >= fx_frames) {
 				continue;
 			}
-			Evoral::Event<samplepos_t> ev (Evoral::MIDI_EVENT, yev.offset + offset, yev.size, const_cast<uint8_t*> (yev.data), false);
+			Evoral::Event<samplepos_t> ev (Evoral::MIDI_EVENT, yev.offset / os + offset, yev.size, const_cast<uint8_t*> (yev.data), false);
 			mb.insert_event (ev);
 		}
 	} else {
@@ -831,6 +904,8 @@ JSFXPlugin::add_state (XMLNode* root) const
 int
 JSFXPlugin::set_state (const XMLNode& node, int version)
 {
+	restore_oversampling (node);
+
 	XMLNode const* sn = node.child (X_("JSFXState"));
 	if (!sn) {
 		if (XMLNode const* jn = node.child (state_node_name ().c_str ())) {

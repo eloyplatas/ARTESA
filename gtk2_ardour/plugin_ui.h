@@ -151,6 +151,9 @@ protected:
 	ArdourWidgets::ArdourButton _matched_button;
 	ArdourWidgets::ArdourButton _modulators_button;
 	ArdourWidgets::ArdourButton _midi_button;
+	ArdourWidgets::ArdourDropdown _oversampling_dropdown;
+	void oversampling_selected (uint32_t factor, bool export_only);
+	void update_oversampling ();
 	bool                        _compare_armed;
 	void update_compare ();
 	void arm_compare (bool);

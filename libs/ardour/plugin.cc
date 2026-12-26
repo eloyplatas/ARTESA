@@ -48,6 +48,7 @@
 #include "pbd/error.h"
 #include "pbd/xml++.h"
 
+#include "ardour/artesa_oversampler.h"
 #include "ardour/buffer_set.h"
 #include "ardour/chan_count.h"
 #include "ardour/chan_mapping.h"
@@ -91,6 +92,10 @@ Plugin::Plugin (AudioEngine& e, Session& s)
 	, _cycles (0)
 	, _owner (0)
 	, _for_impulse_analysis (false)
+	, _os_active (1)
+	, _os_factor (1)
+	, _os_export_only (false)
+	, _os_rendering (false)
 	, _have_presets (false)
 	, _have_pending_stop_events (false)
 	, _parameter_changed_since_last_preset (false)
@@ -112,6 +117,10 @@ Plugin::Plugin (const Plugin& other)
 	, _cycles (0)
 	, _owner (other._owner)
 	, _for_impulse_analysis (false)
+	, _os_active (1)
+	, _os_factor (1)
+	, _os_export_only (false)
+	, _os_rendering (false)
 	, _have_presets (false)
 	, _have_pending_stop_events (false)
 	, _last_preset (other._last_preset)
@@ -588,9 +597,89 @@ Plugin::get_state () const
 	root->set_property (X_("last-preset-label"), _last_preset.label);
 	root->set_property (X_("parameter-changed-since-last-preset"), _parameter_changed_since_last_preset);
 
+	if (can_oversample ()) {
+		root->set_property (X_("oversampling"), _os_factor);
+		root->set_property (X_("oversampling-export-only"), _os_export_only);
+	}
+
 	add_state (root);
 
 	return *root;
+}
+
+/* ****************************************************************************
+ * Artesa: oversampling
+ */
+
+uint32_t
+Plugin::max_oversampling () const
+{
+	if (!can_oversample ()) {
+		return 1;
+	}
+	/* few plugins are tested beyond 192 kHz */
+	samplecnt_t const sr = _session.nominal_sample_rate ();
+	return sr * 4 <= 192000 ? 4 : sr * 2 <= 192000 ? 2 : 1;
+}
+
+bool
+Plugin::update_oversampling ()
+{
+	uint32_t const f = (_os_export_only && !_os_rendering) ? 1 : std::min (_os_factor, max_oversampling ());
+	if (f == _os_active) {
+		return true;
+	}
+	if (!apply_oversampling (f)) {
+		return false;
+	}
+	_os_active = f;
+	return true;
+}
+
+bool
+Plugin::set_oversampling (uint32_t factor, bool export_only)
+{
+	if (!can_oversample () || !ArtesaOversampler::valid_factor (factor)) {
+		return factor == 1;
+	}
+	_os_factor      = factor;
+	_os_export_only = export_only;
+	if (update_oversampling ()) {
+		return true;
+	}
+	warning << string_compose (_("'%1' does not work at %2 times the sample rate; it runs without oversampling"), name (), factor) << endmsg;
+	_os_factor = 1;
+	update_oversampling ();
+	return false;
+}
+
+void
+Plugin::set_rendering (bool yn)
+{
+	if (_os_rendering == yn) {
+		return;
+	}
+	_os_rendering = yn;
+	if (!update_oversampling ()) {
+		warning << string_compose (_("'%1' does not work at %2 times the sample rate; it is exported without oversampling"), name (), _os_factor) << endmsg;
+	}
+}
+
+void
+Plugin::copy_oversampling (Plugin const& other)
+{
+	set_oversampling (other._os_factor, other._os_export_only);
+}
+
+void
+Plugin::restore_oversampling (XMLNode const& node)
+{
+	uint32_t f;
+	bool     x = false;
+	if (node.get_property (X_("oversampling"), f)) {
+		node.get_property (X_("oversampling-export-only"), x);
+		set_oversampling (f, x);
+	}
 }
 
 std::string

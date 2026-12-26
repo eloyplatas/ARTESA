@@ -938,6 +938,7 @@ public:
 	std::shared_ptr<ExportStatus> get_export_status ();
 
 	int start_audio_export (samplepos_t position, bool realtime = false, bool region_export = false);
+	void set_plugins_rendering (bool); ///< Artesa: oversampling that is only for export
 
 	PBD::Signal<int(samplecnt_t)> ProcessExport;
 	static PBD::Signal<void(std::string, std::string, bool, samplepos_t)> Exported;

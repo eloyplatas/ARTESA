@@ -6521,6 +6521,12 @@ Session::write_one_track (Track& track, samplepos_t start, samplepos_t end,
 	 */
 
 	need_block_size_reset = true;
+	/* Artesa: plugins which are only oversampled for export */
+	track.foreach_processor ([] (std::weak_ptr<Processor> wp) {
+		if (std::shared_ptr<PluginInsert> pi = std::dynamic_pointer_cast<PluginInsert> (wp.lock ())) {
+			pi->set_rendering (true);
+		}
+	});
 	track.set_block_size (bounce_chunk_size);
 	_engine.main_thread()->get_buffers ();
 
@@ -6774,6 +6780,11 @@ Session::write_one_track (Track& track, samplepos_t start, samplepos_t end,
 
 	if (need_block_size_reset) {
 		_engine.main_thread()->drop_buffers ();
+		track.foreach_processor ([] (std::weak_ptr<Processor> wp) {
+			if (std::shared_ptr<PluginInsert> pi = std::dynamic_pointer_cast<PluginInsert> (wp.lock ())) {
+				pi->set_rendering (false);
+			}
+		});
 		track.set_block_size (get_block_size());
 	}
 

@@ -311,6 +311,25 @@ delta no se cancela: corrígela con el botón de latencia de su ventana. En el m
 delante `Δ` o `≈` mientras están activos. Son solo para escuchar: **no se guardan ni se exportan** (ni entran en Bounce
 ni Freeze), pero lo que se guarde con *Save Live Output* sí es lo que se oye.
 
+## Oversampling por plugin
+
+Botón *OS* en la ventana de los plugins **JSFX y VST3** con entrada de audio. Hace trabajar al plugin a 2x o 4x la frecuencia de la
+sesión, para que los armónicos que añade no vuelvan como aliasing. Apagado por defecto.
+
+- **Para qué:** distorsión, saturación, clippers y compresores rápidos sin oversampling propio. En ganancia, delays o respuestas a
+  impulso no aporta nada, y si el plugin trae el suyo suele ser mejor ese.
+- **2x o 4x:** hasta 192 kHz como máximo. Con sesiones a 96 kHz solo hay 2x.
+- **Only for export:** 1x al reproducir y el factor elegido al exportar, y también en Bounce y Freeze. Lo exportado puede sonar algo
+  distinto de lo que se oye al mezclar.
+- **Coste:** la CPU del plugin se multiplica por el factor. Añade 69 muestras de latencia a 2x y 77 a 4x (1,4-1,75 ms a 44,1 y 48 kHz),
+  que se compensan junto con la del plugin.
+- Filtros de fase lineal, planos hasta 20 kHz a 44,1 kHz. El sidechain pasa por los mismos, y los puntos de automatización de los VST3
+  y el MIDI se escalan. Se guarda con la sesión.
+- Si un plugin no acepta esa frecuencia, sigue a 1x y se avisa en el registro.
+- No está en los efectos por región, ni en LV2, VST2 y Lua, ni para la cadena entera.
+
+El código está en `libs/ardour/artesa_oversampler.cc` y `libs/ardour/plugin.cc`.
+
 ## Escuchar una pista sin sus plugins (botón FX)
 
 Botón **FX** en cada canal del mezclador (pistas, buses y máster), también en la tira del editor. Quita de golpe todos los plugins y los
@@ -794,6 +813,7 @@ las que cambian algo se pueden deshacer.
 - `link/status`, `link/set`: Ableton Link: activar, opciones, tempo y precisión de la sincronía.
 - `liveOutput/start`, `liveOutput/stop`, `liveOutput/status`: guardar la salida en directo a disco.
 - `tracks/bypass_effects`: pistas con y sin plugins, con el volumen igualado.
+- `plugins/oversampling`: oversampling de un plugin.
 - `plugins/compare`: delta y bypass igualado de un plugin, y cuánto cambia la sonoridad.
 - `midiLearn/list`, `midiLearn/learn`, `midiLearn/assign`, `midiLearn/set`, `midiLearn/remove`: MIDI Learn y sus asignaciones.
 - `modulation/list`, `modulation/add`, `modulation/set`, `modulation/remove`, `modulation/link`: moduladores.

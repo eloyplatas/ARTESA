@@ -31,6 +31,7 @@
 #include "ardour/export_handler.h"
 #include "ardour/export_status.h"
 #include "ardour/midi_track.h"
+#include "ardour/plugin_insert.h"
 #include "ardour/process_thread.h"
 #include "ardour/session.h"
 #include "ardour/track.h"
@@ -111,6 +112,27 @@ Session::pre_export ()
 	return 0;
 }
 
+/** Artesa: turn on (or off) the oversampling of plugins which only have it for export */
+void
+Session::set_plugins_rendering (bool yn)
+{
+	bool changed = false;
+
+	std::shared_ptr<RouteList const> r = routes.reader ();
+	for (auto const& i : *r) {
+		i->foreach_processor ([yn, &changed] (std::weak_ptr<Processor> wp) {
+			std::shared_ptr<PluginInsert> pi = std::dynamic_pointer_cast<PluginInsert> (wp.lock ());
+			if (pi && pi->set_rendering (yn)) {
+				changed = true;
+			}
+		});
+	}
+
+	if (changed) {
+		update_latency_compensation (true, false);
+	}
+}
+
 /** Called for each range that is being exported */
 int
 Session::start_audio_export (samplepos_t position, bool realtime, bool region_export)
@@ -138,6 +160,9 @@ Session::start_audio_export (samplepos_t position, bool realtime, bool region_ex
 		// must be > 0 so that transport is started in sync.
 		_export_preroll = 1;
 	}
+
+	/* Artesa: before the latencies are used below */
+	set_plugins_rendering (true);
 
 	/* realtime_stop will have queued butler work (and TSFM),
 	 * but the butler may not run immediately, so well have
@@ -463,6 +488,8 @@ Session::finalize_audio_export (TransportRequestSource trs)
 	}
 	_engine.freewheel (false);
 	export_freewheel_connection.disconnect();
+
+	set_plugins_rendering (false);
 
 	_mmc->enable_send (_pre_export_mmc_enabled);
 
