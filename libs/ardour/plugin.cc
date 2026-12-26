@@ -218,6 +218,10 @@ ARDOUR::find_plugin(Session& session, string identifier, PluginType type)
 		plugs = mgr.jsfx_plugin_info();
 		break;
 
+	case ARDOUR::ArtesaFX:
+		plugs = mgr.artesa_plugin_info();
+		break;
+
 	case ARDOUR::LADSPA:
 		plugs = mgr.ladspa_plugin_info();
 		break;

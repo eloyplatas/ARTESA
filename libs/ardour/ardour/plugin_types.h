@@ -30,6 +30,7 @@ namespace ARDOUR {
 		Lua,
 		VST3,
 		JSFX, /* Artesa: REAPER JS effects via ysfx */
+		ArtesaFX, /* Artesa: built-in effects (Pantalla, Reverb IR) */
 	};
 
 }

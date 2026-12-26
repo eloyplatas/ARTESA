@@ -12,6 +12,7 @@
  *  - stems/*    Region > Separate Stems
  *  - jobs/*     the long ones run as jobs: status, cancel
  *  - presets/*  plugin presets (every plugin type, JSFX included)
+ *  - ir/*       impulse responses of Pantalla and Reverb IR
  */
 
 #include <ctime>
@@ -21,6 +22,7 @@
 
 #include "pbd/compose.h"
 
+#include "ardour/artesa_ir_plugin.h"
 #include "ardour/audioregion.h"
 #include "ardour/playlist.h"
 #include "ardour/plugin.h"
@@ -622,6 +624,117 @@ presets_load (pt::ptree const& a, std::ostringstream& out, string& err)
 	return false;
 }
 
+/* ------------------------------------------------ Pantalla and Reverb IR */
+
+std::shared_ptr<ArtesaIRPlugin>
+ir_plugin_arg (pt::ptree const& a, std::shared_ptr<PluginInsert>& pi, string& err)
+{
+	pi = plugin_arg (a, err);
+	if (!pi) {
+		return std::shared_ptr<ArtesaIRPlugin> ();
+	}
+	std::shared_ptr<ArtesaIRPlugin> p = std::dynamic_pointer_cast<ArtesaIRPlugin> (pi->plugin ());
+	if (!p) {
+		err = "That plugin is not Pantalla or Reverb IR";
+	}
+	return p;
+}
+
+void
+ir_json (std::ostringstream& out, ArtesaIRPlugin const& p)
+{
+	out << "{\"plugin\":" << q (p.name ()) << ",\"slots\":[";
+	for (uint32_t s = 0; s < ArtesaIRPlugin::n_slots; ++s) {
+		ArtesaIRPlugin::IRInfo const i = p.ir_info (s);
+		out << (s ? "," : "") << "{\"slot\":" << s << ",\"use\":"
+		    << q (p.kind () == ArtesaIRPlugin::Pantalla ? (s ? "microphone B" : "microphone A") : (s ? "right input (optional, true stereo in two files)" : "impulse response"))
+		    << ",\"loaded\":" << (i.loaded ? "true" : "false") << ",\"missing\":" << (i.missing ? "true" : "false")
+		    << ",\"name\":" << q (i.name) << ",\"path\":" << q (i.origin) << ",\"channels\":" << i.channels
+		    << ",\"seconds\":" << num (i.seconds) << ",\"sampleRate\":" << num (i.file_sample_rate) << "}";
+	}
+	out << "]}";
+}
+
+bool
+ir_get (pt::ptree const& a, std::ostringstream& out, string& err)
+{
+	std::shared_ptr<PluginInsert>   pi;
+	std::shared_ptr<ArtesaIRPlugin> p = ir_plugin_arg (a, pi, err);
+	if (!p) {
+		return false;
+	}
+	ir_json (out, *p);
+	return true;
+}
+
+bool
+ir_load (pt::ptree const& a, std::ostringstream& out, string& err)
+{
+	std::shared_ptr<PluginInsert>   pi;
+	std::shared_ptr<ArtesaIRPlugin> p = ir_plugin_arg (a, pi, err);
+	if (!p) {
+		return false;
+	}
+	int const slot = a.get<int> ("slot", 0);
+	if (slot < 0 || slot >= (int) ArtesaIRPlugin::n_slots) {
+		err = "slot must be 0 or 1";
+		return false;
+	}
+	string const step = get_str (a, "step").value_or ("");
+	if (step == "next" || step == "previous") {
+		if (!p->step_ir (slot, step == "next" ? 1 : -1, err)) {
+			return false;
+		}
+	} else if (!step.empty ()) {
+		err = "step must be next or previous";
+		return false;
+	} else {
+		std::optional<string> const path = get_str (a, "path");
+		if (!path) {
+			err = "Missing 'path' (or 'step')";
+			return false;
+		}
+		if (path->empty ()) {
+			p->clear_ir (slot);
+		} else if (!p->load_ir (slot, *path, err)) {
+			return false;
+		}
+	}
+	ir_json (out, *p);
+	return true;
+}
+
+bool
+ir_align (pt::ptree const& a, std::ostringstream& out, string& err)
+{
+	typedef ArtesaIRPlugin P;
+	std::shared_ptr<PluginInsert>   pi;
+	std::shared_ptr<ArtesaIRPlugin> p = ir_plugin_arg (a, pi, err);
+	if (!p) {
+		return false;
+	}
+	if (p->kind () != P::Pantalla) {
+		err = "Only Pantalla has two microphones";
+		return false;
+	}
+	ArtesaIR::Alignment const al = p->find_alignment ();
+	if (!al.valid) {
+		err = "Load an impulse response for each microphone first";
+		return false;
+	}
+	auto set = [&] (uint32_t param, double v) {
+		if (std::shared_ptr<AutomationControl> ac = pi->automation_control (Evoral::Parameter (PluginAutomation, 0, param))) {
+			ac->set_value (v, PBD::Controllable::NoGroup);
+		}
+	};
+	set (P::mic_parameter (0, P::MicDelay), al.delay_a * 1000.);
+	set (P::mic_parameter (1, P::MicDelay), al.delay_b * 1000.);
+	set (P::mic_parameter (0, P::MicInvert), 0);
+	set (P::mic_parameter (1, P::MicInvert), al.invert_b ? 1 : 0);
+	out << "{\"delayA\":" << num (al.delay_a * 1000.) << ",\"delayB\":" << num (al.delay_b * 1000.) << ",\"unit\":\"ms\",\"invertB\":" << (al.invert_b ? "true" : "false") << "}";
+	return true;
+}
+
 bool
 presets_save (pt::ptree const& a, std::ostringstream& out, string& err)
 {
@@ -1044,6 +1157,23 @@ register_feature_tools ()
 	add ("presets/delete", "Delete plugin preset", "Delete a user preset.",
 	     "{\"type\":\"object\",\"properties\":{" + plug + ",\"preset\":{\"type\":\"string\"}},\"required\":[\"routeId\",\"pluginIndex\",\"preset\"],\"additionalProperties\":false}",
 	     &presets_delete);
+
+	add ("ir/get", "Impulse responses",
+	     "The impulse responses loaded in a Pantalla (guitar cabinet: slot 0 is microphone A, 1 is B) or Reverb IR plugin. "
+	     "Insert them like any plugin: type artesa, ids artesa:pantalla and artesa:reverb-ir.",
+	     "{\"type\":\"object\",\"properties\":{" + plug + "},\"required\":[\"routeId\",\"pluginIndex\"],\"additionalProperties\":false}",
+	     &ir_get);
+	add ("ir/load", "Load impulse response",
+	     "Load an audio file as impulse response in Pantalla or Reverb IR; an empty path clears the slot. step goes to the next or "
+	     "previous file in the folder. The other settings are plugin parameters.",
+	     "{\"type\":\"object\",\"properties\":{" + plug + ",\"slot\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":1,\"description\":\"0 when omitted\"},"
+	     "\"path\":{\"type\":\"string\"},\"step\":{\"type\":\"string\",\"enum\":[\"next\",\"previous\"]}},"
+	     "\"required\":[\"routeId\",\"pluginIndex\"],\"additionalProperties\":false}",
+	     &ir_load);
+	add ("ir/align", "Align microphones",
+	     "Pantalla: set the delay and the phase with which both microphones add up best.",
+	     "{\"type\":\"object\",\"properties\":{" + plug + "},\"required\":[\"routeId\",\"pluginIndex\"],\"additionalProperties\":false}",
+	     &ir_align);
 
 	/* Artesa: audio to MIDI, sample search, mastering by reference */
 	string const region_arg = "\"regionId\":{\"type\":\"string\",\"description\":\"the editor's selected region when omitted\"}";

@@ -242,6 +242,7 @@ PluginSelector::PluginSelector (PluginManager& mgr)
 	_fil_type_combo.append_text_item (X_("Lua"));
 	_fil_type_combo.append_text_item (X_("JSFX"));
 	_fil_type_combo.append_text_item (X_("LADSPA"));
+	_fil_type_combo.append_text_item (X_("Artesa"));
 	_fil_type_combo.set_text (_("Show All Formats"));
 
 	/* note: _fil_creator_combo menu gets filled in build_plugin_menu */
@@ -479,6 +480,10 @@ PluginSelector::show_this_plugin (const PluginInfoPtr& info, const std::string& 
 		return false;
 	}
 
+	if (_fil_type_combo.get_text() == X_("Artesa") && info->type != ArtesaFX) {
+		return false;
+	}
+
 	if (_fil_type_combo.get_text() == X_("JSFX") && info->type != JSFX) {
 		return false;
 	}
@@ -564,6 +569,7 @@ PluginSelector::refill ()
 	au_refiller (searchstr);
 	lua_refiller (searchstr);
 	refiller (manager.jsfx_plugin_info(), searchstr, "JSFX");
+	refiller (manager.artesa_plugin_info(), searchstr, "Artesa");
 	vst3_refiller (searchstr);
 
 	in_row_change = false;
@@ -983,6 +989,7 @@ PluginSelector::build_plugin_menu ()
 	all_plugs.insert (all_plugs.end(), manager.ladspa_plugin_info().begin(), manager.ladspa_plugin_info().end());
 	all_plugs.insert (all_plugs.end(), manager.lua_plugin_info().begin(), manager.lua_plugin_info().end());
 	all_plugs.insert (all_plugs.end(), manager.jsfx_plugin_info().begin(), manager.jsfx_plugin_info().end());
+	all_plugs.insert (all_plugs.end(), manager.artesa_plugin_info().begin(), manager.artesa_plugin_info().end());
 	all_plugs.insert (all_plugs.end(), manager.lv2_plugin_info().begin(), manager.lv2_plugin_info().end());
 #ifdef WINDOWS_VST_SUPPORT
 	all_plugs.insert (all_plugs.end(), manager.windows_vst_plugin_info().begin(), manager.windows_vst_plugin_info().end());

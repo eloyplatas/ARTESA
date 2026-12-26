@@ -254,6 +254,24 @@ Convproc::reset (void)
 }
 
 int
+Convproc::clear_history (void)
+{
+	if (_state != ST_PROC) {
+		return Converror::BAD_STATE;
+	}
+	for (uint32_t k = 0; k < _nlevels; k++) {
+		_convlev[k]->clear_history ();
+	}
+	for (uint32_t k = 0; k < _ninp; k++) {
+		memset (_inpbuff[k], 0, _inpsize * sizeof (float));
+	}
+	for (uint32_t k = 0; k < _nout; k++) {
+		memset (_outbuff[k], 0, _minpart * sizeof (float));
+	}
+	return 0;
+}
+
+int
 Convproc::start_process (int abspri, int policy)
 {
 	uint32_t k;
@@ -643,6 +661,26 @@ Convlevel::reset (uint32_t inpsize,
 	_opind = 0;
 	_trig.init (0, 0);
 	_done.init (0, 0);
+}
+
+void
+Convlevel::clear_history (void)
+{
+	/* wait for cycles in flight, the thread is then idle */
+	while (_wait) {
+		_done.wait ();
+		_wait--;
+	}
+	for (Inpnode* X = _inp_list; X; X = X->_next) {
+		for (uint32_t i = 0; i < _npar; i++) {
+			memset (X->_ffta[i], 0, (_parsize + 1) * sizeof (fftwf_complex));
+		}
+	}
+	for (Outnode* Y = _out_list; Y; Y = Y->_next) {
+		for (uint32_t i = 0; i < 3; i++) {
+			memset (Y->_buff[i], 0, _parsize * sizeof (float));
+		}
+	}
 }
 
 void

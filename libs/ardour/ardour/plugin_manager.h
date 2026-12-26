@@ -83,6 +83,8 @@ public:
 	const ARDOUR::PluginInfoList& lua_plugin_info ();
 	const ARDOUR::PluginInfoList& vst3_plugin_info ();
 	const ARDOUR::PluginInfoList& jsfx_plugin_info ();
+	/** Artesa: effects that are part of the program */
+	const ARDOUR::PluginInfoList& artesa_plugin_info ();
 	/** Artesa: cheap check of the JSFX folders; re-scan JSFX and emit
 	 *  PluginListChanged if files were added, removed or modified. */
 	bool jsfx_refresh_if_changed ();
@@ -292,6 +294,7 @@ private:
 	ARDOUR::PluginInfoList* _au_plugin_info;
 	ARDOUR::PluginInfoList* _lua_plugin_info;
 	ARDOUR::PluginInfoList* _jsfx_plugin_info;
+	ARDOUR::PluginInfoList* _artesa_plugin_info;
 
 	std::map<uint32_t, std::string> rdf_type;
 

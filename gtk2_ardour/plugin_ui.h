@@ -411,6 +411,7 @@ private:
 	bool create_lv2_editor (std::shared_ptr<ARDOUR::PlugInsertBase>);
 	bool create_vst3_editor (std::shared_ptr<ARDOUR::PlugInsertBase>);
 	bool create_jsfx_editor (std::shared_ptr<ARDOUR::PlugInsertBase>);
+	bool create_artesa_editor (std::shared_ptr<ARDOUR::PlugInsertBase>);
 
 	static PluginUIWindow* the_plugin_window;
 };

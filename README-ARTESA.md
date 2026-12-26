@@ -57,7 +57,8 @@ Los nombres quedan separados de Ardour: ejecutable `artesa-9.x`, lanzador `artes
 - **Beatbox**, ventanas de prueba/depuración (canvas test, toolbar test, curvetest, evtest, idle-o-meter).
 - **Plugins incluidos**: los LV2 de Ardour (a-comp, a-delay, a-eq, a-exp, a-reverb, a-vapor y los instrumentos
   a-fluidsynth y Reasonable Synth) y 22 scripts Lua (los DSP y los que dependían de esos plugins).
-  Una pista MIDI necesita un instrumento tuyo para sonar.
+  Una pista MIDI necesita un instrumento tuyo para sonar. Los únicos efectos incluidos son los de respuestas a
+  impulso propios de Artesa (ver *Pantalla y Reverb IR*).
 - **Utilidades sin interfaz**: `headless/`, `luasession/`, `session_utils/`.
 
 ## Qué se ha añadido o mantenido
@@ -650,6 +651,26 @@ mismos tokens que `tokenizers`, embeddings de CLAP a 4·10⁻⁷, sonoridad igua
 pyloudnorm (10⁻¹⁴ LU), `firwin2` y `filtfilt` iguales que scipy, normalización de
 ITO-Master a 6·10⁻⁸ y cadena de efectos a 4·10⁻⁶ de dasp-pytorch/torchcomp.
 
+## Pantalla y Reverb IR (respuestas a impulso)
+
+Dos efectos propios, dentro del programa. Salen en el selector de plugins (filtro *Artesa*) y no añaden latencia. No traen impulsos:
+se cargan los de cada uno, y hasta entonces el sonido pasa igual.
+
+- **Pantalla:** pantallas de guitarra y bajo con dos micros. Cada uno tiene su IR, nivel, panorama, fase (Ø), silencio, solo y un retardo de
+  0 a 10 ms con resolución menor que una muestra. En una pista mono, *Stereo Output* le da dos salidas para abrir el panorama. *Align Mics* busca el retardo y la fase con los que suman mejor. La gráfica muestra la
+  respuesta de cada micro y la de los dos juntos. Filtros de graves y agudos (12 dB por octava) y nivel de salida.
+- **Reverb IR:** IRs en mono, estéreo y *true stereo* (un fichero de 4 canales en orden LL, LR, RL, RR, o dos estéreo), de hasta 30 s.
+  Inicio, longitud, fundido, invertir, pre-delay, filtros solo en la reverb, anchura, nivel y dry/wet (al 50 % suenan los dos enteros; en un
+  bus, 100 %).
+- **En los dos:** botones < y > para pasar por los ficheros de la carpeta mientras suena, *Match IR Levels* para que todos suenen igual de
+  fuerte, presets, automatización, MIDI Learn, moduladores y MCP (`ir/*`).
+- **Con la sesión:** al guardar, el IR se copia a la carpeta `irs` de la sesión. Vale para moverla, guardarla con otro nombre o archivarla.
+
+**Cómo funciona:** las primeras 64 a 256 muestras del impulso se convolucionan directamente y el resto con zita-convolver, que empieza un
+bloque más tarde. Así el resultado es exacto y sin latencia con cualquier tamaño de bloque. Los impulsos se preparan en un hilo aparte y
+se cambian con un fundido. El código está en `libs/ardour/artesa_ir_dsp.cc` (señal), `libs/ardour/artesa_ir_plugin.cc` (plugin) y
+`gtk2_ardour/artesa_ir_plugin_ui.cc` (ventanas). Ardour no puede abrir estos plugins: aparecen como no encontrados.
+
 ## Plugins de Windows (Wine + yabridge)
 
 Artesa **no incluye** Wine ni yabridge: usa los del sistema y se encarga del resto
@@ -753,6 +774,7 @@ las que cambian algo se pueden deshacer.
 - `jobs/list`, `jobs/status`, `jobs/cancel`: las tareas largas (restauración, stems, descargas)
   se lanzan como trabajos y se consultan aquí.
 - `presets/list`, `presets/load`, `presets/save`, `presets/delete`: presets de cualquier plugin.
+- `ir/get`, `ir/load`, `ir/align`: los impulsos de Pantalla y Reverb IR (cargar, pasar de uno a otro, alinear micros).
 - `export/presets`, `export/mix`, `export/stems`: exportar la mezcla o cada pista, con un preset de
   exportación y normalización opcional (LUFS + true peak, o dBFS). Devuelve los ficheros y su
   análisis.

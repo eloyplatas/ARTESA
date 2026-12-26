@@ -23,6 +23,7 @@
 #include "ardour/automation_control.h"
 #include "ardour/ladspa_plugin.h"
 #include "ardour/luaproc.h"
+#include "ardour/artesa_ir_plugin.h"
 #include "ardour/jsfx_plugin.h"
 #include "ardour/lv2_plugin.h"
 
@@ -78,6 +79,8 @@ PlugInsertBase::parse_plugin_type (XMLNode const& node, PluginType& type, std::s
 		type = ARDOUR::VST3;
 	} else if (str == X_("jsfx")) {
 		type = ARDOUR::JSFX;
+	} else if (str == X_("artesafx")) {
+		type = ARDOUR::ArtesaFX;
 	} else {
 		error << string_compose (_("unknown plugin type %1 in plugin insert state"), str) << endmsg;
 		return false;
@@ -240,6 +243,7 @@ PlugInsertBase::plugin_factory (std::shared_ptr<Plugin> other)
 	std::shared_ptr<LadspaPlugin> lp;
 	std::shared_ptr<LuaProc> lua;
 	std::shared_ptr<JSFXPlugin> jsfx;
+	std::shared_ptr<ArtesaIRPlugin> air;
 	std::shared_ptr<LV2Plugin> lv2p;
 #ifdef WINDOWS_VST_SUPPORT
 	std::shared_ptr<WindowsVSTPlugin> vp;
@@ -263,6 +267,8 @@ PlugInsertBase::plugin_factory (std::shared_ptr<Plugin> other)
 		return std::shared_ptr<Plugin> (new LuaProc (*lua));
 	} else if ((jsfx = std::dynamic_pointer_cast<JSFXPlugin> (other)) != 0) {
 		return std::shared_ptr<Plugin> (new JSFXPlugin (*jsfx));
+	} else if ((air = std::dynamic_pointer_cast<ArtesaIRPlugin> (other)) != 0) {
+		return std::shared_ptr<Plugin> (new ArtesaIRPlugin (*air));
 	} else if ((lv2p = std::dynamic_pointer_cast<LV2Plugin> (other)) != 0) {
 		return std::shared_ptr<Plugin> (new LV2Plugin (*lv2p));
 #ifdef WINDOWS_VST_SUPPORT

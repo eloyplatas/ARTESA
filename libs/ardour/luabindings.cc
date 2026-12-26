@@ -2519,6 +2519,7 @@ LuaBindings::common (lua_State* L)
 		.addConst ("MacVST", ARDOUR::PluginType(MacVST))
 		.addConst ("Lua", ARDOUR::PluginType(Lua))
 		.addConst ("JSFX", ARDOUR::PluginType(JSFX))
+		.addConst ("ArtesaFX", ARDOUR::PluginType(ArtesaFX))
 		.addConst ("VST3", ARDOUR::PluginType(VST3))
 		.endNamespace ()
 

@@ -269,6 +269,8 @@ private:
 	            float**  inpbuff,
 	            float**  outbuff);
 
+	void clear_history (void);
+
 	void start (int absprio, int policy);
 
 	void process ();
@@ -391,6 +393,10 @@ public:
 	void set_options (uint32_t options);
 
 	int reset (void);
+
+	/** Artesa: forget all past input while processing. Must be called
+	 *  from the thread that calls process(). */
+	int clear_history (void);
 
 	int start_process (int abspri, int policy);
 

@@ -21,7 +21,7 @@ restauración e IA que funcionan en tu equipo, y control desde Claude.
 | | |
 |---|---|
 | **Plugins** | [JSFX](README-ARTESA.md#qué-se-ha-añadido-o-mantenido) (los efectos de REAPER) con su interfaz y recarga en caliente, y ayuda para usar [plugins de Windows](README-ARTESA.md#plugins-de-windows-wine--yabridge) con Wine y yabridge |
-| **Mezcla** | [Botón FX](README-ARTESA.md#escuchar-una-pista-sin-sus-plugins-botón-fx) por canal, [bypass igualado en volumen y delta](README-ARTESA.md#delta-y-bypass-igualado-en-volumen), [moduladores](README-ARTESA.md#moduladores) y [MIDI Learn](README-ARTESA.md#midi-learn) |
+| **Mezcla** | [Pantalla y Reverb IR](README-ARTESA.md#pantalla-y-reverb-ir-respuestas-a-impulso): impulsos de pantallas con dos micros y de reverbs, [botón FX](README-ARTESA.md#escuchar-una-pista-sin-sus-plugins-botón-fx) por canal, [bypass igualado en volumen y delta](README-ARTESA.md#delta-y-bypass-igualado-en-volumen), [moduladores](README-ARTESA.md#moduladores) y [MIDI Learn](README-ARTESA.md#midi-learn) |
 | **Masterización** | [Referencia A/B](README-ARTESA.md#referencia-ab) e [igualado de loudness](README-ARTESA.md#igualar-el-loudness-match-loudness) |
 | **Edición** | [Carriles de tomas](README-ARTESA.md#carriles-de-tomas-comping), [marcadores de warp](README-ARTESA.md#marcadores-de-warp-y-cuantizar-audio) y [ajuste de notas a una escala](README-ARTESA.md#ajustar-notas-a-una-escala-fit-to-scale) |
 | **Directo** | Mejoras en la [página Cue](README-ARTESA.md#página-cue-clips), [Ableton Link](README-ARTESA.md#ableton-link) y [grabación de la salida a disco](README-ARTESA.md#guardar-la-salida-en-directo-a-disco) |

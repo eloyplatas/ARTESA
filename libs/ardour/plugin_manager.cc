@@ -81,6 +81,7 @@
 #include "ardour/ladspa_plugin.h"
 #include "ardour/luascripting.h"
 #include "ardour/luaproc.h"
+#include "ardour/artesa_ir_plugin.h"
 #include "ardour/jsfx_plugin.h"
 #include "ardour/lv2_plugin.h"
 #include "ardour/plugin.h"
@@ -192,6 +193,7 @@ PluginManager::PluginManager ()
 	, _au_plugin_info(0)
 	, _lua_plugin_info(0)
 	, _jsfx_plugin_info(0)
+	, _artesa_plugin_info(0)
 	, _cancel_scan_one (false)
 	, _cancel_scan_all (false)
 	, _cancel_scan_timeout_one (false)
@@ -350,6 +352,7 @@ PluginManager::~PluginManager()
 		delete _au_plugin_info;
 		delete _lua_plugin_info;
 		delete _jsfx_plugin_info;
+		delete _artesa_plugin_info;
 	}
 
 	/* do drop VST3 Info in order to release any loaded modules */
@@ -480,6 +483,7 @@ PluginManager::refresh (bool cache_only)
 	lua_refresh ();
 	BootMessage (_("Scanning JSFX Plugins"));
 	jsfx_refresh ();
+	artesa_plugin_info ();
 
 	BootMessage (_("Scanning LV2 Plugins"));
 	lv2_refresh ();
@@ -645,6 +649,9 @@ PluginManager::get_all_plugins (PluginInfoList& all_plugs) const
 	}
 	if (_jsfx_plugin_info) {
 		all_plugs.insert(all_plugs.end(), _jsfx_plugin_info->begin(), _jsfx_plugin_info->end());
+	}
+	if (_artesa_plugin_info) {
+		all_plugs.insert(all_plugs.end(), _artesa_plugin_info->begin(), _artesa_plugin_info->end());
 	}
 }
 
@@ -2494,6 +2501,9 @@ PluginManager::save_statuses ()
 		case JSFX:
 			ofs << "JSFX";
 			break;
+		case ArtesaFX:
+			ofs << "ArtesaFX";
+			break;
 		}
 
 		ofs << ' ';
@@ -2589,6 +2599,10 @@ PluginManager::load_statuses ()
 			type = Lua;
 		} else if (stype == "VST3") {
 			type = VST3;
+		} else if (stype == "JSFX") {
+			type = JSFX;
+		} else if (stype == "ArtesaFX") {
+			type = ArtesaFX;
 		} else {
 			error << string_compose (_("unknown plugin type \"%1\" - ignored"), stype)
 			      << endmsg;
@@ -2778,6 +2792,8 @@ PluginManager::plugin_type_name (const PluginType t, bool short_name)
 			return short_name ? "AU" : enum_2_string (t);
 		case LADSPA:
 			return short_name ? "LV1" : enum_2_string (t);
+		case ArtesaFX:
+			return "Artesa";
 		default:
 			return enum_2_string (t);
 	}
@@ -3190,6 +3206,21 @@ PluginManager::jsfx_plugin_info ()
 		jsfx_refresh ();
 	}
 	return *_jsfx_plugin_info;
+}
+
+const ARDOUR::PluginInfoList&
+PluginManager::artesa_plugin_info ()
+{
+	/* built-in effects: always there, nothing to scan */
+	if (!_artesa_plugin_info) {
+		_artesa_plugin_info = new ARDOUR::PluginInfoList ();
+		_artesa_plugin_info->push_back (PluginInfoPtr (new ArtesaIRPluginInfo (ArtesaIRPlugin::Pantalla)));
+		_artesa_plugin_info->push_back (PluginInfoPtr (new ArtesaIRPluginInfo (ArtesaIRPlugin::Reverb)));
+		for (auto const& i : *_artesa_plugin_info) {
+			set_tags (i->type, i->unique_id, i->category, i->name, FromPlug);
+		}
+	}
+	return *_artesa_plugin_info;
 }
 
 const ARDOUR::PluginInfoList&

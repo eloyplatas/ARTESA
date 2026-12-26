@@ -227,6 +227,7 @@ gtk2_ardour_sources = [
         'plugin_setup_dialog.cc',
         'plugin_selector.cc',
         'plugin_ui.cc',
+        'artesa_ir_plugin_ui.cc',
         'jsfx_plugin_ui.cc',
         'windows_bridge_ui.cc',
         'mcp_toggle.cc',

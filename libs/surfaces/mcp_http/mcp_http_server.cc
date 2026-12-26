@@ -2395,6 +2395,8 @@ plugin_type_token (ARDOUR::PluginType type)
 			return "vst3";
 		case ARDOUR::JSFX:
 			return "jsfx";
+		case ARDOUR::ArtesaFX:
+			return "artesa";
 		default:
 			return "unknown";
 	}
@@ -2438,6 +2440,10 @@ parse_plugin_type_token (const std::string& value, ARDOUR::PluginType& type)
 	}
 	if (token == "jsfx" || token == "js" || token == "reaper_js") {
 		type = ARDOUR::JSFX;
+		return true;
+	}
+	if (token == "artesa" || token == "artesafx") {
+		type = ARDOUR::ArtesaFX;
 		return true;
 	}
 	return false;
@@ -2611,6 +2617,7 @@ resolve_plugin_info_for_add (
 	append_all_plugin_infos (all, manager.lv2_plugin_info ());
 	append_all_plugin_infos (all, manager.lua_plugin_info ());
 	append_all_plugin_infos (all, manager.jsfx_plugin_info ());
+	append_all_plugin_infos (all, manager.artesa_plugin_info ());
 
 	size_t matches = 0;
 	for (size_t i = 0; i < all.size (); ++i) {
@@ -5584,6 +5591,16 @@ handle_plugin_tool_call (ARDOUR::Session& session, PBD::EventLoop* event_loop, c
 		append_plugin_catalog_entries_json (
 		    plugins,
 		    manager.jsfx_plugin_info (),
+		    manager,
+		    search_lower,
+		    type_filter,
+		    include_hidden,
+		    include_internal,
+		    first,
+		    count);
+		append_plugin_catalog_entries_json (
+		    plugins,
+		    manager.artesa_plugin_info (),
 		    manager,
 		    search_lower,
 		    type_filter,

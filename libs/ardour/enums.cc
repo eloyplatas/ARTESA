@@ -462,6 +462,7 @@ setup_enum_writer ()
 	REGISTER_ENUM (MacVST);
 	REGISTER_ENUM (Lua);
 	REGISTER_ENUM (JSFX);
+	REGISTER_ENUM (ArtesaFX);
 	REGISTER_ENUM (VST3);
 	REGISTER (_PluginType);
 
