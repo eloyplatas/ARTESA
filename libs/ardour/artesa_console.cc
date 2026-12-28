@@ -12,8 +12,7 @@
  * GNU General Public License for more details.
  */
 
-/* The sound is that of these plugins by Chris Johnson, at their default
- * settings (https://github.com/airwindows/airwindows):
+/* The sound is that of these plugins by Chris Johnson (https://github.com/airwindows/airwindows):
  *
  *   ConsoleMCChannel, ConsoleMCBuss, ConsoleR, ConsoleX3
  *   Copyright (c) airwindows, Airwindows uses the MIT license
@@ -84,13 +83,10 @@ void
 ArtesaConsoleDSP::reset ()
 {
 	_curve = Bip {0, 0, 0, 0};
-	_tape  = Bip {0, 0, 0, 0};
-	std::fill (std::begin (_treble), std::end (_treble), 0.);
-	std::fill (std::begin (_mid), std::end (_mid), 0.);
-	std::fill (std::begin (_avg), std::end (_avg), 0.);
 	std::fill (std::begin (_sub), std::end (_sub), 0.);
-	_last  = 0;
-	_quiet = true;
+	_last   = 0;
+	_master = -1;
+	_quiet  = true;
 }
 
 inline double
@@ -124,26 +120,6 @@ ArtesaConsoleDSP::curve (double x)
 	return x * _curve.run (dry - x);
 }
 
-/** TapeHack: about sin (), always on in ConsoleR */
-inline double
-ArtesaConsoleDSP::tape (double x)
-{
-	const double dry = x;
-	x = std::max (std::min (x, 2.305929007734908), -2.305929007734908);
-	const double x2 = x * x;
-	double       p  = x * x2;
-	double       y  = x - p / 6.0;
-	p *= x2;
-	y += p / 69.0;
-	p *= x2;
-	y -= p / 2530.08;
-	p *= x2;
-	y += p / 224985.6;
-	p *= x2;
-	y -= p / 9979200.0;
-	return y * _tape.run (dry - y);
-}
-
 void
 ArtesaConsoleDSP::encode (ArtesaConsole::Model m, double rate, float const* in, float* out, uint32_t n)
 {
@@ -156,13 +132,11 @@ ArtesaConsoleDSP::encode (ArtesaConsole::Model m, double rate, float const* in, 
 
 	switch (m) {
 		case ArtesaConsole::MC:
-			mc_channel (rate, in, out, n);
-			break;
-		case ArtesaConsole::R:
 			for (uint32_t i = 0; i < n; ++i) {
-				out[i] = curve<true> (tape (in[i]));
+				out[i] = sin (std::max (std::min ((double) in[i], 1.57079633), -1.57079633));
 			}
 			break;
+		case ArtesaConsole::R:
 		case ArtesaConsole::X3:
 			for (uint32_t i = 0; i < n; ++i) {
 				out[i] = curve<true> (in[i]);
@@ -180,7 +154,7 @@ ArtesaConsoleDSP::encode (ArtesaConsole::Model m, double rate, float const* in, 
 }
 
 void
-ArtesaConsoleDSP::decode (ArtesaConsole::Model m, double rate, float* buf, uint32_t n)
+ArtesaConsoleDSP::decode (ArtesaConsole::Model m, double rate, float* buf, uint32_t n, double master)
 {
 	const bool silent = is_silent (buf, n);
 
@@ -190,13 +164,9 @@ ArtesaConsoleDSP::decode (ArtesaConsole::Model m, double rate, float* buf, uint3
 
 	switch (m) {
 		case ArtesaConsole::MC:
-			mc_bus (rate, buf, n);
+			mc_bus (rate, buf, n, master);
 			break;
 		case ArtesaConsole::R:
-			for (uint32_t i = 0; i < n; ++i) {
-				buf[i] = tape (curve<false> (buf[i]));
-			}
-			break;
 		case ArtesaConsole::X3:
 			for (uint32_t i = 0; i < n; ++i) {
 				buf[i] = curve<false> (buf[i]);
@@ -212,18 +182,6 @@ ArtesaConsoleDSP::decode (ArtesaConsole::Model m, double rate, float* buf, uint3
 	}
 }
 
-/* "Pear" lowpass */
-static inline double
-pear (double x, double* p, int stages, double f)
-{
-	for (int s = 0; s < stages; ++s, p += 2) {
-		const double slew = ((x - p[0]) + p[1]) * f * 0.5;
-		p[0] = x = (f * x) + ((1.0 - f) * (p[0] + p[1]));
-		p[1] = slew;
-	}
-	return x;
-}
-
 /* "SubTight": what to take away from the lows */
 static inline double
 sub_tight (double x, double* p, int stages)
@@ -237,58 +195,28 @@ sub_tight (double x, double* p, int stages)
 }
 
 void
-ArtesaConsoleDSP::mc_channel (double rate, float const* in, float* out, uint32_t n)
+ArtesaConsoleDSP::mc_bus (double rate, float* buf, uint32_t n, double master)
 {
-	const double scale  = rate / 44100.0;
-	const int    tier   = std::max (1, std::min (3, (int) floor (scale)));
-	const double f_high = tier == 1 ? 0.853 : (tier == 2 ? 0.4265 : 0.21325);
-	const double f_mid  = tier == 1 ? 0.026912 : (tier == 2 ? 0.013456 : 0.006728);
-	const double trim   = 0.0046999 / scale;
+	/* the master fader of the plugin: in three places, each time a third of it (in dB) */
+	const double gain_to   = sqrt (std::max (0., std::min (1., master)));
+	const double gain_from = _master < 0 ? gain_to : _master;
+	_master = gain_to;
 
-	for (uint32_t i = 0; i < n; ++i) {
-		const double x       = in[i];
-		const double low_mid = pear (x, _treble, 4, f_high);
-		double       bass    = pear (low_mid, _mid, 5, f_mid);
-		double       treble  = x - low_mid;
-		const double mid     = low_mid - bass;
-
-		if (scale > 1.1) {
-			double avg = (treble + _avg[0]) * 0.5;
-			_avg[0]    = treble;
-			treble     = avg;
-			if (scale > 2.1) {
-				avg     = (treble + _avg[1]) * 0.5;
-				_avg[1] = treble;
-				treble  = avg;
-			}
-			avg     = (treble + _avg[2]) * 0.5;
-			_avg[2] = treble;
-			treble  = avg;
-		}
-
-		bass = std::max (std::min (bass, 1.0), -1.0);
-		bass -= sub_tight (bass * trim, _sub, 2);
-
-		const double y = bass + mid + treble;
-		out[i] = sin (std::max (std::min (y, 1.57079633), -1.57079633));
-	}
-}
-
-void
-ArtesaConsoleDSP::mc_bus (double rate, float* buf, uint32_t n)
-{
 	const double scale  = rate / 44100.0;
 	const double thresh = 0.5171104 / scale;
 	const double trim   = 0.001 / scale;
 
 	for (uint32_t i = 0; i < n; ++i) {
 		double x = buf[i];
+		const double gain = gain_from + (gain_to - gain_from) * (i + 1) / n;
 		x -= sub_tight (x * trim, _sub, 4);
+		x *= gain;
 
 		/* Console7Buss */
 		x = std::max (std::min (x, 1.0), -1.0);
 		const double a = fabs (x);
 		x = (asin (x * a) / (a == 0.0 ? 1 : a)) * 0.618033988749894848 + asin (x) * 0.381966011250105;
+		x *= gain;
 
 		/* limit the slew rate, more so when it is loud */
 		const double step  = x - _last;
@@ -300,7 +228,7 @@ ArtesaConsoleDSP::mc_bus (double rate, float* buf, uint32_t n)
 			x = _last - sinew;
 		}
 		_last  = x;
-		buf[i] = x;
+		buf[i] = x * gain;
 	}
 }
 
@@ -456,7 +384,7 @@ ArtesaConsoleStrip::send (ArtesaConsole const& console, IO& io, pframes_t nframe
 }
 
 void
-ArtesaConsoleStrip::receive (ArtesaConsole const& console, IO& io, BufferSet& bufs, pframes_t nframes)
+ArtesaConsoleStrip::receive (ArtesaConsole const& console, IO& io, BufferSet& bufs, pframes_t nframes, double master)
 {
 	ArtesaConsole::Cycle const& cy (console.cycle ());
 
@@ -547,7 +475,7 @@ ArtesaConsoleStrip::receive (ArtesaConsole const& console, IO& io, BufferSet& bu
 					mix[k] += tmp[k];
 				}
 			}
-			ch.decoder[s].decode (cy.model[s], cy.rate, mix, nframes);
+			ch.decoder[s].decode (cy.model[s], cy.rate, mix, nframes, master);
 		}
 
 		float const* from = ch.mix[cy.cur].data ();

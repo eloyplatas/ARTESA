@@ -214,38 +214,64 @@ Un clip cuyas notas también se usan en el arreglo recibe antes su propia copia.
 *Hungarian Minor* tenía otras notas; una tonalidad copiada perdía sus notas. Las sesiones que ya usaran esas dos escalas guardan las
 notas antiguas: vuelve a elegir la escala en la pista.
 
-## Suma de consola (ConsoleMC, ConsoleR y ConsoleX3)
+## Consola (ConsoleMC, ConsoleR y ConsoleX3)
 
-Selector *Console* en la barra de transporte. Cambia a la vez **todas las pistas, los buses y el máster**, también mientras
-suena (con un fundido corto). También está en *Transport → Console Summing* (se le pueden poner atajos, para comparar) y en
-*Session → Properties → Console*. Se guarda con la sesión. Para que las sesiones nuevas empiecen con un modelo, elígelo y usa
-*Session → Properties → Misc → Defaults*.
+Las consolas de Airwindows (Chris Johnson, licencia MIT), integradas en **todas las pistas, los buses y el máster**: la suma y la
+tira de canal de cada una (EQ, compresor, filtros y saturación).
 
-Son las consolas de Airwindows (Chris Johnson, licencia MIT) con sus ajustes por defecto:
+El modelo se elige para toda la sesión con el selector *Console* de la barra de transporte, también mientras suena (con un fundido
+corto). También está en *Transport → Console Summing* (se le pueden poner atajos, para comparar) y en *Session → Properties → Console*.
+Se guarda con la sesión. Para que las sesiones nuevas empiecen con un modelo, elígelo y usa *Session → Properties → Misc → Defaults*.
 
-| Modelo | Qué hace |
-|---|---|
-| Off | Suma digital normal, idéntica bit a bit a la de siempre |
-| ConsoleMC | Recoge los graves y colorea en los buses y el máster. A 96 kHz realza además los agudos |
-| ConsoleR | Satura siempre un poco cada canal y cada bus, y hace interactuar las pistas |
-| ConsoleX3 | Cada pista sola queda casi intacta; solo cambia la suma |
+| Modelo | Suma | Controles de cada canal |
+|---|---|---|
+| Off | Digital normal, idéntica bit a bit a la de siempre | |
+| ConsoleMC | Recoge los graves y colorea en los buses y el máster. A 96 kHz realza además los agudos | Graves, medios (solo realza) y agudos, que saturan al subir. En el máster, solo el nivel *Master* |
+| ConsoleR | Hace interactuar las pistas. Cada canal satura siempre un poco | Pasa-altos, compresor, drive y tres picos con frecuencia y Q (solo realzan) |
+| ConsoleX3 | Hace interactuar las pistas; una sola queda casi intacta | Entrada, *More* (saturación), compresor/expansor, cuatro bandas (realzan y cortan), pasa-altos y pasa-bajos |
+
+### Tira de canal
+
+Botón *MC EQ*, *R EQ* o *X3 EQ* en cada canal del mezclador, azul cuando hay algo ajustado. Abre el panel, que sigue a la pista
+seleccionada. También en *Window → Console Channel Strip…*.
+
+- **Cada canal guarda ajustes separados para cada modelo.** Al volver a un modelo, vuelven los suyos.
+- *In* (o Ctrl+clic en el botón del mezclador) oye el canal como si todo estuviera por defecto.
+- Con el botón derecho se copian, pegan y borran ajustes, en todas las pistas seleccionadas si la pista es una de ellas.
+- Todos los controles se automatizan (*A → Processor automation → Console*), y admiten moduladores y MIDI Learn.
+- La curva es la de los filtros y el EQ con una señal débil. Las frecuencias que se muestran están medidas a 48 kHz y son aproximadas.
+- **Dónde está:** después de los plugins y antes del fader. En ConsoleMC va después del fader, como en el original, así que el fader
+  empuja la saturación. En el máster va antes de los plugins, para que un limitador siga siendo lo último.
+- Bounce, Freeze y exportar la incluyen. Mientras una pista está congelada, sus controles no actúan.
+
+### Suma
 
 - **Cómo funciona:** cada canal se deforma con una curva después del fader, el paneo y el mute, y el bus al que llega la deshace
   tras sumar. Con una sola pista casi se anula; con varias aparece el efecto.
-- **Los puertos llevan siempre la señal limpia.** Una pista puede ir a la vez al máster y a una salida física o a JACK sin que
-  allí se oiga la curva, y los stems exportados salen limpios. Por eso, al sumarlos no dan exactamente el máster.
+- **Los puertos nunca llevan la curva.** Una pista puede ir a la vez al máster y a una salida física o a JACK sin que allí se oiga, y
+  los stems salen sin ella. Por eso, al sumarlos no dan exactamente el máster. La tira de canal sí está en los puertos y en los stems,
+  como cualquier plugin: también la saturación de ConsoleR y el recorte de graves de ConsoleMC.
 - **Buses:** suman a través de la consola y vuelven a entrar en ella al ir al siguiente. Lo que llega por un envío de efectos se
   suma aparte, sin codificar. Lo que llega de fuera (una entrada física, otro cliente JACK) cuenta como un canal más.
-- Grabar un bus en una pista graba la señal limpia de ese bus. La sección de monitor y las reverbs surround no la usan.
+- Grabar un bus en una pista graba la señal de ese bus sin la curva. La sección de monitor y las reverbs surround no la usan.
 - No añade latencia.
+- **CPU:** por canal estéreo a 48 kHz, medido en un servidor: con los controles por defecto, 0,25 % de un núcleo (X3) o 0,5 % (R y MC); con
+  todo en uso, hasta 0,8 % (R), 1,1 % (MC) o 1,3 % (X3). En Off, nada.
 - Si a un bus llega a la vez algo de fuera y pistas de Artesa, todo lo de ese bus cuenta como un solo canal.
-- Todavía no están los EQ, los compresores ni los demás controles de cada consola: solo la suma y su carácter fijo.
 
-- **CPU:** por canal estéreo a 48 kHz, medido en un servidor: 0,25 % de un núcleo (X3), 0,4 % (R) o 0,5 % (MC). En Off, nada.
+### Diferencias con los plugins
 
-El código está en `libs/ardour/artesa_console.cc`. `libs/ardour/test/artesa_console_test.sh` lo compara con los plugins
-originales (diferencia por debajo de 2·10⁻⁶) y exporta una sesión real con pistas, un bus, faders, mute, salidas físicas y cambios de modelo
-en marcha.
+El sonido es el mismo (diferencia por debajo de 10⁻⁵, con ajustes al azar, a 44,1, 48, 96 y 192 kHz), salvo por esto:
+
+- El fader y el paneo son los de la pista. Un bus tiene una sola tira, no una a la entrada y otra a la salida.
+- El compresor de ConsoleR mira 64 muestras cada vez, no el tamaño del búfer: lo exportado suena como lo que se oía. En los buses y
+  en el máster mide la señal ya decodificada.
+- El de ConsoleX3 no reinicia un límite con cada búfer.
+- *More* y el umbral de ConsoleX3 y el EQ de ConsoleMC se mueven sin clics.
+
+El código está en `libs/ardour/artesa_console*.cc` y `gtk2_ardour/artesa_console_window.cc`.
+`libs/ardour/test/artesa_console_test.sh` lo compara con los plugins originales y exporta una sesión real con pistas, un bus, faders,
+mute, ajustes, automatización, freeze, salidas físicas y cambios de modelo en marcha.
 
 ## Referencia A/B
 
@@ -847,7 +873,8 @@ las que cambian algo se pueden deshacer.
 - `liveOutput/start`, `liveOutput/stop`, `liveOutput/status`: guardar la salida en directo a disco.
 - `tracks/bypass_effects`: pistas con y sin plugins, con el volumen igualado.
 - `plugins/oversampling`: oversampling de un plugin.
-- `console/model`: modelo de la suma de consola de toda la sesión.
+- `console/model`: modelo de la consola de toda la sesión.
+- `console/channel`: EQ, compresor, filtros y drive de la consola en pistas, buses o el máster.
 - `plugins/compare`: delta y bypass igualado de un plugin, y cuánto cambia la sonoridad.
 - `midiLearn/list`, `midiLearn/learn`, `midiLearn/assign`, `midiLearn/set`, `midiLearn/remove`: MIDI Learn y sus asignaciones.
 - `modulation/list`, `modulation/add`, `modulation/set`, `modulation/remove`, `modulation/link`: moduladores.

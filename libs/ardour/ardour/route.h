@@ -73,6 +73,7 @@ class RouteCommentEditor;
 namespace ARDOUR {
 
 struct ArtesaModTap;
+class ArtesaConsoleChannel;
 class ArtesaConsoleStrip;
 class ArtesaFXBypass;
 class Amp;
@@ -551,6 +552,8 @@ public:
 	/* Artesa: console summing (see ArtesaConsole) */
 	std::shared_ptr<ArtesaConsoleStrip> console_strip () const { return _console_strip; }
 
+	std::shared_ptr<ArtesaConsoleChannel> console_channel () const { return _console_channel; } ///< the monitor has none
+
 	/* Artesa: hear it without its plugins (see ArtesaFXBypass) */
 	void set_fx_bypassed (bool);
 	bool fx_bypassed () const;
@@ -828,6 +831,7 @@ private:
 	gain_t  _monitor_gain;
 	std::atomic<ArtesaModTap*> _mod_tap { 0 };
 	std::shared_ptr<ArtesaConsoleStrip> _console_strip;
+	std::shared_ptr<ArtesaConsoleChannel> _console_channel;
 	std::unique_ptr<ArtesaFXBypass> _fx_bypass;
 	void use_fx_bypass ();
 

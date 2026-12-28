@@ -52,6 +52,7 @@
 #include "editing.h"
 #include "artesa_bounce_track.h"
 #include "artesa_loudness.h"
+#include "artesa_console_window.h"
 #include "artesa_modulation_window.h"
 #include "artesa_warp_ui.h"
 #include "artesa_reference_window.h"
@@ -458,6 +459,7 @@ Editor::register_actions ()
 			sigc::mem_fun (*ARDOUR_UI::instance(), &ARDOUR_UI::toggle_errors));
 
 	/* Artesa: search the sample folders by words or by sound (CLAP) */
+	reg_sens (editor_actions, "artesa-console-channel", _("Console Channel Strip..."), [] () { ArtesaConsoleWindow::instance ().show_selected (); });
 	reg_sens (editor_actions, "artesa-modulation", _("Modulators..."), [] () { ModulationWindow::instance ().present (); });
 	reg_sens (editor_actions, "artesa-reference", _("Reference A/B..."), [] () { ReferenceWindow::instance ().present (); });
 	reg_sens (editor_actions, "artesa-sample-search", _("Sample Search..."), sigc::mem_fun (*this, &Editor::show_sample_search));

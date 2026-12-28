@@ -776,6 +776,7 @@
       <menuitem action='artesa-sample-search'/>
       <menuitem action='artesa-reference'/>
       <menuitem action='artesa-loudness'/>
+      <menuitem action='artesa-console-channel'/>
       <menuitem action='artesa-modulation'/>
       <menuitem action='MIDILearnLast'/>
       <menuitem action='MIDIAssignments'/>

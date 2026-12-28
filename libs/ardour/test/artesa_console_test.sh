@@ -2,8 +2,9 @@
 # Build and run artesa_console_test.cc. Artesa has to be built, with the dummy backend:
 #   ./waf configure --with-backends=alsa,jack,dummy ...
 #
-# usage: artesa_console_test.sh <checkout of github.com/airwindows/airwindows>
+# usage: artesa_console_test.sh <checkout of github.com/airwindows/airwindows> [tables]
 set -e
+MODE=$2
 AW=$(cd "$1" && pwd)/plugins/LinuxVST/src
 TOP=$(cd "$(dirname "$0")/../../.." && pwd)
 T=$TOP/libs/ardour/test
@@ -34,6 +35,11 @@ struct AudioEffectX : public AudioEffect {
 };
 EOF
 
+# one thing is mended in Artesa: a limit of the compressor of ConsoleX3 that started over with every buffer
+cp -r "$AW/ConsoleX3" "$O/ConsoleX3"
+sed -i 's|double sqrThresh = 1.0;|double sqrThresh = sqrt(bezier[bezierThresh]);|' "$O/ConsoleX3/ConsoleX3Proc.cpp"
+grep -q 'sqrThresh = sqrt(bezier\[bezierThresh\]);' "$O/ConsoleX3/ConsoleX3Proc.cpp"
+
 TOP=$TOP/ ; export TOP
 . "$TOP/build/gtk2_ardour/ardev_common_waf.sh" > /dev/null
 L=$TOP/build/libs
@@ -48,10 +54,22 @@ print ('set -- ' + ' '.join (shlex.quote (x) for x in d))
 EOF
 )"
 
+build () {
+	g++ -std=c++17 -O2 -w -DPACKAGE='"test"' "$@" -I"$TOP" -I"$TOP/libs/ardour" -I"$TOP/build/libs/ardour" -I"$TOP/build" \
+		$(for d in "$TOP"/libs/*/; do echo "-I$d"; done) -I"$TOP/libs/libltc/ltc" $(pkg-config --cflags glibmm-2.4 giomm-2.4 sigc++-2.0 libxml-2.0 sndfile)
+}
+link () {
+	g++ "$@" -L"$L/ardour" -lardour -L"$L/pbd" -lpbd -L"$L/temporal" -ltemporal -L"$L/evoral" -levoral -L"$L/midi++2" -lmidipp \
+		-Wl,--allow-shlib-undefined $(pkg-config --libs glibmm-2.4 giomm-2.4 sigc++-2.0 libxml-2.0 sndfile) -lpthread
+}
+
+if [ "$MODE" = tables ]; then
+	build "$@" -c "$T/artesa_console_tables.cc" -o "$O/tables.o"
+	link "$O/tables.o" -o "$O/tables"
+	exec "$O/tables"
+fi
+
 g++ -std=c++17 -O2 -w -I"$O" -I"$AW" -c "$T/artesa_console_test_ref.cc" -o "$O/ref.o"
-g++ -std=c++17 -O2 -w -DPACKAGE='"test"' "$@" -I"$TOP" -I"$TOP/libs/ardour" -I"$TOP/build/libs/ardour" -I"$TOP/build" -I"$TOP/libs/pbd" -I"$TOP/libs/temporal" -I"$TOP/libs/evoral" -I"$TOP/libs/midi++2" $(for d in "$TOP"/libs/*/; do echo "-I$d"; done) -I"$TOP/libs/libltc/ltc" \
-	$(pkg-config --cflags glibmm-2.4 giomm-2.4 sigc++-2.0 libxml-2.0 sndfile) \
-	-c "$T/artesa_console_test.cc" -o "$O/test.o"
-g++ "$O/test.o" "$O/ref.o" -o "$O/test" -L"$L/ardour" -lardour -L"$L/pbd" -lpbd -L"$L/temporal" -ltemporal -L"$L/evoral" -levoral -L"$L/midi++2" -lmidipp \
-	-Wl,--allow-shlib-undefined $(pkg-config --libs glibmm-2.4 giomm-2.4 sigc++-2.0 libxml-2.0 sndfile) -lpthread
+build "$@" -c "$T/artesa_console_test.cc" -o "$O/test.o"
+link "$O/test.o" "$O/ref.o" -o "$O/test"
 HOME=$O XDG_CONFIG_HOME=$O "$O/test"

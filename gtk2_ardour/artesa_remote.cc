@@ -50,6 +50,7 @@ init ()
 	register_midi_learn_tools ();
 	register_modulation_tools ();
 	register_fx_bypass_tools ();
+	register_console_tools ();
 	register_scale_tools ();
 	register_warp_tools ();
 	register_take_tools ();

@@ -26,6 +26,8 @@ libardour_sources = [
         'artesa_comp.cc',
         'artesa_compare.cc',
         'artesa_console.cc',
+        'artesa_console_channel.cc',
+        'artesa_console_dsp.cc',
         'artesa_fx_bypass.cc',
         'artesa_link.cc',
         'artesa_live_output.cc',

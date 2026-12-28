@@ -352,6 +352,7 @@ MixerStrip::init ()
 	global_vpacker.pack_start (_tmaster_widget, Gtk::PACK_SHRINK);
 	global_vpacker.pack_start (processor_box, true, true);
 	global_vpacker.pack_start (_fx_bypass_button, Gtk::PACK_SHRINK);
+	global_vpacker.pack_start (_console_button, Gtk::PACK_SHRINK);
 	global_vpacker.pack_start (panners, Gtk::PACK_SHRINK);
 	global_vpacker.pack_start (rec_mon_table, Gtk::PACK_SHRINK);
 	global_vpacker.pack_start (master_volume_table, Gtk::PACK_SHRINK);
@@ -555,6 +556,7 @@ MixerStrip::set_route (std::shared_ptr<Route> rt)
 	*/
 	processor_box.set_route (rt);
 	_fx_bypass_button.set_route (rt, _session);
+	_console_button.set_route (rt, _session);
 
 	revert_to_default_display ();
 

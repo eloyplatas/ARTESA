@@ -17,6 +17,7 @@
 #include "temporal/tempo.h"
 
 #include "ardour/amp.h"
+#include "ardour/artesa_console_channel.h"
 #include "ardour/artesa_modulation.h"
 #include "ardour/audio_buffer.h"
 #include "ardour/automation_control.h"
@@ -1060,6 +1061,9 @@ ArtesaModulation::can_modulate (shared_ptr<AutomationControl> ac) const
 	}
 	if (shared_ptr<PlugInsertBase::PluginControl> pc = std::dynamic_pointer_cast<PlugInsertBase::PluginControl> (ac)) {
 		return dynamic_cast<PluginInsert*> (pc->insert ()) != 0;
+	}
+	if (ArtesaConsoleChannel::is_ours (ac.get ())) {
+		return true;
 	}
 	/* controls that end up in an Amp or a panner */
 	std::shared_ptr<RouteList const> rl = _session->get_routes ();

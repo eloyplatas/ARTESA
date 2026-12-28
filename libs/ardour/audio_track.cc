@@ -31,6 +31,7 @@
 #include "temporal/tempo.h"
 
 #include "ardour/amp.h"
+#include "ardour/artesa_console_channel.h"
 #include "ardour/audio_buffer.h"
 #include "ardour/audio_track.h"
 #include "ardour/audioplaylist.h"
@@ -370,7 +371,7 @@ AudioTrack::freeze_me (InterThreadInfo& itt)
 			_freeze_record.processor_info.push_back (frii);
 
 			/* now deactivate the processor, */
-			if (!std::dynamic_pointer_cast<Amp>(*r) && *r != _disk_reader && *r != main_outs()) {
+			if (!std::dynamic_pointer_cast<Amp>(*r) && *r != _disk_reader && *r != main_outs() && *r != console_channel ()) {
 				(*r)->deactivate ();
 			}
 
@@ -416,6 +417,10 @@ AudioTrack::freeze_me (InterThreadInfo& itt)
 
 	/* reset stuff that has already been accounted for in the freeze process */
 
+	if (console_channel ()) {
+		console_channel ()->set_frozen (true);
+	}
+
 	gain_control()->set_value (GAIN_COEFF_UNITY, Controllable::NoGroup);
 	gain_control()->set_automation_state (Off);
 
@@ -442,6 +447,10 @@ AudioTrack::unfreeze ()
 					}
 				}
 			}
+		}
+
+		if (console_channel ()) {
+			console_channel ()->set_frozen (false);
 		}
 
 		_freeze_record.playlist.reset ();

@@ -380,7 +380,8 @@ ApplicationBar::on_parent_changed (Gtk::Widget*)
 	                                                          "<b>Off</b>: plain digital sum.\n"
 	                                                          "<b>ConsoleMC</b>: tightens the lows, the busses and the master have a sound of their own.\n"
 	                                                          "<b>ConsoleR</b>: saturates every channel.\n"
-	                                                          "<b>ConsoleX3</b>: single channels stay clean, only their sum changes."));
+	                                                          "<b>ConsoleX3</b>: single channels stay clean, only their sum changes.\n"
+	                                                          "Every channel has the EQ and the other controls of the model: see the button in the mixer."));
 	_reference_button.set_no_show_all ();
 	_reference_button.set_name ("monitor button");
 	_reference_button.signal_clicked.connect ([] () { ReferenceAB::instance ().set_active (!ReferenceAB::instance ().active ()); });
@@ -868,6 +869,10 @@ ApplicationBar::set_session (Session *s)
 	}
 
 	_console_selector.set_sensitive (s != 0);
+	if (!s) {
+		_console_selector.set_active (console_text (ArtesaConsole::Off));
+		_console_selector.set_active_state (Gtkmm2ext::Off);
+	}
 
 	map_transport_state ();
 	session_latency_updated (true);

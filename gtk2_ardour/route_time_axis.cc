@@ -55,6 +55,7 @@
 #include "ardour/pannable.h"
 #include "ardour/panner.h"
 #include "ardour/plugin_insert.h"
+#include "ardour/artesa_console_channel.h"
 #include "ardour/processor.h"
 #include "ardour/profile.h"
 #include "ardour/route_group.h"
@@ -504,6 +505,9 @@ RouteTimeAxisView::parameter_changed (string const & p)
 		}
 	} else if (p == "use-route-color-widely") {
 		route_color_changed ();
+	} else if (p == "console-model") {
+		/* Artesa: every model has its own controls */
+		setup_processor_menu_and_curves ();
 	}
 }
 
@@ -2008,7 +2012,7 @@ RouteTimeAxisView::add_existing_processor_automation_curves (std::weak_ptr<Proce
 		/* The Amp processor is a special case and is dealt with separately */
 		return;
 	}
-	if (!processor->display_to_user()) {
+	if (!processor->display_to_user() && !std::dynamic_pointer_cast<ArtesaConsoleChannel> (processor)) {
 		return;
 	}
 
@@ -2042,6 +2046,8 @@ RouteTimeAxisView::add_existing_processor_automation_curves (std::weak_ptr<Proce
 
 		if ((al = find_processor_automation_curve (processor, param)) != 0) {
 			al->queue_reset ();
+		} else if (!find_processor_automation_node (processor, param) && std::dynamic_pointer_cast<ArtesaConsoleChannel> (processor)) {
+			continue; /* of a model that is not in use */
 		} else {
 			add_processor_automation_curve (processor, param);
 		}
@@ -2065,11 +2071,27 @@ RouteTimeAxisView::add_processor_to_subplugin_menu (std::weak_ptr<Processor> p)
 			 * option
 			 */
 		return;
+	} else if (std::dynamic_pointer_cast<ArtesaConsoleChannel> (processor)) {
+		/* invisible, but it has controls */
+		if (_session->console ().model () == ArtesaConsole::Off || _route->n_outputs ().n_audio () == 0) {
+			return;
+		}
 	} else if (!processor->display_to_user ()) {
 		return;
 	}
 
 	using namespace Menu_Helpers;
+
+	/* Artesa: only those of the model in use, or that are automated */
+	std::shared_ptr<ArtesaConsoleChannel> console = std::dynamic_pointer_cast<ArtesaConsoleChannel> (processor);
+	auto hidden = [this, &console] (Evoral::Parameter const& p) {
+		if (!console || console->available (p.id ()) || !console->control_for (p.id ())->alist ()->empty ()) {
+			return false;
+		}
+		ProcessorAutomationNode* n = find_processor_automation_node (console, p);
+		return !n || !n->view;
+	};
+
 	ProcessorAutomationInfo *rai;
 	list<ProcessorAutomationInfo*>::iterator x;
 
@@ -2096,6 +2118,18 @@ RouteTimeAxisView::add_processor_to_subplugin_menu (std::weak_ptr<Processor> p)
 	   when we cleared the subplugin menu.
 	*/
 
+	if (console) {
+		/* lines of another model that were never shown */
+		for (vector<ProcessorAutomationNode*>::iterator n = rai->lines.begin(); n != rai->lines.end();) {
+			if (hidden ((*n)->what) && !(*n)->view) {
+				delete *n;
+				n = rai->lines.erase (n);
+			} else {
+				++n;
+			}
+		}
+	}
+
 	rai->menu = manage (new Menu);
 	MenuList& items = rai->menu->items();
 	rai->menu->set_name ("ArdourContextMenu");
@@ -2105,7 +2139,7 @@ RouteTimeAxisView::add_processor_to_subplugin_menu (std::weak_ptr<Processor> p)
 	size_t total_ctrls = 0;
 	for (std::set<Evoral::Parameter>::const_iterator i = automatable.begin(); i != automatable.end(); ++i) {
 		string const& name = processor->describe_parameter (*i);
-		if (name == X_("hidden")) {
+		if (name == X_("hidden") || hidden (*i)) {
 			continue;
 		}
 		++total_ctrls;
@@ -2132,7 +2166,7 @@ RouteTimeAxisView::add_processor_to_subplugin_menu (std::weak_ptr<Processor> p)
 
 		string const& name = processor->describe_parameter (*i);
 
-		if (name == X_("hidden")) {
+		if (name == X_("hidden") || hidden (*i)) {
 			continue;
 		}
 
@@ -2191,7 +2225,7 @@ RouteTimeAxisView::add_processor_to_subplugin_menu (std::weak_ptr<Processor> p)
 	   GTK+.
 	*/
 
-	subplugin_menu.items().push_back (MenuElem (processor->name(), *rai->menu));
+	subplugin_menu.items().push_back (MenuElem (console ? _("Console") : processor->name(), *rai->menu));
 	rai->valid = true;
 }
 

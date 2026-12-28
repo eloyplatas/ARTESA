@@ -49,6 +49,7 @@
 #include "pbd/unwind.h"
 
 #include "ardour/artesa_console.h"
+#include "ardour/artesa_console_channel.h"
 #include "ardour/artesa_fx_bypass.h"
 #include "ardour/amp.h"
 #include "ardour/artesa_live_output.h"
@@ -324,6 +325,12 @@ Route::init ()
 				_("Lrs"), _("Rrs"), _("Lfh"), _("Rfh"), _("Lrh"), _("Rrh"),
 				_("BinL"), _("BinR")
 				});
+	}
+
+	if (!is_monitor () && !is_auditioner () && !is_surround_master () && !is_foldbackbus ()) {
+		_console_channel.reset (new ArtesaConsoleChannel (_session, tdp, is_master ()));
+		_console_channel->set_owner (this);
+		_console_channel->activate ();
 	}
 
 	if (_presentation_info.flags() & PresentationInfo::FoldbackBus) {
@@ -623,6 +630,10 @@ Route::process_output_buffers (BufferSet& bufs,
 
 		_fx_bypass->after (proc.get (), bufs, nframes);
 
+		if (proc == _amp && _console_channel) {
+			_console_channel->run_post_fader (bufs, nframes);
+		}
+
 		if (re_inject_oob_data) {
 			write_out_of_band_data (bufs, nframes);
 		}
@@ -701,6 +712,9 @@ Route::bounce_process (BufferSet& buffers, samplepos_t start, samplecnt_t nframe
 			proc->run (buffers, start - latency, start - latency + nframes, 1.0, nframes, true);
 			buffers.set_count (proc->output_streams());
 			_fx_bypass->after (proc.get (), buffers, nframes);
+			if (proc == _amp && _console_channel) {
+				_console_channel->run_post_fader (buffers, nframes);
+			}
 			latency += proc->effective_latency ();
 		}
 
@@ -800,7 +814,7 @@ Route::run_route (samplepos_t start_sample, samplepos_t end_sample, pframes_t nf
 	fill_buffers_with_input (bufs, _input, nframes);
 
 	/* Artesa: a bus sums what the console got from its channels instead */
-	_console_strip->receive (_session.console (), *_input, bufs, nframes);
+	_console_strip->receive (_session.console (), *_input, bufs, nframes, _console_channel && is_master () ? _console_channel->value (ArtesaConsoleParam::In) > .5f ? _console_channel->value (ArtesaConsoleParam::MCMaster) : 1.f : 1.f);
 
 	/* filter captured data before meter sees it */
 	filter_input (bufs);
@@ -1538,7 +1552,7 @@ Route::clear_processors (Placement p)
 bool
 Route::is_internal_processor (std::shared_ptr<Processor> p) const
 {
-	if (p == _amp || p == _meter || p == _main_outs || p == _delayline || p == _trim || p == _polarity || (_volume && p == _volume) || (_triggerbox && p == _triggerbox) || (_surround_return && p == _surround_return) || (_surround_send && p == _surround_send)) {
+	if (p == _amp || p == _meter || p == _main_outs || p == _delayline || p == _trim || p == _polarity || (_console_channel && p == _console_channel) || (_volume && p == _volume) || (_triggerbox && p == _triggerbox) || (_surround_return && p == _surround_return) || (_surround_send && p == _surround_send)) {
 		return true;
 	}
 	return false;
@@ -3654,6 +3668,11 @@ Route::set_processor_state (const XMLNode& node, int version)
 		} else if (prop->value() == "polarity") {
 			_polarity->set_state (**niter, version);
 			new_order.push_back (_polarity);
+		} else if (prop->value() == "console") {
+			if (_console_channel) {
+				_console_channel->set_state (**niter, version);
+				new_order.push_back (_console_channel);
+			}
 		} else if (prop->value() == "delay") {
 			// skip -- internal
 		} else if (prop->value() == "main-outs") {
@@ -3722,6 +3741,9 @@ Route::set_processor_state (const XMLNode& node, int version)
 		 */
 		if (_monitor_control) {
 			must_configure |= find (_processors.begin(), _processors.end(), _monitor_control) == _processors.end ();
+		}
+		if (_console_channel) {
+			must_configure |= find (_processors.begin(), _processors.end(), _console_channel) == _processors.end ();
 		}
 		if (_main_outs) {
 			must_configure |= find (_processors.begin(), _processors.end(), _main_outs) == _processors.end ();
@@ -5879,6 +5901,17 @@ Route::setup_invisible_processors ()
 		amp = find (new_processors.begin(), new_processors.end(), _amp);
 	}
 
+
+	/* Artesa: the channel strip of the console */
+
+	if (_console_channel) {
+		if (is_master ()) {
+			/* what the busses of the console are followed by, and then the plugins (a limiter...) */
+			new_processors.push_front (_console_channel);
+		} else {
+			new_processors.insert (amp, _console_channel);
+		}
+	}
 
 	/* Pre-fader METER */
 

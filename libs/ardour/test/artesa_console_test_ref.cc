@@ -52,22 +52,36 @@ namespace RefX3 {
 
 struct Reference {
 	virtual ~Reference () {}
-	virtual void run (std::vector<float>&) = 0;
+	virtual void run (std::vector<float>& l, std::vector<float>& r) = 0;
+	virtual void set (std::string const& name, float) = 0;
 };
 
 struct Plugin : public Reference {
-	Plugin (AudioEffectX* e) : fx (e) {}
+	Plugin (AudioEffectX* e, std::vector<char const*> const& n) : fx (e), names (n) {}
 	~Plugin () { delete fx; }
-	void run (std::vector<float>& v)
+
+	/** by the symbol in Artesa, in the order of the plugin; 0: not used there */
+	void set (std::string const& name, float v)
 	{
-		std::vector<double> l (v.begin (), v.end ()), r (l);
-		for (size_t i = 0; i + 256 <= v.size (); i += 256) {
-			double* p[2] = {&l[i], &r[i]};
-			fx->processDoubleReplacing (p, p, 256);
+		for (size_t i = 0; i < names.size (); ++i) {
+			if (names[i] && name == names[i]) {
+				fx->setParameter (i, v);
+			}
 		}
-		v.assign (l.begin (), l.end ());
 	}
-	AudioEffectX* fx;
+
+	void run (std::vector<float>& a, std::vector<float>& b)
+	{
+		std::vector<double> l (a.begin (), a.end ()), r (b.begin (), b.end ());
+		for (size_t i = 0; i + 64 <= a.size (); i += 64) {
+			double* p[2] = {&l[i], &r[i]};
+			fx->processDoubleReplacing (p, p, 64);
+		}
+		a.assign (l.begin (), l.end ());
+		b.assign (r.begin (), r.end ());
+	}
+	AudioEffectX*            fx;
+	std::vector<char const*> names;
 };
 
 Reference*
@@ -76,15 +90,18 @@ new_reference (std::string const& n, double rate)
 	reference_rate = rate;
 	AudioEffectX* e = 0;
 	if (n == "MC channel") {
-		e = new RefMCChannel::ConsoleMCChannel (0);
+		return new Plugin (new RefMCChannel::ConsoleMCChannel (0), {"mc-treble", "mc-mid-freq", "mc-mid-peak", "mc-bass"});
 	} else if (n == "MC buss") {
-		e = new RefMCBuss::ConsoleMCBuss (0);
+		return new Plugin (new RefMCBuss::ConsoleMCBuss (0), {"mc-master"});
 	} else if (n == "R channel" || n == "R buss") {
 		e = new RefR::ConsoleR (0);
 		e->setParameter (RefR::kParamMDE, n == "R buss");
-	} else {
-		e = new RefX3::ConsoleX3 (0);
-		e->setParameter (RefX3::kParamMDE, n == "X3 buss");
+		return new Plugin (e, {0, 0, "r-highpass", "r-drive", "r-comp", "r-attack", "r-release", "r-high", "r-high-freq", "r-high-q",
+		                       "r-mid", "r-mid-freq", "r-mid-q", "r-low", "r-low-freq", "r-low-q"});
 	}
-	return new Plugin (e);
+	e = new RefX3::ConsoleX3 (0);
+	e->setParameter (RefX3::kParamMDE, n == "X3 buss");
+	return new Plugin (e, {"x3-high", "x3-hmid", "x3-lmid", "x3-bass", "x3-high-freq", "x3-hmid-freq", "x3-lmid-freq", "x3-bass-freq",
+	                       "x3-thresh", "x3-attack", "x3-release", "x3-inv-wet", "x3-input", 0, 0, "x3-more",
+	                       "x3-lowpass", "x3-lowpass-q", "x3-highpass", "x3-highpass-q"});
 }

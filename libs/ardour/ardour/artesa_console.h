@@ -36,12 +36,13 @@ class Route;
 /** Artesa: analog console summing, built into every track, bus and the master.
  *
  * Three models, after Airwindows' ConsoleMC, ConsoleR and ConsoleX3 (Chris
- * Johnson, MIT license), at their default settings. In all of them every
- * channel is distorted by a curve and the bus undoes it: a single channel comes
- * back (nearly) as it was, several ones interact.
+ * Johnson, MIT license). In all of them every channel is distorted by a curve
+ * and the bus undoes it: a single channel comes back (nearly) as it was, several
+ * ones interact. This is about these curves; for the EQ and the rest see
+ * ArtesaConsoleChannel.
  *
- * The ports always carry the clean signal, so that hardware outputs, JACK
- * clients, meters and exported stems are not affected. What a route sends is
+ * The ports never carry the curve, so that hardware outputs, JACK clients,
+ * meters and exported stems are not affected. What a route sends is
  * encoded aside (post fader, pan and mute), and a bus sums and decodes that in
  * place of what arrived at its input ports.
  */
@@ -100,7 +101,7 @@ public:
 	void reset ();
 
 	void encode (ArtesaConsole::Model, double rate, float const* in, float* out, uint32_t n);
-	void decode (ArtesaConsole::Model, double rate, float* buf, uint32_t n);
+	void decode (ArtesaConsole::Model, double rate, float* buf, uint32_t n, double master = 1);
 
 private:
 	/* "derivative BIP" antialiasing: a gain out of what the distortion took away */
@@ -111,18 +112,13 @@ private:
 
 	template <bool encoding>
 	inline double curve (double);
-	inline double tape (double);
 
-	void mc_channel (double rate, float const* in, float* out, uint32_t n);
-	void mc_bus (double rate, float* buf, uint32_t n);
+	void mc_bus (double rate, float* buf, uint32_t n, double master);
 
 	Bip    _curve;
-	Bip    _tape;
-	double _treble[8];
-	double _mid[10];
-	double _avg[3];
 	double _sub[4];
 	double _last;
+	double _master; ///< gain; less than 0: not known yet
 	bool   _quiet; ///< nothing rings any more
 };
 
@@ -137,7 +133,7 @@ public:
 	void send (ArtesaConsole const&, IO&, pframes_t);
 
 	/** realtime: @p bufs were just read from the input ports; replace them */
-	void receive (ArtesaConsole const&, IO&, BufferSet& bufs, pframes_t);
+	void receive (ArtesaConsole const&, IO&, BufferSet& bufs, pframes_t, double master);
 
 	/* for ArtesaConsole::rewire() */
 
