@@ -199,6 +199,9 @@ make_track (Session* s, shared_ptr<Track> src, shared_ptr<Region> r, samplepos_t
 	if (!with_processing) {
 		copy_value (src->gain_control (), t->gain_control ());
 		copy_value (src->trim_control (), t->trim_control ());
+	} else {
+		/* the fader is part of the audio: not the level of a new track */
+		t->gain_control ()->set_value (GAIN_COEFF_UNITY, PBD::Controllable::NoGroup);
 	}
 
 	copy_output_connections (src, t);

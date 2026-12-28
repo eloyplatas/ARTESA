@@ -95,8 +95,10 @@ extern VST3PluginUI* create_mac_vst3_gui (std::shared_ptr<ARDOUR::PlugInsertBase
 #include "plugin_presets_ui.h"
 #include "plugin_ui.h"
 #include "artesa_ir_plugin_ui.h"
+#include "artesa_previo_ui.h"
 #include "jsfx_plugin_ui.h"
 #include "ardour/artesa_ir_plugin.h"
+#include "ardour/artesa_previo_plugin.h"
 #include "ardour/jsfx_plugin.h"
 #include "processor_box.h"
 #include "public_editor.h"
@@ -415,6 +417,14 @@ PluginUIWindow::create_jsfx_editor (std::shared_ptr<PlugInsertBase> pib)
 bool
 PluginUIWindow::create_artesa_editor (std::shared_ptr<PlugInsertBase> pib)
 {
+	if (std::shared_ptr<ArtesaPrevioPlugin> previo = std::dynamic_pointer_cast<ArtesaPrevioPlugin> (pib->plugin ())) {
+		ArtesaPrevioUI* pui = new ArtesaPrevioUI (pib, previo);
+		add (*pui);
+		_pluginui = pui;
+		pui->package (*this);
+		_pluginui->KeyboardFocused.connect (sigc::mem_fun (*this, &PluginUIWindow::keyboard_focused));
+		return true;
+	}
 	std::shared_ptr<ArtesaIRPlugin> air = std::dynamic_pointer_cast<ArtesaIRPlugin> (pib->plugin ());
 	if (!air) {
 		return false;

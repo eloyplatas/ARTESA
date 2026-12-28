@@ -57,8 +57,8 @@ Los nombres quedan separados de Ardour: ejecutable `artesa-9.x`, lanzador `artes
 - **Beatbox**, ventanas de prueba/depuración (canvas test, toolbar test, curvetest, evtest, idle-o-meter).
 - **Plugins incluidos**: los LV2 de Ardour (a-comp, a-delay, a-eq, a-exp, a-reverb, a-vapor y los instrumentos
   a-fluidsynth y Reasonable Synth) y 22 scripts Lua (los DSP y los que dependían de esos plugins).
-  Una pista MIDI necesita un instrumento tuyo para sonar. Los únicos efectos incluidos son los de respuestas a
-  impulso propios de Artesa (ver *Pantalla y Reverb IR*).
+  Una pista MIDI necesita un instrumento tuyo para sonar. Los únicos efectos incluidos son los propios de
+  Artesa (ver *Previo* y *Pantalla y Reverb IR*).
 - **Utilidades sin interfaz**: `headless/`, `luasession/`, `session_utils/`.
 
 ## Qué se ha añadido o mantenido
@@ -729,6 +729,53 @@ diálogo muestra los ajustes que se han usado, para copiarlos en tus propios plu
 mismos tokens que `tokenizers`, embeddings de CLAP a 4·10⁻⁷, sonoridad igual que
 pyloudnorm (10⁻¹⁴ LU), `firwin2` y `filtfilt` iguales que scipy, normalización de
 ITO-Master a 6·10⁻⁸ y cadena de efectos a 4·10⁻⁶ de dasp-pytorch/torchcomp.
+
+## Pistas nuevas: Previo y fader a -18 dB
+
+- **Fader:** las pistas nuevas, de audio o MIDI con instrumento, empiezan a -18 dB. Los buses empiezan a 0 dB, para no bajar dos veces lo
+  mismo. En una pista MIDI sin instrumento el fader escala la velocidad, así que también se queda a 0 dB. El valor es
+  `Session::new_track_fader_db`. *Bounce Track* con procesado deja la pista nueva a 0 dB, porque el nivel del fader ya está en el audio.
+- **Previo:** cada pista de audio nueva, mono o estéreo, lleva Previo como primer plugin, desactivado. Desactivado no gasta CPU ni añade
+  latencia. Las plantillas y las pistas duplicadas conservan lo suyo, y las sesiones que ya existen no cambian.
+
+### Previo
+
+El plugin Previo 0.4 de Eloy Platas, pasado a C++ y dentro del programa: no hace falta tener el VST3 ni Rust. Los mismos cuatro previos
+(Brit, N-Type, FSF, A-Type), tres motores (Standard, Circuit, Circuit HQ), sobremuestreo de 1x a 8x, compensación, delta, fase y dry/wet.
+*Bypass* no está: es el botón del propio plugin en el canal. Los ajustes guardados con el VST3 no se cargan aquí.
+
+- `libs/ardour/artesa_previo_dsp.cc` (señal), `artesa_previo_circuits.cc` (circuitos de Circuit HQ), `artesa_previo_plugin.cc` (plugin) y
+  `gtk2_ardour/artesa_previo_ui.cc` (ventana). Los previos se preparan en un hilo que comparten todas las instancias, la primera vez que se
+  activa cada una, y se cambian con un fundido de 20 ms.
+- `libs/ardour/test/artesa_previo_test.sh <código de Previo>` lo compara con el original.
+- Circuit HQ con mucha ganancia: cuando Brit y FSF recortan fuerte, el circuito original deja de converger en algunas muestras y puede
+  crujir. Le pasa igual al VST3.
+
+Los previos vienen de HybridEQ y los filtros de sobremuestreo, de OpenPluginSDK (MIT / Apache-2.0):
+
+```
+MIT License
+
+Copyright (c) 2026 Marcos Quirino Deida
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 ## Pantalla y Reverb IR (respuestas a impulso)
 

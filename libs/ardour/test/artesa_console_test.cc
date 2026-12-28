@@ -382,6 +382,7 @@ test_session ()
 
 		AudioTrackList atl = s->new_audio_track (2, 2, std::shared_ptr<RouteGroup> (), 1, "T" + std::to_string (t), PresentationInfo::max_order);
 		std::shared_ptr<AudioTrack> tr = atl.front ();
+		tr->gain_control ()->set_value (GAIN_COEFF_UNITY, PBD::Controllable::NoGroup); /* new tracks are at -18 dB */
 		SourceList srcs;
 		for (int c = 0; c < 2; ++c) {
 			srcs.push_back (SourceFactory::createExternal (DataType::AUDIO, *s, path, c, Source::Flag (0), true, false));

@@ -67,6 +67,7 @@
 #include "ardour/artesa_modulation.h"
 #include "ardour/amp.h"
 #include "ardour/analyser.h"
+#include "ardour/artesa_previo_plugin.h"
 #include "ardour/async_midi_port.h"
 #include "ardour/audio_buffer.h"
 #include "ardour/audio_port.h"
@@ -2943,6 +2944,11 @@ Session::new_midi_track (const ChanCount& input, const ChanCount& output, bool s
 				route_group->add (track);
 			}
 
+			if (instrument) {
+				/* without audio, the fader is for the velocity */
+				track->gain_control ()->set_value (dB_to_coefficient (new_track_fader_db), Controllable::NoGroup);
+			}
+
 			track->presentation_info ().set_trigger_track (trigger_visibility);
 
 			new_routes.push_back (track);
@@ -3212,6 +3218,8 @@ Session::new_audio_routes_tracks_bulk (RouteList& routes, AudioTrackList& tracks
 				route_group->add (track);
 			}
 
+			track->gain_control ()->set_value (dB_to_coefficient (new_track_fader_db), Controllable::NoGroup);
+
 			track->presentation_info ().set_trigger_track (trigger_visibility);
 
 			routes.push_back (track);
@@ -3265,9 +3273,29 @@ Session::new_audio_track (int input_channels, int output_channels, std::shared_p
 
 	if (!routes.empty ()) {
 		add_routes (routes, input_auto_connect, true, order);
+		add_previo_to_new_tracks (routes);
 	}
 
 	return tracks;
+}
+
+void
+Session::add_previo_to_new_tracks (RouteList const& new_routes)
+{
+	for (auto const& r : new_routes) {
+		uint32_t const n = r->n_inputs ().n_audio ();
+		if (n < 1 || n > 2) {
+			continue;
+		}
+		PluginPtr plugin = ArtesaPrevioPluginInfo ().load (*this);
+		if (!plugin) {
+			continue;
+		}
+		std::shared_ptr<Processor> pi (new PluginInsert (*this, *r, plugin));
+		if (r->add_processor (pi, PreFader, 0, false)) {
+			warning << string_compose (_("Cannot add Previo to \"%1\""), r->name ()) << endmsg;
+		}
+	}
 }
 
 /** Caller must not hold process lock.
