@@ -73,6 +73,7 @@ class RouteCommentEditor;
 namespace ARDOUR {
 
 struct ArtesaModTap;
+class ArtesaConsoleStrip;
 class ArtesaFXBypass;
 class Amp;
 class BeatBox;
@@ -547,6 +548,9 @@ public:
 	/** Artesa: let modulators listen to what goes through here, before mute */
 	void set_mod_tap (ArtesaModTap* t) { _mod_tap = t; }
 
+	/* Artesa: console summing (see ArtesaConsole) */
+	std::shared_ptr<ArtesaConsoleStrip> console_strip () const { return _console_strip; }
+
 	/* Artesa: hear it without its plugins (see ArtesaFXBypass) */
 	void set_fx_bypassed (bool);
 	bool fx_bypassed () const;
@@ -823,6 +827,7 @@ private:
 	bool    _in_sidechain_setup;
 	gain_t  _monitor_gain;
 	std::atomic<ArtesaModTap*> _mod_tap { 0 };
+	std::shared_ptr<ArtesaConsoleStrip> _console_strip;
 	std::unique_ptr<ArtesaFXBypass> _fx_bypass;
 	void use_fx_bypass ();
 

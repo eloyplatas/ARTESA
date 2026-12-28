@@ -30,6 +30,7 @@
 #include "pbd/compose.h"
 #include "pbd/file_utils.h"
 
+#include "ardour/artesa_console.h"
 #include "ardour/audio_port.h"
 #include "ardour/audioengine.h"
 #include "ardour/dB.h"
@@ -1060,6 +1061,29 @@ string const ids = "{\"type\":\"array\",\"items\":{\"type\":\"string\"}}";
 void
 register_session_tools ()
 {
+	add ("console/model", "Console summing",
+	     "The analog console emulation (after Airwindows) that sums all tracks, buses and the master of the session: off, console-mc (tightens "
+	     "the lows, coloured), console-r (saturates every channel) or console-x3 (single channels stay clean, only the sum changes). Without "
+	     "model: just reports.",
+	     "{\"type\":\"object\",\"properties\":{\"model\":{\"type\":\"string\",\"enum\":[\"off\",\"console-mc\",\"console-r\",\"console-x3\"]}},"
+	     "\"additionalProperties\":false}",
+	     [] (pt::ptree const& a, std::ostringstream& out, string& err) {
+		     Session* s = session ();
+		     if (!s) {
+			     err = "No session loaded";
+			     return false;
+		     }
+		     if (std::optional<string> m = get_str (a, "model")) {
+			     if (*m != ArtesaConsole::id (ArtesaConsole::from_id (*m))) {
+				     err = "model must be off, console-mc, console-r or console-x3";
+				     return false;
+			     }
+			     s->config.set_console_model (*m);
+		     }
+		     out << "{\"model\":" << q (s->config.get_console_model ()) << "}";
+		     return true;
+	     });
+
 	add ("export/presets", "Export presets", "List the export presets (formats: wav, FLAC, mp3, Ogg, CD, streaming...).",
 	     "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}", &export_presets);
 

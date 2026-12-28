@@ -153,6 +153,7 @@ private:
 	ArdourWidgets::ArdourButton   _clip_rec_enable;
 	ArdourWidgets::ArdourButton   _live_output_button; ///< Artesa: saving to disk, how long
 	ArdourWidgets::ArdourButton   _reference_button; ///< Artesa: A/B
+	ArdourWidgets::ArdourDropdown _console_selector; ///< Artesa: console summing
 	ArdourWidgets::ArdourButton   _cue_play_enable;
 	Gtk::HBox                     _left_hbox;
 	Gtk::HBox                     _transport_hbox;

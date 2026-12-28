@@ -105,6 +105,12 @@
       <menuitem action='Record'/>
       <menuitem action='ToggleClipRecording'/>
       <menuitem action='ToggleReference'/>
+      <menu action='artesa-console'>
+        <menuitem action='artesa-console-off'/>
+        <menuitem action='artesa-console-mc'/>
+        <menuitem action='artesa-console-r'/>
+        <menuitem action='artesa-console-x3'/>
+      </menu>
       <menuitem action='ToggleLink'/>
       <menuitem action='RecordPreroll'/>
       <menuitem action='RecordCountIn'/>

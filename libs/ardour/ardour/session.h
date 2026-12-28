@@ -132,6 +132,7 @@ namespace ARDOUR {
 
 class Amp;
 class AsyncMIDIPort;
+class ArtesaConsole;
 class AudioEngine;
 class AudioFileSource;
 class AudioRegion;
@@ -1379,6 +1380,9 @@ public:
 	void reconnect_ltc_output ();
 	void reconnect_click_output ();
 
+	/** Artesa: console summing; choose the model with config.set_console_model () */
+	ArtesaConsole& console () { return *_artesa_console; }
+
 	VCAManager& vca_manager() { return *_vca_manager; }
 	VCAManager* vca_manager_ptr() { return _vca_manager; }
 
@@ -2432,6 +2436,7 @@ private:
 
 	std::string _template_state_dir;
 
+	std::unique_ptr<ArtesaConsole> _artesa_console;
 	VCAManager* _vca_manager;
 
 	std::shared_ptr<Route> get_midi_nth_route_by_id (PresentationInfo::order_t n) const;

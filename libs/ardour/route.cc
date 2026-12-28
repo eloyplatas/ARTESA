@@ -48,6 +48,7 @@
 #include "pbd/types_convert.h"
 #include "pbd/unwind.h"
 
+#include "ardour/artesa_console.h"
 #include "ardour/artesa_fx_bypass.h"
 #include "ardour/amp.h"
 #include "ardour/artesa_live_output.h"
@@ -167,6 +168,7 @@ int
 Route::init ()
 {
 	_fx_bypass.reset (new ArtesaFXBypass (_session));
+	_console_strip.reset (new ArtesaConsoleStrip);
 
 	/* default master bus to use strict i/o */
 	if (is_singleton ()) {
@@ -797,6 +799,9 @@ Route::run_route (samplepos_t start_sample, samplepos_t end_sample, pframes_t nf
 
 	fill_buffers_with_input (bufs, _input, nframes);
 
+	/* Artesa: a bus sums what the console got from its channels instead */
+	_console_strip->receive (_session.console (), *_input, bufs, nframes);
+
 	/* filter captured data before meter sees it */
 	filter_input (bufs);
 
@@ -817,6 +822,9 @@ Route::run_route (samplepos_t start_sample, samplepos_t end_sample, pframes_t nf
 	/* run processor chain */
 
 	process_output_buffers (bufs, start_sample, end_sample, nframes, gain_automation_ok, run_disk_reader);
+
+	/* Artesa: what goes out through the ports, also by way of the console */
+	_console_strip->send (_session.console (), *_output, nframes);
 
 	/* Artesa: after everything the master does, save the mix to disk (never
 	 * the reference), then A/B with a reference track */

@@ -54,6 +54,7 @@
 #include "widgets/tooltips.h"
 
 #include "ardour/ardour.h"
+#include "ardour/artesa_console.h"
 #include "ardour/audioengine.h"
 #include "ardour/profile.h"
 #include "ardour/revision.h"
@@ -111,6 +112,12 @@ static const gchar *_record_mode_strings_[] = {
 };
 
 #define PX_SCALE(px) std::max((float)px, rintf((float)px * UIConfiguration::instance().get_ui_scale()))
+
+static std::string
+console_text (ArtesaConsole::Model m)
+{
+	return string_compose (_("Console: %1"), m == ArtesaConsole::Off ? _("Off") : std::string (ArtesaConsole::label (m)).substr (7));
+}
 
 ApplicationBar::ApplicationBar ()
 	: _have_layout (false)
@@ -282,6 +289,9 @@ ApplicationBar::on_parent_changed (Gtk::Widget*)
 	_table.attach (_clip_rec_enable, TCOL, 0, 1 , FILL, FILL, 3, 0);
 	++col;
 
+	_table.attach (_console_selector, TCOL, 0, 1 , FILL, SHRINK, 3, vpadding);
+	++col;
+
 	_table.attach (_reference_button, TCOL, 0, 1 , FILL, FILL, 3, 0);
 	_table.attach (_live_output_button, TCOL, 1, 2 , FILL, FILL, 3, 0);
 	++col;
@@ -350,6 +360,27 @@ ApplicationBar::on_parent_changed (Gtk::Widget*)
 		ArtesaLiveOutputUI::Changed.connect (upd);
 		upd ();
 	}
+	_console_selector.set_name ("mouse mode button"); /* the accent color when active */
+	{
+		std::vector<std::string> texts;
+		for (int m = ArtesaConsole::Off; m < ArtesaConsole::NModels; ++m) {
+			ArtesaConsole::Model const model = ArtesaConsole::Model (m);
+			texts.push_back (console_text (model));
+			_console_selector.add_menu_elem (MenuElem (texts.back (), [this, model] () {
+				if (_session) {
+					_session->config.set_console_model (ArtesaConsole::id (model));
+				}
+			}));
+		}
+		_console_selector.set_sizing_texts (texts);
+		_console_selector.set_active (texts.front ());
+		_console_selector.set_sensitive (false);
+	}
+	Gtkmm2ext::UI::instance ()->set_tip (_console_selector, _("<b>Console summing</b>: how tracks and buses are summed, in the whole session.\n"
+	                                                          "<b>Off</b>: plain digital sum.\n"
+	                                                          "<b>ConsoleMC</b>: tightens the lows, the busses and the master have a sound of their own.\n"
+	                                                          "<b>ConsoleR</b>: saturates every channel.\n"
+	                                                          "<b>ConsoleX3</b>: single channels stay clean, only their sum changes."));
 	_reference_button.set_no_show_all ();
 	_reference_button.set_name ("monitor button");
 	_reference_button.signal_clicked.connect ([] () { ReferenceAB::instance ().set_active (!ReferenceAB::instance ().active ()); });
@@ -384,6 +415,7 @@ ApplicationBar::on_parent_changed (Gtk::Widget*)
 	button_height_size_group->add_widget (_punch_in_button);
 	button_height_size_group->add_widget (_punch_out_button);
 	button_height_size_group->add_widget (_record_mode_selector);
+	button_height_size_group->add_widget (_console_selector);
 	button_height_size_group->add_widget (_latency_disable_button);
 	button_height_size_group->add_widget (_auto_return_button);
 
@@ -835,6 +867,8 @@ ApplicationBar::set_session (Session *s)
 		_basic_ui = 0;
 	}
 
+	_console_selector.set_sensitive (s != 0);
+
 	map_transport_state ();
 	session_latency_updated (true);
 
@@ -1018,6 +1052,12 @@ ApplicationBar::parameter_changed (std::string p)
 			/* changing sync source without a session is unlikely/impossible , except during startup */
 			_sync_button.set_text (TransportMasterManager::instance().current()->display_name());
 			UI::instance()->set_tip (_sync_button, X_("Waiting for session to load.."));
+		}
+	} else if (p == "console-model") {
+		if (_session) {
+			ArtesaConsole::Model const m = ArtesaConsole::from_id (_session->config.get_console_model ());
+			_console_selector.set_active (console_text (m));
+			_console_selector.set_active_state (m == ArtesaConsole::Off ? Gtkmm2ext::Off : Gtkmm2ext::ExplicitActive);
 		}
 	} else if (p == "show-mini-timeline") {
 		repack_transport_hbox ();

@@ -90,6 +90,7 @@
 #include "pbd/localtime_r.h"
 #include "pbd/unwind.h"
 
+#include "ardour/artesa_console.h"
 #include "ardour/artesa_warp.h"
 #include "ardour/analyser.h"
 #include "ardour/amp.h"
@@ -5282,6 +5283,8 @@ Session::config_changed (std::string p, bool ours)
 		if (follow && !transport_state_rolling() && !loading()) {
 			request_locate (transport_sample(), true);
 		}
+	} else if (p == "console-model") {
+		_artesa_console->set_model (ArtesaConsole::from_id (config.get_console_model ()));
 	} else if (p == "default-time-domain") {
 		Temporal::TimeDomain td = config.get_default_time_domain ();
 		set_time_domain (td);

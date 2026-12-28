@@ -32,6 +32,7 @@
 
 #include "temporal/tempo.h"
 
+#include "ardour/artesa_console.h"
 #include "ardour/artesa_modulation.h"
 #include "ardour/artesa_clips.h"
 #include "ardour/audioengine.h"
@@ -203,6 +204,7 @@ Session::no_roll (pframes_t nframes)
 	std::shared_ptr<RouteList const> r = routes.reader ();
 
 	ArtesaModulation::instance ().begin_cycle (*this, _transport_sample, nframes, false);
+	_artesa_console->begin_cycle (sample_rate (), nframes);
 
 	if (_click_io) {
 		_click_io->silence (nframes);
@@ -250,6 +252,7 @@ Session::process_routes (pframes_t nframes, bool& need_butler)
 	const samplepos_t end_sample = _transport_sample + floor (nframes * _transport_fsm->transport_speed());
 
 	ArtesaModulation::instance ().begin_cycle (*this, start_sample, nframes, true);
+	_artesa_console->begin_cycle (sample_rate (), nframes);
 
 	if (actively_recording ()) {
 		_capture_duration += nframes;

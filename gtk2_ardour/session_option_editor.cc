@@ -22,6 +22,7 @@
 
 #include "pbd/configuration.h"
 
+#include "ardour/artesa_console.h"
 #include "ardour/session.h"
 #include "ardour/transport_master_manager.h"
 
@@ -359,6 +360,23 @@ SessionOptionEditor::SessionOptionEditor (Session* s)
 			    ));
 
 	add_option (_("Meterbridge"), new OptionEditorBlank ());
+
+	/* Artesa: console summing */
+
+	add_option (_("Console"), new OptionEditorHeading (_("Console Summing")));
+
+	ComboOption<std::string>* cso = new ComboOption<std::string> (
+			"console-model",
+			_("Console model of all tracks, buses and the master"),
+			sigc::mem_fun (*_session_config, &SessionConfiguration::get_console_model),
+			sigc::mem_fun (*_session_config, &SessionConfiguration::set_console_model)
+			);
+
+	for (int m = ArtesaConsole::Off; m < ArtesaConsole::NModels; ++m) {
+		cso->add (ArtesaConsole::id (ArtesaConsole::Model (m)), ArtesaConsole::label (ArtesaConsole::Model (m)));
+	}
+
+	add_option (_("Console"), cso);
 
 	/* MIDI */
 

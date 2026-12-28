@@ -67,6 +67,7 @@
 #include "gui_thread.h"
 #include "actions.h"
 #include "artesa_fx_bypass_button.h"
+#include "ardour/artesa_console.h"
 #include "ardour/artesa_link.h"
 #include "artesa_link_ui.h"
 #include "artesa_live_output_dialog.h"
@@ -203,6 +204,7 @@ ARDOUR_UI::install_actions ()
 	act = ActionManager::register_action (main_menu_actions, X_("Cleanup"), _("Clean-up"));
 	ActionManager::write_sensitive_actions.push_back (act);
 	ActionManager::register_action (main_menu_actions, X_("Sync"), _("Sync"));
+	ActionManager::register_action (main_menu_actions, X_("artesa-console"), _("Console Summing"));
 	ActionManager::register_action (main_menu_actions, X_("TransportOptions"), _("Options"));
 	ActionManager::register_action (main_menu_actions, X_("WindowMenu"), _("Window"));
 	ActionManager::register_action (main_menu_actions, X_("MixerMenu"), _("Mixer"));
@@ -546,6 +548,17 @@ ARDOUR_UI::install_actions ()
 			ta->set_active (ARDOUR::TriggerBox::clip_recording ());
 		}
 	}, gui_context ());
+	/* Artesa: console summing; also to compare the models with shortcuts */
+	for (int m = ArtesaConsole::Off; m < ArtesaConsole::NModels; ++m) {
+		ArtesaConsole::Model const model = ArtesaConsole::Model (m);
+		act = ActionManager::register_action (transport_actions, string_compose (X_("artesa-%1"), model == ArtesaConsole::Off ? X_("console-off") : ArtesaConsole::id (model)).c_str (),
+		                                      string_compose (_("Console Summing: %1"), ArtesaConsole::label (model)).c_str (), [this, model] () {
+			if (_session) {
+				_session->config.set_console_model (ArtesaConsole::id (model));
+			}
+		});
+		ActionManager::session_sensitive_actions.push_back (act);
+	}
 	/* Artesa: hear the reference track instead of the mix */
 	act = ActionManager::register_action (transport_actions, X_("ToggleReference"), _("Mix / Reference (A/B)"), [] () {
 		ReferenceAB::instance ().set_active (!ReferenceAB::instance ().active ());

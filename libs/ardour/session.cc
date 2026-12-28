@@ -61,6 +61,7 @@
 #include "temporal/types_convert.h"
 
 #include "ardour/artesa_link.h"
+#include "ardour/artesa_console.h"
 #include "ardour/artesa_live_output.h"
 #include "ardour/artesa_midi_bindings.h"
 #include "ardour/artesa_modulation.h"
@@ -360,6 +361,7 @@ Session::Session (AudioEngine &eng,
 	, _scene_changer (0)
 	, _midi_ports (0)
 	, _mmc (0)
+	, _artesa_console (new ArtesaConsole)
 	, _vca_manager (new VCAManager (*this))
 	, _selection (new CoreSelection (*this))
 	, _global_locate_pending (false)
@@ -2605,6 +2607,8 @@ Session::resort_routes_using (std::shared_ptr<RouteList> r)
 	} else {
 		ok = false;
 	}
+
+	_artesa_console->rewire (*r, std::max<uint32_t> (get_block_size (), _engine.raw_buffer_size (DataType::AUDIO) / sizeof (Sample)));
 
 	/* now create IOPlugs graph-chains */
 	std::shared_ptr<IOPlugList const> io_plugins (_io_plugins.reader ());
