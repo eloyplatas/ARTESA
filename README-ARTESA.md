@@ -233,7 +233,8 @@ Se guarda con la sesión. Para que las sesiones nuevas empiecen con un modelo, e
 ### Tira de canal
 
 Botón *MC EQ*, *R EQ* o *X3 EQ* en cada canal del mezclador, azul cuando hay algo ajustado. Abre el panel, que sigue a la pista
-seleccionada. También en *Window → Console Channel Strip…*.
+seleccionada. También en *Window → Console Channel Strip…*. Con la consola en Off el botón dice *Console*, atenuado, y al pulsarlo se
+elige el modelo.
 
 - **Cada canal guarda ajustes separados para cada modelo.** Al volver a un modelo, vuelven los suyos.
 - *In* (o Ctrl+clic en el botón del mezclador) oye el canal como si todo estuviera por defecto.

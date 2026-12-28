@@ -115,6 +115,22 @@ model_text (ArtesaConsole::Model m)
 	return m == ArtesaConsole::Off ? _("Off") : string (ArtesaConsole::label (m));
 }
 
+/** choose the model of the session */
+void
+add_model_items (Gtk::Menu& menu, Session* s, bool with_off)
+{
+	using namespace Gtk::Menu_Helpers;
+	MenuList& items = menu.items ();
+	for (int i = with_off ? ArtesaConsole::Off : ArtesaConsole::MC; i < ArtesaConsole::NModels; ++i) {
+		ArtesaConsole::Model const m = ArtesaConsole::Model (i);
+		items.push_back (CheckMenuElem (model_text (m)));
+		Gtk::CheckMenuItem* c = static_cast<Gtk::CheckMenuItem*> (&items.back ());
+		c->set_draw_as_radio (true);
+		c->set_active (m == s->console ().model ());
+		c->signal_activate ().connect ([s, m] () { s->config.set_console_model (ArtesaConsole::id (m)); });
+	}
+}
+
 } // namespace
 
 void
@@ -771,9 +787,15 @@ ArtesaConsoleButton::update ()
 	}
 	ArtesaConsole::Model const m = _session->console ().model ();
 	if (m == ArtesaConsole::Off) {
-		hide ();
+		/* it only looks insensitive: a click offers the models */
+		set_text (_("Console"));
+		set_active_state (Gtkmm2ext::Off);
+		set_visual_state (Gtkmm2ext::VisualState (visual_state () | Gtkmm2ext::Insensitive));
+		set_tooltip (*this, _("The console is off. Click to choose a model, for the whole session."));
+		show ();
 		return;
 	}
+	set_visual_state (Gtkmm2ext::VisualState (visual_state () & ~Gtkmm2ext::Insensitive));
 	shared_ptr<ArtesaConsoleChannel> c   = r->console_channel ();
 	bool const                       off = c->available (P::In) && c->value (P::In) < .5f;
 	string const                     n   = string (ArtesaConsole::label (m)).substr (7);
@@ -782,7 +804,7 @@ ArtesaConsoleButton::update ()
 		set_text (_("MC bus"));
 	}
 	set_active_state (off || !c->touched () ? Gtkmm2ext::Off : Gtkmm2ext::ExplicitActive);
-	set_tooltip (*this, _("Channel strip of the console. Blue when something is set.\nClick to open it, Ctrl+click to switch its controls on and off.\nRight-click to copy, paste and reset."));
+	set_tooltip (*this, _("Channel strip of the console. Blue when something is set.\nClick to open it, Ctrl+click to switch its controls on and off.\nRight-click to copy, paste and reset, and for the model."));
 	show ();
 }
 
@@ -793,9 +815,20 @@ ArtesaConsoleButton::pressed (GdkEventButton* ev)
 	if (!r || !_session || !r->console_channel () || ev->type != GDK_BUTTON_PRESS) {
 		return true;
 	}
-	if (ev->button == 3) {
+	if (_session->console ().model () == ArtesaConsole::Off) {
+		if (ev->button == 1 || ev->button == 3) {
+			Gtk::Menu* m = ARDOUR_UI::instance ()->shared_popup_menu ();
+			add_model_items (*m, _session, false);
+			m->popup (ev->button, ev->time);
+		}
+	} else if (ev->button == 3) {
+		using namespace Gtk::Menu_Helpers;
 		Gtk::Menu* m = ARDOUR_UI::instance ()->shared_popup_menu ();
 		ArtesaConsoleWindow::add_menu_items (*m, r, _session);
+		Gtk::Menu* models = manage (new Gtk::Menu);
+		add_model_items (*models, _session, true);
+		m->items ().push_back (SeparatorElem ());
+		m->items ().push_back (MenuElem (_("Console of the Session"), *models));
 		m->popup (ev->button, ev->time);
 	} else if (ev->button == 1 && (ev->state & GDK_CONTROL_MASK)) {
 		shared_ptr<AutomationControl> ac = r->console_channel ()->control_for (P::In);
