@@ -1,18 +1,20 @@
-// Made by tools/cincel/jsfx2cpp.py from Cincel.jsfx 1.2.2. Don't change it here: change the JSFX and run it again.
+// Made by tools/cincel/jsfx2cpp.py from Cincel.jsfx 1.2.3. Don't change it here: change the JSFX and run it again.
 
 struct Spectrum_t {
-	double Show_Peaks = 0, alpha = 0, bin_freq0 = 0, bin_freq1 = 0, bin_freq2 = 0, bin_freq3 = 0, bin_freq4 = 0, bin_freq5 = 0;
-	double bin_freq6 = 0, bin_mag0 = 0, bin_mag1 = 0, bin_mag2 = 0, bin_mag3 = 0, bin_mag4 = 0, bin_mag5 = 0, bin_mag6 = 0;
-	double bin_peakfreq0 = 0, bin_peakfreq1 = 0, bin_peakfreq2 = 0, bin_peakfreq3 = 0, bin_peakfreq4 = 0, bin_peakfreq5 = 0, bin_peakfreq6 = 0, bin_peakmag0 = 0;
-	double bin_peakmag1 = 0, bin_peakmag2 = 0, bin_peakmag3 = 0, bin_peakmag4 = 0, bin_peakmag5 = 0, bin_peakmag6 = 0, bin_y0 = 0, bin_y1 = 0;
-	double bin_y2 = 0, bin_y3 = 0, bin_y4 = 0, bin_y5 = 0, bin_y6 = 0, blue = 0, bottom_margin = 0, ceiling = 0;
-	double default_a = 0, default_b = 0, default_g = 0, default_r = 0, end0 = 0, end1 = 0, end2 = 0, end3 = 0;
-	double end4 = 0, end5 = 0, end6 = 0, fftsize = 0, fftworkspace = 0, fill = 0, freq_log_max = 0, ghost_w = 0;
+	double Show_Peaks = 0, alpha = 0, bars = 0, bin_freq = 0, bin_freq0 = 0, bin_freq1 = 0, bin_freq2 = 0, bin_freq3 = 0;
+	double bin_freq4 = 0, bin_freq5 = 0, bin_freq6 = 0, bin_mag = 0, bin_mag0 = 0, bin_mag1 = 0, bin_mag2 = 0, bin_mag3 = 0;
+	double bin_mag4 = 0, bin_mag5 = 0, bin_mag6 = 0, bin_peakfreq = 0, bin_peakfreq0 = 0, bin_peakfreq1 = 0, bin_peakfreq2 = 0, bin_peakfreq3 = 0;
+	double bin_peakfreq4 = 0, bin_peakfreq5 = 0, bin_peakfreq6 = 0, bin_peakmag = 0, bin_peakmag0 = 0, bin_peakmag1 = 0, bin_peakmag2 = 0, bin_peakmag3 = 0;
+	double bin_peakmag4 = 0, bin_peakmag5 = 0, bin_peakmag6 = 0, bin_y = 0, bin_y0 = 0, bin_y1 = 0, bin_y2 = 0, bin_y3 = 0;
+	double bin_y4 = 0, bin_y5 = 0, bin_y6 = 0, blue = 0, bottom_margin = 0, ceiling = 0, default_a = 0, default_b = 0;
+	double default_g = 0, default_r = 0, end = 0, end0 = 0, end1 = 0, end2 = 0, end3 = 0, end4 = 0;
+	double end5 = 0, end6 = 0, fftsize = 0, fftworkspace = 0, fill = 0, freq_log_max = 0, ghost_style = 0, ghost_w = 0;
 	double green = 0, heat_b0 = 0, heat_g0 = 0, heat_r0 = 0, histsize = 0, last_time = 0, left_margin = 0, max_buffer = 0;
 	double max_fft_size = 0, max_freq = 0, mem_index = 0, min_freq = 0, noise_floor = 0, piano_y = 0, point_x = 0, point_y = 0;
-	double pos0 = 0, pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0, pos5 = 0, pos6 = 0, red = 0;
-	double right_margin = 0, samples0 = 0, samples1 = 0, samples2 = 0, samples3 = 0, samples4 = 0, samples5 = 0, samples6 = 0;
-	double small_mag = 0, smooth = 0, tilt = 0, top_margin = 0, window = 0, windowsize = 0, windowtype = 0;
+	double pos = 0, pos0 = 0, pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0, pos5 = 0, pos6 = 0;
+	double red = 0, right_margin = 0, samples = 0, samples0 = 0, samples1 = 0, samples2 = 0, samples3 = 0, samples4 = 0;
+	double samples5 = 0, samples6 = 0, small_mag = 0, smooth = 0, tilt = 0, top_margin = 0, window = 0, windowsize = 0;
+	double windowtype = 0;
 };
 
 struct MEMORY_t {
@@ -513,6 +515,14 @@ struct Ne2_t {
 	Aa_t aa;
 };
 
+struct Dial_freq_t {
+	double drag = 0, r = 0, v = 0, x = 0, y = 0;
+};
+
+struct Button_in_gain_t {
+	double db = 0, drag = 0, height = 0, type = 0, width = 0, x = 0, y = 0;
+};
+
 struct Agds_t {
 	double a1 = 0, a2 = 0, b0 = 0, b1 = 0, b2 = 0, z1 = 0, z2 = 0;
 };
@@ -538,25 +548,6 @@ struct Det2_t {
 	S3_t s9;
 };
 
-struct Filter2_t {
-	double curve = 0, domain = 0, fade_left = 0, goal = 0, idx = 0, n_run = 0, nrun = 0, op_run = 0;
-	double plan = 0, ramp_left = 0, tag = 0, wet = 0;
-};
-
-struct Gfx_band_t {
-	double dlive = 0;
-	Color_t color;
-	Det2_t det;
-	Filter2_t filter;
-};
-
-struct Ag_band_t {
-	double Gain = 0, Q = 0, dlive = 0, frequency = 0, type = 0;
-	Color_t color;
-	Det2_t det;
-	Filter2_t filter;
-};
-
 struct Op2_t {
 	double aF = 0, aT = 0;
 };
@@ -565,7 +556,7 @@ struct S4_t {
 	double aF = 0, aG = 0, aO = 0, aT = 0, aZ = 0;
 };
 
-struct Filter3_t {
+struct Filter2_t {
 	double curve = 0, domain = 0, fade_left = 0, goal = 0, idx = 0, n_run = 0, nrun = 0, op_run = 0;
 	double plan = 0, ramp_left = 0, tag = 0, wet = 0;
 	Op2_t op;
@@ -591,9 +582,80 @@ struct Filter3_t {
 	S4_t s9;
 };
 
+struct Gfx_band_t {
+	double Gain = 0, Q = 0, dlive = 0, frequency = 0, type = 0;
+	Color_t color;
+	Det2_t det;
+	Filter2_t filter;
+};
+
+struct Op3_t {
+	double P = 0, aF = 0, aT = 0, b = 0, c = 0, c2 = 0, sB = 0, sC = 0;
+	double sP = 0, tB = 0, tC = 0, tP = 0, z0a = 0, z0b = 0;
+};
+
+struct S5_t {
+	double D = 0, E = 0, E2 = 0, P = 0, Q = 0, aF = 0, aG = 0, aO = 0;
+	double aT = 0, aZ = 0, c = 0, c2 = 0, sC = 0, sD = 0, sE = 0, sP = 0;
+	double sQ = 0, tC = 0, tD = 0, tE = 0, tP = 0, tQ = 0, z0a = 0, z0b = 0;
+	double z1a = 0, z1b = 0;
+};
+
+struct Ghost_det_t {
+	double iter_step = 0, iter_t = 0, n_run = 0, n_target = 0, op_run = 0, op_target = 0;
+	Op3_t op;
+	S5_t s1;
+	S5_t s10;
+	S4_t s11;
+	S4_t s12;
+	S4_t s13;
+	S4_t s14;
+	S4_t s15;
+	S4_t s16;
+	S4_t s17;
+	S4_t s18;
+	S4_t s19;
+	S5_t s2;
+	S4_t s20;
+	S5_t s3;
+	S5_t s4;
+	S5_t s5;
+	S5_t s6;
+	S5_t s7;
+	S5_t s8;
+	S5_t s9;
+};
+
+struct Filter3_t {
+	double curve = 0, domain = 0, fade_left = 0, goal = 0, idx = 0, n_run = 0, nrun = 0, op_run = 0;
+	double plan = 0, ramp_left = 0, tag = 0, wet = 0;
+};
+
+struct Ag_band_t {
+	double Gain = 0, Q = 0, dlive = 0, frequency = 0, type = 0;
+	Color_t color;
+	Det2_t det;
+	Filter3_t filter;
+};
+
+struct Listen_filter_t {
+	double iter_step = 0, iter_t = 0, n_run = 0, n_target = 0, op_run = 0, op_target = 0;
+	Op3_t op;
+	S_t s1;
+	S_t s10;
+	S_t s2;
+	S_t s3;
+	S_t s4;
+	S_t s5;
+	S_t s6;
+	S_t s7;
+	S_t s8;
+	S_t s9;
+};
+
 struct Lpb_t {
 	double Gain = 0, Q = 0, frequency = 0, type = 0;
-	Filter3_t filter;
+	Filter2_t filter;
 };
 
 struct Ocd2L_t {

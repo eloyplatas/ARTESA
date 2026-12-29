@@ -1,4 +1,4 @@
-// Made by tools/cincel/jsfx2cpp.py from Cincel.jsfx 1.2.2. Don't change it here: change the JSFX and run it again.
+// Made by tools/cincel/jsfx2cpp.py from Cincel.jsfx 1.2.3. Don't change it here: change the JSFX and run it again.
 
 SLIDER (1, Stereo_Mode, 1, 0, 1, 1, "Stereo Mode", "Mid/Side,Left/Right")
 SLIDER (2, Quality, 1, 0, 2, 1, "Oversampling", "Off,2x,4x")

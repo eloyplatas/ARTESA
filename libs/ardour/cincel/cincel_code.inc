@@ -1,4 +1,4 @@
-// Made by tools/cincel/jsfx2cpp.py from Cincel.jsfx 1.2.2. Don't change it here: change the JSFX and run it again.
+// Made by tools/cincel/jsfx2cpp.py from Cincel.jsfx 1.2.3. Don't change it here: change the JSFX and run it again.
 
 /*
  * Initialise memory allocator
@@ -303,7 +303,278 @@ double pal_set (double t, double hex, double a)
 
 double theme_load ()
 {
-	return 0.0;
+	double h = 0, t = 0, hex = 0, a = 0;
+	(void) ({ double t_2 = s_theme_name; double t_3 = lit (0); double* t_4[] = {&t_2, &t_3}; api (A_strcpy, 2, t_4); });
+	h = (-1.0);
+	if (h >= 0.0) {
+		if (yes (0.0)) {
+			for (int t_5 = LOOPS; t_5 > 0; --t_5) {
+				if (!(file_avail () > 0.0)) { break; }
+				{ double t_6 = s_th_line; double t_7 = lit (1); double* t_8[] = {&t_6, &t_7}; api (A_strcpy, 2, t_8); };
+				str_trim (s_th_line);
+				if (!same (({ double t_9 = s_th_line; double t_10 = 0.0; double* t_11[] = {&t_9, &t_10}; api (A_str_getchar, 2, t_11); }), 35.0) && yes (({ double t_12 = lit (2); double t_13 = s_th_line; double t_14 = s_th_key; double t_15 = s_th_val; double* t_16[] = {&t_12, &t_13, &t_14, &t_15}; api (A_match, 4, t_16); }))) {
+					str_trim (s_th_key);
+					str_trim (s_th_val);
+					if (!yes (({ double t_17 = s_th_key; double t_18 = lit (3); double* t_19[] = {&t_17, &t_18}; api (A_strcmp, 2, t_19); }))) {
+						(void) ({ double t_20 = s_theme_name; double t_21 = s_th_val; double* t_22[] = {&t_20, &t_21}; api (A_strcpy, 2, t_22); });
+					} else {
+						t = pal_key (s_th_key);
+						a = 1.0;
+						if ((t >= 0.0) && (yes (({ double t_23 = lit (4); double t_24 = s_th_val; double* t_25[] = {&t_23, &t_24, &hex}; api (A_match, 3, t_25); })) || (yes (({ double t_26 = lit (5); double t_27 = s_th_val; double t_28 = s_th_rest; double* t_29[] = {&t_26, &t_27, &hex, &t_28}; api (A_match, 4, t_29); })) && yes (({ str_trim (s_th_rest); ({ double t_30 = lit (6); double t_31 = s_th_rest; double* t_32[] = {&t_30, &t_31, &a}; api (A_match, 3, t_32); }); }))))) {
+							pal_set (t, hex, least (most (a, 0.0), 1.0));
+						}
+					}
+				}
+			}
+		}
+		return 0.0;
+	}
+	return 0;
+}
+
+double str_trim (double str_)
+{
+	double a = 0, b = 0;
+	a = 0.0;
+	b = ({  double* t_33[] = {&str_}; api (A_strlen, 1, t_33); });
+	for (int t_34 = LOOPS; t_34 > 0; --t_34) {
+		if (!((a < b) && (({  double* t_35[] = {&str_, &a}; api (A_str_getchar, 2, t_35); }) <= 32.0))) { break; }
+		a += 1.0;
+	}
+	for (int t_36 = LOOPS; t_36 > 0; --t_36) {
+		if (!((b > a) && (({ double t_37 = (b - 1.0); double* t_38[] = {&str_, &t_37}; api (A_str_getchar, 2, t_38); }) <= 32.0))) { break; }
+		b -= 1.0;
+	}
+	return ({ double t_39 = (b - a); double* t_40[] = {&str_, &str_, &a, &t_39}; api (A_strcpy_substr, 4, t_40); });
+}
+
+/*
+ * Themes: Data/ReEQ2/theme.txt, written by the ReEQ2 Theme Editor script. One token per line,
+ * "key = #RRGGBB" with an optional alpha after it, "name = ..." and "#" comments. Unknown keys and
+ * malformed lines are skipped, and missing tokens keep their defaults.
+ */
+double pal_key (double k)
+{
+	if (!yes (({ double t_41 = lit (7); double* t_42[] = {&k, &t_41}; api (A_strcmp, 2, t_42); }))) {
+		return T_TEXT;
+	}
+	if (!yes (({ double t_43 = lit (8); double* t_44[] = {&k, &t_43}; api (A_strcmp, 2, t_44); }))) {
+		return T_TEXT_SECONDARY;
+	}
+	if (!yes (({ double t_45 = lit (9); double* t_46[] = {&k, &t_45}; api (A_strcmp, 2, t_46); }))) {
+		return T_TEXT_DIM;
+	}
+	if (!yes (({ double t_47 = lit (10); double* t_48[] = {&k, &t_47}; api (A_strcmp, 2, t_48); }))) {
+		return T_TEXT_FAINT;
+	}
+	if (!yes (({ double t_49 = lit (11); double* t_50[] = {&k, &t_49}; api (A_strcmp, 2, t_50); }))) {
+		return T_TEXT_DISABLED;
+	}
+	if (!yes (({ double t_51 = lit (12); double* t_52[] = {&k, &t_51}; api (A_strcmp, 2, t_52); }))) {
+		return T_BADGE_TEXT;
+	}
+	if (!yes (({ double t_53 = lit (13); double* t_54[] = {&k, &t_53}; api (A_strcmp, 2, t_54); }))) {
+		return T_BAR;
+	}
+	if (!yes (({ double t_55 = lit (14); double* t_56[] = {&k, &t_55}; api (A_strcmp, 2, t_56); }))) {
+		return T_CONTROL;
+	}
+	if (!yes (({ double t_57 = lit (15); double* t_58[] = {&k, &t_57}; api (A_strcmp, 2, t_58); }))) {
+		return T_CONTROL_HOVER;
+	}
+	if (!yes (({ double t_59 = lit (16); double* t_60[] = {&k, &t_59}; api (A_strcmp, 2, t_60); }))) {
+		return T_TILE;
+	}
+	if (!yes (({ double t_61 = lit (17); double* t_62[] = {&k, &t_61}; api (A_strcmp, 2, t_62); }))) {
+		return T_PANEL;
+	}
+	if (!yes (({ double t_63 = lit (18); double* t_64[] = {&k, &t_63}; api (A_strcmp, 2, t_64); }))) {
+		return T_POPOVER;
+	}
+	if (!yes (({ double t_65 = lit (19); double* t_66[] = {&k, &t_65}; api (A_strcmp, 2, t_66); }))) {
+		return T_SCRIM;
+	}
+	if (!yes (({ double t_67 = lit (20); double* t_68[] = {&k, &t_67}; api (A_strcmp, 2, t_68); }))) {
+		return T_HOVER_WASH;
+	}
+	if (!yes (({ double t_69 = lit (21); double* t_70[] = {&k, &t_69}; api (A_strcmp, 2, t_70); }))) {
+		return T_BORDER;
+	}
+	if (!yes (({ double t_71 = lit (22); double* t_72[] = {&k, &t_71}; api (A_strcmp, 2, t_72); }))) {
+		return T_BORDER_SUBTLE;
+	}
+	if (!yes (({ double t_73 = lit (23); double* t_74[] = {&k, &t_73}; api (A_strcmp, 2, t_74); }))) {
+		return T_BORDER_HOVER;
+	}
+	if (!yes (({ double t_75 = lit (24); double* t_76[] = {&k, &t_75}; api (A_strcmp, 2, t_76); }))) {
+		return T_DIAL_FACE;
+	}
+	if (!yes (({ double t_77 = lit (25); double* t_78[] = {&k, &t_77}; api (A_strcmp, 2, t_78); }))) {
+		return T_DIAL_FACE_LIT;
+	}
+	if (!yes (({ double t_79 = lit (26); double* t_80[] = {&k, &t_79}; api (A_strcmp, 2, t_80); }))) {
+		return T_DIAL_TRACK;
+	}
+	if (!yes (({ double t_81 = lit (27); double* t_82[] = {&k, &t_81}; api (A_strcmp, 2, t_82); }))) {
+		return T_DIAL_RIM;
+	}
+	if (!yes (({ double t_83 = lit (28); double* t_84[] = {&k, &t_83}; api (A_strcmp, 2, t_84); }))) {
+		return T_DIAL_EDGE;
+	}
+	if (!yes (({ double t_85 = lit (29); double* t_86[] = {&k, &t_85}; api (A_strcmp, 2, t_86); }))) {
+		return T_DIAL_POINTER;
+	}
+	if (!yes (({ double t_87 = lit (30); double* t_88[] = {&k, &t_87}; api (A_strcmp, 2, t_88); }))) {
+		return T_DIAL_SHADOW;
+	}
+	if (!yes (({ double t_89 = lit (31); double* t_90[] = {&k, &t_89}; api (A_strcmp, 2, t_90); }))) {
+		return T_METER_OK;
+	}
+	if (!yes (({ double t_91 = lit (32); double* t_92[] = {&k, &t_91}; api (A_strcmp, 2, t_92); }))) {
+		return T_METER_WARN;
+	}
+	if (!yes (({ double t_93 = lit (33); double* t_94[] = {&k, &t_93}; api (A_strcmp, 2, t_94); }))) {
+		return T_ACCENT;
+	}
+	if (!yes (({ double t_95 = lit (34); double* t_96[] = {&k, &t_95}; api (A_strcmp, 2, t_96); }))) {
+		return T_ACCENT_FILL;
+	}
+	if (!yes (({ double t_97 = lit (35); double* t_98[] = {&k, &t_97}; api (A_strcmp, 2, t_98); }))) {
+		return T_ACCENT_BORDER;
+	}
+	if (!yes (({ double t_99 = lit (36); double* t_100[] = {&k, &t_99}; api (A_strcmp, 2, t_100); }))) {
+		return T_SELECTED;
+	}
+	if (!yes (({ double t_101 = lit (37); double* t_102[] = {&k, &t_101}; api (A_strcmp, 2, t_102); }))) {
+		return T_DANGER;
+	}
+	if (!yes (({ double t_103 = lit (38); double* t_104[] = {&k, &t_103}; api (A_strcmp, 2, t_104); }))) {
+		return T_DANGER_FILL;
+	}
+	if (!yes (({ double t_105 = lit (39); double* t_106[] = {&k, &t_105}; api (A_strcmp, 2, t_106); }))) {
+		return T_DANGER_BORDER;
+	}
+	if (!yes (({ double t_107 = lit (40); double* t_108[] = {&k, &t_107}; api (A_strcmp, 2, t_108); }))) {
+		return T_CLIP;
+	}
+	if (!yes (({ double t_109 = lit (41); double* t_110[] = {&k, &t_109}; api (A_strcmp, 2, t_110); }))) {
+		return T_GRAPH_BG;
+	}
+	if (!yes (({ double t_111 = lit (42); double* t_112[] = {&k, &t_111}; api (A_strcmp, 2, t_112); }))) {
+		return T_GRAPH_BG_LOW;
+	}
+	if (!yes (({ double t_113 = lit (43); double* t_114[] = {&k, &t_113}; api (A_strcmp, 2, t_114); }))) {
+		return T_GRAPH_SHADE;
+	}
+	if (!yes (({ double t_115 = lit (44); double* t_116[] = {&k, &t_115}; api (A_strcmp, 2, t_116); }))) {
+		return T_GRID;
+	}
+	if (!yes (({ double t_117 = lit (45); double* t_118[] = {&k, &t_117}; api (A_strcmp, 2, t_118); }))) {
+		return T_GRID_DECADE;
+	}
+	if (!yes (({ double t_119 = lit (46); double* t_120[] = {&k, &t_119}; api (A_strcmp, 2, t_120); }))) {
+		return T_ZERO_LINE;
+	}
+	if (!yes (({ double t_121 = lit (47); double* t_122[] = {&k, &t_121}; api (A_strcmp, 2, t_122); }))) {
+		return T_DB_LABEL;
+	}
+	if (!yes (({ double t_123 = lit (48); double* t_124[] = {&k, &t_123}; api (A_strcmp, 2, t_124); }))) {
+		return T_AXIS_LABEL;
+	}
+	if (!yes (({ double t_125 = lit (49); double* t_126[] = {&k, &t_125}; api (A_strcmp, 2, t_126); }))) {
+		return T_CURVE;
+	}
+	if (!yes (({ double t_127 = lit (50); double* t_128[] = {&k, &t_127}; api (A_strcmp, 2, t_128); }))) {
+		return T_CURVE_MID;
+	}
+	if (!yes (({ double t_129 = lit (51); double* t_130[] = {&k, &t_129}; api (A_strcmp, 2, t_130); }))) {
+		return T_CURVE_SIDE;
+	}
+	if (!yes (({ double t_131 = lit (52); double* t_132[] = {&k, &t_131}; api (A_strcmp, 2, t_132); }))) {
+		return T_CURVE_LEFT;
+	}
+	if (!yes (({ double t_133 = lit (53); double* t_134[] = {&k, &t_133}; api (A_strcmp, 2, t_134); }))) {
+		return T_CURVE_RIGHT;
+	}
+	if (!yes (({ double t_135 = lit (54); double* t_136[] = {&k, &t_135}; api (A_strcmp, 2, t_136); }))) {
+		return T_BAND_AREA;
+	}
+	if (!yes (({ double t_137 = lit (55); double* t_138[] = {&k, &t_137}; api (A_strcmp, 2, t_138); }))) {
+		return T_HIGHLIGHT;
+	}
+	if (!yes (({ double t_139 = lit (56); double* t_140[] = {&k, &t_139}; api (A_strcmp, 2, t_140); }))) {
+		return T_NODE_EDGE;
+	}
+	if (!yes (({ double t_141 = lit (57); double* t_142[] = {&k, &t_141}; api (A_strcmp, 2, t_142); }))) {
+		return T_LISTEN;
+	}
+	if (!yes (({ double t_143 = lit (58); double* t_144[] = {&k, &t_143}; api (A_strcmp, 2, t_144); }))) {
+		return T_LISTEN_SHADOW;
+	}
+	if (!yes (({ double t_145 = lit (59); double* t_146[] = {&k, &t_145}; api (A_strcmp, 2, t_146); }))) {
+		return T_BAND1;
+	}
+	if (!yes (({ double t_147 = lit (60); double* t_148[] = {&k, &t_147}; api (A_strcmp, 2, t_148); }))) {
+		return T_BAND2;
+	}
+	if (!yes (({ double t_149 = lit (61); double* t_150[] = {&k, &t_149}; api (A_strcmp, 2, t_150); }))) {
+		return T_BAND3;
+	}
+	if (!yes (({ double t_151 = lit (62); double* t_152[] = {&k, &t_151}; api (A_strcmp, 2, t_152); }))) {
+		return T_BAND4;
+	}
+	if (!yes (({ double t_153 = lit (63); double* t_154[] = {&k, &t_153}; api (A_strcmp, 2, t_154); }))) {
+		return T_BAND5;
+	}
+	if (!yes (({ double t_155 = lit (64); double* t_156[] = {&k, &t_155}; api (A_strcmp, 2, t_156); }))) {
+		return T_BAND6;
+	}
+	if (!yes (({ double t_157 = lit (65); double* t_158[] = {&k, &t_157}; api (A_strcmp, 2, t_158); }))) {
+		return T_BAND7;
+	}
+	if (!yes (({ double t_159 = lit (66); double* t_160[] = {&k, &t_159}; api (A_strcmp, 2, t_160); }))) {
+		return T_BAND8;
+	}
+	if (!yes (({ double t_161 = lit (67); double* t_162[] = {&k, &t_161}; api (A_strcmp, 2, t_162); }))) {
+		return T_AN_FILL;
+	}
+	if (!yes (({ double t_163 = lit (68); double* t_164[] = {&k, &t_163}; api (A_strcmp, 2, t_164); }))) {
+		return T_AN_FILL_2;
+	}
+	if (!yes (({ double t_165 = lit (69); double* t_166[] = {&k, &t_165}; api (A_strcmp, 2, t_166); }))) {
+		return T_AN_LINE;
+	}
+	if (!yes (({ double t_167 = lit (70); double* t_168[] = {&k, &t_167}; api (A_strcmp, 2, t_168); }))) {
+		return T_AN_LINE_2;
+	}
+	if (!yes (({ double t_169 = lit (71); double* t_170[] = {&k, &t_169}; api (A_strcmp, 2, t_170); }))) {
+		return T_AN_HEAT_LOW;
+	}
+	if (!yes (({ double t_171 = lit (72); double* t_172[] = {&k, &t_171}; api (A_strcmp, 2, t_172); }))) {
+		return T_AN_HEAT_HIGH;
+	}
+	if (!yes (({ double t_173 = lit (73); double* t_174[] = {&k, &t_173}; api (A_strcmp, 2, t_174); }))) {
+		return T_AN_HEAT_2;
+	}
+	if (!yes (({ double t_175 = lit (74); double* t_176[] = {&k, &t_175}; api (A_strcmp, 2, t_176); }))) {
+		return T_AN_PRE_EQ;
+	}
+	if (!yes (({ double t_177 = lit (75); double* t_178[] = {&k, &t_177}; api (A_strcmp, 2, t_178); }))) {
+		return T_AN_PRE_EQ_2;
+	}
+	if (!yes (({ double t_179 = lit (76); double* t_180[] = {&k, &t_179}; api (A_strcmp, 2, t_180); }))) {
+		return T_AN_GHOST;
+	}
+	if (!yes (({ double t_181 = lit (77); double* t_182[] = {&k, &t_181}; api (A_strcmp, 2, t_182); }))) {
+		return T_AN_LISTEN;
+	}
+	if (!yes (({ double t_183 = lit (78); double* t_184[] = {&k, &t_183}; api (A_strcmp, 2, t_184); }))) {
+		return T_WORDMARK_RE;
+	}
+	if (!yes (({ double t_185 = lit (79); double* t_186[] = {&k, &t_185}; api (A_strcmp, 2, t_186); }))) {
+		return T_WORDMARK_EQ;
+	}
+	return -1.0;
 }
 
 /*
@@ -385,7 +656,39 @@ double an_set_color (double k, double t, double f)
 
 double settings_load ()
 {
-	return 0.0;
+	double h = 0, v = 0;
+	UI_Size_Default = UI_SIZE_INITIAL;
+	h = (-1.0);
+	if (h >= 0.0) {
+		if (yes (0.0)) {
+			for (int t_187 = LOOPS; t_187 > 0; --t_187) {
+				if (!(file_avail () > 0.0)) { break; }
+				{ double t_188 = s_st_line; double t_189 = lit (1); double* t_190[] = {&t_188, &t_189}; api (A_strcpy, 2, t_190); };
+				str_trim (s_st_line);
+				if (!same (({ double t_191 = s_st_line; double t_192 = 0.0; double* t_193[] = {&t_191, &t_192}; api (A_str_getchar, 2, t_193); }), 35.0) && yes (({ double t_194 = lit (2); double t_195 = s_st_line; double t_196 = s_st_key; double t_197 = s_st_val; double* t_198[] = {&t_194, &t_195, &t_196, &t_197}; api (A_match, 4, t_198); }))) {
+					str_trim (s_st_key);
+					str_trim (s_st_val);
+					if (!yes (({ double t_199 = s_st_key; double t_200 = lit (80); double* t_201[] = {&t_199, &t_200}; api (A_strcmp, 2, t_201); }))) {
+						v = 0.0;
+						UI_Size_Default = ((yes (({ double t_202 = lit (81); double t_203 = s_st_val; double* t_204[] = {&t_202, &t_203, &v}; api (A_match, 3, t_204); })) && yes (ui_size_valid (v))) ? v : UI_SIZE_INITIAL);
+					}
+				}
+			}
+		}
+		return 0.0;
+	}
+	return 0;
+}
+
+/*
+ * The UI size, in %. Data/ReEQ2/settings.txt, written by the ReEQ2 Theme Editor, holds the default for
+ * every instance as "ui_size = 125", with "#" comments. Sizes are 100, 125, 150, 175 and 200; with no
+ * file, or anything else, it's UI_SIZE_INITIAL. An instance on the default has UI_Size 0; one set in its
+ * Settings keeps that size.
+ */
+double ui_size_valid (double v)
+{
+	return ((((same (v, 100.0) || same (v, 125.0)) || same (v, 150.0)) || same (v, 175.0)) || same (v, 200.0)) ? 1.0 : 0.0;
 }
 
 /*
@@ -431,7 +734,7 @@ double ag_init_weights ()
 {
 	double i = 0, w = 0;
 	i = 0.0;
-	for (int t_2 = times (AG_POINTS); t_2 > 0; --t_2) {
+	for (int t_205 = times (AG_POINTS); t_205 > 0; --t_205) {
 		m (AG_Freq + i) = (20.0 * power (1000.0, (i / (AG_POINTS - 1.0))));
 		w = ((2.0 * 3.141592653589793) * (m (AG_Freq + i) / 48000.0));
 		m (AG_Weight + i) = ((m (AG_Freq + i) < (srate * 0.5)) ? (biquad_power (1.53512485958697, (-2.69169618940638), 1.19839281085285, (-1.69065929318241), 0.73248077421585, w) * biquad_power (1.0, (-2.0), 1.0, (-1.99004745483398), 0.99007225036621, w)) : 0.0);
@@ -776,7 +1079,7 @@ double ri_unpack64 (double base, double offset, char const* data, double count)
 {
 	double i = 0;
 	i = 0.0;
-	for (int t_3 = times (count); t_3 > 0; --t_3) {
+	for (int t_206 = times (count); t_206 > 0; --t_206) {
 		m (base + (offset + i)) = bin64 (data, (i * 8.0));
 		i += 1.0;
 	}
@@ -845,7 +1148,7 @@ double ri_unpack32 (double base, double offset, char const* data, double count)
 {
 	double i = 0;
 	i = 0.0;
-	for (int t_4 = times (count); t_4 > 0; --t_4) {
+	for (int t_207 = times (count); t_207 > 0; --t_207) {
 		m (base + (offset + i)) = bin32 (data, (i * 4.0));
 		i += 1.0;
 	}
@@ -3137,7 +3440,7 @@ double chr_init ()
 	CHR_TAPS = 31.0;
 	c = ((CHR_TAPS - 1.0) / 2.0);
 	i = 0.0;
-	for (int t_5 = times (CHR_TAPS); t_5 > 0; --t_5) {
+	for (int t_208 = times (CHR_TAPS); t_208 > 0; --t_208) {
 		x = (i - c);
 		w = ((0.42 - (0.5 * cos (((2.0 * 3.141592653589793) * (i / (CHR_TAPS - 1.0)))))) + (0.08 * cos (((4.0 * 3.141592653589793) * (i / (CHR_TAPS - 1.0))))));
 		m (CHR_FIR + i) = ((same (x, 0.0) ? 0.5 : (sin (((3.141592653589793 * x) * 0.5)) / (3.141592653589793 * x))) * w);
@@ -3271,7 +3574,7 @@ double os_halfband (double fir, double taps)
 	double i = 0, c = 0, x = 0, w = 0, r = 0;
 	c = ((taps - 1.0) / 2.0);
 	i = 0.0;
-	for (int t_6 = times (taps); t_6 > 0; --t_6) {
+	for (int t_209 = times (taps); t_209 > 0; --t_209) {
 		x = (i - c);
 		r = (x / c);
 		w = (os_i0 ((8.0 * sqrt (most ((1.0 - (r * r)), 0.0)))) / os_i0 (8.0));
@@ -3287,7 +3590,7 @@ double os_i0 (double x)
 	double s = 0, t = 0, k = 0;
 	s = (t = 1.0);
 	k = 1.0;
-	for (int t_7 = times (30.0); t_7 > 0; --t_7) {
+	for (int t_210 = times (30.0); t_210 > 0; --t_210) {
 		t *= square ((x / (2.0 * k)));
 		s += t;
 		k += 1.0;
@@ -3315,7 +3618,7 @@ template <class S> double os_bind (S& self, double k, double fir, double taps)
 	self.P = 0.0;
 	self.nz = (yes (self.par) ? ((taps + 1.0) / 2.0) : ((taps - 1.0) / 2.0));
 	i = 0.0;
-	for (int t_8 = times (self.nz); t_8 > 0; --t_8) {
+	for (int t_211 = times (self.nz); t_211 > 0; --t_211) {
 		m (self.fe + i) = (2.0 * m (fir + (yes (self.par) ? (2.0 * i) : ((2.0 * i) + 1.0))));
 		i += 1.0;
 	}
@@ -3342,14 +3645,14 @@ double ne_aa_setup ()
 	NE_AAH = h;
 	NE_AAK = ((ne_amp (0.001) - ne_amp ((-0.001))) / 0.002);
 	i = 0.0;
-	for (int t_9 = times (NE_AAN); t_9 > 0; --t_9) {
+	for (int t_212 = times (NE_AAN); t_212 > 0; --t_212) {
 		v = ((-NE_AAV) + (i * h));
 		m (NE_AAG + i) = (ne_amp (v) - (NE_AAK * v));
 		i += 1.0;
 	}
 	m (NE_AAF + 0.0) = 0.0;
 	i = 1.0;
-	for (int t_10 = times ((NE_AAN - 1.0)); t_10 > 0; --t_10) {
+	for (int t_213 = times ((NE_AAN - 1.0)); t_213 > 0; --t_213) {
 		v = ((-NE_AAV) + ((i - 0.5) * h));
 		m (NE_AAF + i) = (m (NE_AAF + (i - 1.0)) + ((h / 6.0) * ((m (NE_AAG + (i - 1.0)) + (4.0 * (ne_amp (v) - (NE_AAK * v)))) + m (NE_AAG + i))));
 		i += 1.0;
@@ -3376,7 +3679,7 @@ double chr2_set ()
 {
 	double m_ = 0;
 	m_ = 1.0;
-	for (int t_11 = times (2.0); t_11 > 0; --t_11) {
+	for (int t_214 = times (2.0); t_214 > 0; --t_214) {
 		m (CH2_D + m_) = (same (m_, 1.0) ? 0.55 : 1.25);
 		m (CH2_B + m_) = (same (m_, 1.0) ? 0.12 : 0.32);
 		m (CH2_T + m_) = chr2_tanh ((m (CH2_D + m_) * m (CH2_B + m_)));
@@ -3417,7 +3720,7 @@ double msd_window_table ()
 	double i = 0, u = 0, b = 0;
 	b = msd_i0 (MSD_BETA);
 	i = 0.0;
-	for (int t_12 = times ((MSD_WN + 2.0)); t_12 > 0; --t_12) {
+	for (int t_215 = times ((MSD_WN + 2.0)); t_215 > 0; --t_215) {
 		u = least ((i / MSD_WN), 1.0);
 		m (MSD_WT + i) = (msd_i0 ((MSD_BETA * sqrt (most ((1.0 - (u * u)), 0.0)))) / b);
 		i += 1.0;
@@ -3446,7 +3749,7 @@ double msd_i0 (double x)
 	acc = 1.0;
 	t = 1.0;
 	k = 1.0;
-	for (int t_13 = times (80.0); t_13 > 0; --t_13) {
+	for (int t_216 = times (80.0); t_216 > 0; --t_216) {
 		t *= square ((x / (2.0 * k)));
 		acc += t;
 		k += 1.0;
@@ -3515,7 +3818,7 @@ double tx_hf (double sr, double Ll, double c, double Rser, double RL)
 	TXH_A2 = (E * E);
 	f = (sr / 4.0);
 	ph = 0.0;
-	for (int t_14 = times (2.0); t_14 > 0; --t_14) {
+	for (int t_217 = times (2.0); t_217 > 0; --t_217) {
 		s2r = (-square (((2.0 * 3.141592653589793) * f)));
 		dr = ((((((s2r * Ll) * RL) * c) + Rser) + RL) / (Rser + RL));
 		di = (((2.0 * 3.141592653589793) * f) * ((Ll + ((Rser * RL) * c)) / (Rser + RL)));
@@ -3574,7 +3877,7 @@ double ne_setup (double sr)
 	NE_NORM = ((NE_R1 + NE_R2) / NE_R2);
 	l = (NE_IDC * NE_L0);
 	k = 0.0;
-	for (int t_15 = times (60.0); t_15 > 0; --t_15) {
+	for (int t_218 = times (60.0); t_218 > 0; --t_218) {
 		l -= ((ne_i0 (l) - NE_IDC) / ne_di0 (l));
 	}
 	NE_L0B = l;
@@ -4027,11 +4330,6 @@ double spectrum_reset_buffers ()
 	return spectrum.end6 = (spectrum.samples6 + spectrum.histsize);
 }
 
-double ui_size_valid (double v)
-{
-	return 0.0;
-}
-
 /*
  * ReEQ3 state with no slider, after the per-band arrays (write: 1 writes, 0 reads)
  */
@@ -4054,7 +4352,7 @@ double skip_tb_state ()
 	double v = 0;
 	v = 0.0;
 	file_var (v);
-	s_skip_s = "", 0.0;
+	{ double t_219 = s_skip_s; double t_220 = lit (1); double* t_221[] = {&t_219, &t_220}; api (A_strcpy, 2, t_221); };
 	file_var (v);
 	file_var (v);
 	file_var (v);
@@ -4073,7 +4371,7 @@ double skip_cl_state ()
 {
 	double v = 0;
 	v = 0.0;
-	for (int t_16 = times (6.0); t_16 > 0; --t_16) {
+	for (int t_222 = times (6.0); t_222 > 0; --t_222) {
 		file_var (v);
 	}
 	return 0;
@@ -4539,7 +4837,7 @@ template <class S> double ri_off (S& self)
 		m (AF_Requests + (self.idx * 8.0)) = 0.0;
 		AF_Pending = band (AF_Pending, (65535.0 - shl (1.0, self.idx)));
 	}
-	{ double& t_17 = m (self.plan + 0.0); t_17 = (m (self.plan + 1.0) = 0.0); };
+	{ double& t_223 = m (self.plan + 0.0); t_223 = (m (self.plan + 1.0) = 0.0); };
 	return ri_accept (self, 32.0);
 }
 
@@ -5659,7 +5957,7 @@ double ri_recipe (double plan, double type, double hz, double Q, double db, doub
 		fr = (slope + (1.0 - ord));
 		k = ((type <= 2.0) ? 0.0 : 1.0);
 		i = 0.0;
-		for (int t_18 = times (floor ((ord / 2.0))); t_18 > 0; --t_18) {
+		for (int t_224 = times (floor ((ord / 2.0))); t_224 > 0; --t_224) {
 			qq = (((type == 2.0) || (type == 6.0)) ? (0.5 / cos ((3.141592653589793 * ((((2.0 * i) + 1.0) + band (ord, 1.0)) / (2.0 * ord))))) : Q);
 			ri_record (plan, i, k, 2.0, hz, qq, 0.0);
 			i += 1.0;
@@ -5706,7 +6004,7 @@ double ri_recipe (double plan, double type, double hz, double Q, double db, doub
 	}
 	cs = 0.0;
 	i = 0.0;
-	for (int t_19 = times (n); t_19 > 0; --t_19) {
+	for (int t_225 = times (n); t_225 > 0; --t_225) {
 		r = ((plan + 4.0) + (i * 24.0));
 		cs += ((((m (r + 0.0) * 2.0) + m (r + 1.0)) + 1.0) * (i + 1.0));
 		i += 1.0;
@@ -5738,7 +6036,7 @@ double ri_steep_bell (double plan, double n, double hz, double qb, double db, do
 	m_ = floor (((ordn / 2.0) + 1e-06));
 	r = (ordn - (2.0 * m_));
 	i = 0.0;
-	for (int t_20 = times (m_); t_20 > 0; --t_20) {
+	for (int t_226 = times (m_); t_226 > 0; --t_226) {
 		qs = (0.5 / sin ((((2.0 * i) + 1.0) * (3.141592653589793 / (2.0 * ordn)))));
 		if ((n + 4.0) <= RI_MAX_SECTIONS) {
 			n = ri_bp_section (plan, n, hz, qb, qs, (2.0 * (db / ordn)));
@@ -5861,7 +6159,7 @@ double ri_hz_shelf (double plan, double n, double kind, double hz, double qmul, 
 	best = (-1.0);
 	bq = 0.0;
 	i = 0.0;
-	for (int t_21 = times (m_); t_21 > 0; --t_21) {
+	for (int t_227 = times (m_); t_227 > 0; --t_227) {
 		if (n < RI_MAX_SECTIONS) {
 			qs = (0.5 / sin ((((2.0 * i) + 1.0) * (3.141592653589793 / (2.0 * ordn)))));
 			ri_record (plan, n, kind, 2.0, hz, qs, (2.0 * (db / ordn)));
@@ -5915,7 +6213,7 @@ double ri_elliptic (double plan, double n, double lowcut, double hz)
 {
 	double i = 0, wz = 0, wp = 0, zt = 0, z = 0, P = 0, Q = 0;
 	i = 0.0;
-	for (int t_22 = times (6.0); t_22 > 0; --t_22) {
+	for (int t_228 = times (6.0); t_228 > 0; --t_228) {
 		wz = (same (i, 0.0) ? 1.178226043 : (same (i, 1.0) ? 1.2228577201 : (same (i, 2.0) ? 1.339572307 : (same (i, 3.0) ? 1.6171813514 : (same (i, 4.0) ? 2.3933713492 : 6.7111081179)))));
 		wp = (same (i, 0.0) ? 1.0108391369 : (same (i, 1.0) ? 0.9805341136 : (same (i, 2.0) ? 0.9104171646 : (same (i, 3.0) ? 0.7837274602 : (same (i, 4.0) ? 0.5901180044 : 0.3809733829)))));
 		zt = (same (i, 0.0) ? 0.0151430487 : (same (i, 1.0) ? 0.0521403628 : (same (i, 2.0) ? 0.1124072932 : (same (i, 3.0) ? 0.2241505128 : (same (i, 4.0) ? 0.4460232651 : 0.8642544265)))));
@@ -5955,7 +6253,7 @@ double ri_cut_fraction (double plan, double n, double lo, double hz, double a)
 	if (a > 0.005) {
 		j = 0.0;
 		f = (yes (lo) ? (hz * power (2.0, (-0.75))) : (hz * power (2.0, 0.75)));
-		for (int t_23 = LOOPS; t_23 > 0; --t_23) {
+		for (int t_229 = LOOPS; t_229 > 0; --t_229) {
 			if (!((n < RI_MAX_SECTIONS) && yes ((yes (lo) ? ((f >= 7.0) ? 1.0 : 0.0) : ((f <= 40000.0) ? 1.0 : 0.0))))) { break; }
 			ri_record (plan, n, (yes (lo) ? 4.0 : 3.0), 2.0, f, 0.55, ((-9.0) * a));
 			n += 1.0;
@@ -5977,7 +6275,7 @@ double ri_flat_tilt (double plan, double n, double hz, double db)
 		st = ((db / 5.0) * 1.5);
 		j = 0.0;
 		done_hi = (done_lo = 0.0);
-		for (int t_24 = LOOPS; t_24 > 0; --t_24) {
+		for (int t_230 = LOOPS; t_230 > 0; --t_230) {
 			if (!((n < RI_MAX_SECTIONS) && !(yes (done_hi) && yes (done_lo)))) { break; }
 			f = (hz * power (2.0, ((j + 0.5) * 1.5)));
 			if ((f <= 40000.0) && (n < RI_MAX_SECTIONS)) {
@@ -6041,7 +6339,7 @@ template <class S, class O0> double wf_curve_read (S& self, O0& out_o, double ba
 		offset = floor ((16.0 * (Gain - m (base + 8.0))));
 		a = m (dir + offset);
 		b = ((Gain >= m (base + ((8.0 + ((m (base + 0.0) - 1.0) * 40.0)) + 1.0))) ? m (base + 0.0) : (m (dir + (offset + 1.0)) + 1.0));
-		for (int t_25 = LOOPS; t_25 > 0; --t_25) {
+		for (int t_231 = LOOPS; t_231 > 0; --t_231) {
 			if (!((b - a) > 1.0)) { break; }
 			m_ = floor (((a + b) * 0.5));
 			if (Gain < m (base + (8.0 + (m_ * 40.0)))) {
@@ -6397,11 +6695,11 @@ template <class S> double ml_bind (S& self, double ax, double iv, double ct)
 template <class S> double ml_coord (S& self, double x)
 {
 	if ((!yes (self.valid) || ((x < self.lo) && (self.cell > 0.0))) || ((x >= self.hi) && ((self.cell + 2.0) < self.n))) {
-		for (int t_26 = LOOPS; t_26 > 0; --t_26) {
+		for (int t_232 = LOOPS; t_232 > 0; --t_232) {
 			if (!(((self.cell + 2.0) < self.n) && (x >= m (self.axis + (self.cell + 1.0))))) { break; }
 			self.cell += 1.0;
 		}
-		for (int t_27 = LOOPS; t_27 > 0; --t_27) {
+		for (int t_233 = LOOPS; t_233 > 0; --t_233) {
 			if (!((self.cell > 0.0) && (x < m (self.axis + self.cell)))) { break; }
 			self.cell -= 1.0;
 		}
@@ -6554,7 +6852,7 @@ template <class S> double na_anchor (S& self, double base, double x)
 		self.na_owner = base;
 		a = 0.0;
 		b = 75.0;
-		for (int t_28 = LOOPS; t_28 > 0; --t_28) {
+		for (int t_234 = LOOPS; t_234 > 0; --t_234) {
 			if (!((b - a) > 1.0)) { break; }
 			m_ = floor (((a + b) * 0.5));
 			if (x < m (base + m_)) {
@@ -6687,9 +6985,9 @@ template <class S, class O0> double wf_notch (S& self, O0& out_o, double bank, d
 	a = ((((table + 2.0) + nf) + nq) + (5.0 * ((i * nq) + j)));
 	u = (D = (k = (rho = (shape = 0.0))));
 	i = 0.0;
-	for (int t_29 = times (2.0); t_29 > 0; --t_29) {
+	for (int t_235 = times (2.0); t_235 > 0; --t_235) {
 		j = 0.0;
-		for (int t_30 = times (2.0); t_30 > 0; --t_30) {
+		for (int t_236 = times (2.0); t_236 > 0; --t_236) {
 			b = (a + (5.0 * ((i * nq) + j)));
 			weight = ((yes (i) ? df : (1.0 - df)) * (yes (j) ? dq : (1.0 - dq)));
 			u += (weight * m (b + 0.0));
@@ -6759,7 +7057,7 @@ double wf_axis (double ptr, double n, double x)
 	double lo = 0, hi = 0, mid = 0;
 	lo = 0.0;
 	hi = (n - 1.0);
-	for (int t_31 = LOOPS; t_31 > 0; --t_31) {
+	for (int t_237 = LOOPS; t_237 > 0; --t_237) {
 		if (!((hi - lo) > 1.0)) { break; }
 		mid = floor ((0.5 * (lo + hi)));
 		if (x < m (ptr + mid)) {
@@ -6956,7 +7254,7 @@ template <class S> double wf_spectral_blend (S& self, double low, double h0, dou
 		}
 	}
 	temp = ((wf_signed_cubic (lo, a, b, cc, D) <= 0.0) ? 1.0 : 0.0);
-	for (int t_32 = times (49.0); t_32 > 0; --t_32) {
+	for (int t_238 = times (49.0); t_238 > 0; --t_238) {
 		mid = sqrt ((lo * hi));
 		if (((wf_signed_cubic (mid, a, b, cc, D) <= 0.0) ? 1.0 : 0.0) == temp) {
 			lo = mid;
@@ -7544,11 +7842,11 @@ template <class S> double je_coordinate (S& self, double x)
 	if ((!yes (self.valid) || (x < self.lo)) || (x >= self.hi)) {
 		bin = bor (least (most (((x - m (self.axis + 0.0)) * self.Scale), 0.0), 63.0), 0.0);
 		self.cell = m (self.bins + bin);
-		for (int t_33 = LOOPS; t_33 > 0; --t_33) {
+		for (int t_239 = LOOPS; t_239 > 0; --t_239) {
 			if (!(((self.cell + 2.0) < self.n) && (x >= m (self.axis + (self.cell + 1.0))))) { break; }
 			self.cell += 1.0;
 		}
-		for (int t_34 = LOOPS; t_34 > 0; --t_34) {
+		for (int t_240 = LOOPS; t_240 > 0; --t_240) {
 			if (!((self.cell > 0.0) && (x < m (self.axis + self.cell)))) { break; }
 			self.cell -= 1.0;
 		}
@@ -9516,11 +9814,11 @@ template <class S> double fu_coordinate (S& self, double x)
 		return self.cell = (self.mix = 0.0);
 	}
 	if ((!yes (self.valid) || ((x < self.lo) && (self.cell > 0.0))) || ((x >= self.hi) && ((self.cell + 2.0) < self.n))) {
-		for (int t_35 = LOOPS; t_35 > 0; --t_35) {
+		for (int t_241 = LOOPS; t_241 > 0; --t_241) {
 			if (!(((self.cell + 2.0) < self.n) && (x >= m (self.axis + (self.cell + 1.0))))) { break; }
 			self.cell += 1.0;
 		}
-		for (int t_36 = LOOPS; t_36 > 0; --t_36) {
+		for (int t_242 = LOOPS; t_242 > 0; --t_242) {
 			if (!((self.cell > 0.0) && (x < m (self.axis + self.cell)))) { break; }
 			self.cell -= 1.0;
 		}
@@ -9700,11 +9998,11 @@ template <class S> double fb_coordinate (S& self, double x)
 		return self.cell = (self.mix = 0.0);
 	}
 	if ((!yes (self.valid) || ((x < self.lo) && (self.cell > 0.0))) || ((x >= self.hi) && ((self.cell + 2.0) < self.n))) {
-		for (int t_37 = LOOPS; t_37 > 0; --t_37) {
+		for (int t_243 = LOOPS; t_243 > 0; --t_243) {
 			if (!(((self.cell + 2.0) < self.n) && (x >= m (self.axis + (self.cell + 1.0))))) { break; }
 			self.cell += 1.0;
 		}
-		for (int t_38 = LOOPS; t_38 > 0; --t_38) {
+		for (int t_244 = LOOPS; t_244 > 0; --t_244) {
 			if (!((self.cell > 0.0) && (x < m (self.axis + self.cell)))) { break; }
 			self.cell -= 1.0;
 		}
@@ -10946,11 +11244,11 @@ template <class S> double rr_coordinate (S& self, double x)
 		return self.cell = (self.mix = 0.0);
 	}
 	if ((!yes (self.valid) || ((x < self.lo) && (self.cell > 0.0))) || ((x >= self.hi) && ((self.cell + 2.0) < self.n))) {
-		for (int t_39 = LOOPS; t_39 > 0; --t_39) {
+		for (int t_245 = LOOPS; t_245 > 0; --t_245) {
 			if (!(((self.cell + 2.0) < self.n) && (x >= m (self.axis + (self.cell + 1.0))))) { break; }
 			self.cell += 1.0;
 		}
-		for (int t_40 = LOOPS; t_40 > 0; --t_40) {
+		for (int t_246 = LOOPS; t_246 > 0; --t_246) {
 			if (!((self.cell > 0.0) && (x < m (self.axis + self.cell)))) { break; }
 			self.cell -= 1.0;
 		}
@@ -11169,11 +11467,11 @@ template <class S> double rrb_coordinate (S& self, double x)
 		return self.cell = (self.mix = 0.0);
 	}
 	if ((!yes (self.valid) || ((x < self.lo) && (self.cell > 0.0))) || ((x >= self.hi) && ((self.cell + 2.0) < self.n))) {
-		for (int t_41 = LOOPS; t_41 > 0; --t_41) {
+		for (int t_247 = LOOPS; t_247 > 0; --t_247) {
 			if (!(((self.cell + 2.0) < self.n) && (x >= m (self.axis + (self.cell + 1.0))))) { break; }
 			self.cell += 1.0;
 		}
-		for (int t_42 = LOOPS; t_42 > 0; --t_42) {
+		for (int t_248 = LOOPS; t_248 > 0; --t_248) {
 			if (!((self.cell > 0.0) && (x < m (self.axis + self.cell)))) { break; }
 			self.cell -= 1.0;
 		}
@@ -13500,11 +13798,11 @@ template <class S> double fp_coordinate (S& self, double x)
 		return self.cell = (self.mix = 0.0);
 	}
 	if ((!yes (self.valid) || ((x < self.lo) && (self.cell > 0.0))) || ((x >= self.hi) && ((self.cell + 2.0) < self.n))) {
-		for (int t_43 = LOOPS; t_43 > 0; --t_43) {
+		for (int t_249 = LOOPS; t_249 > 0; --t_249) {
 			if (!(((self.cell + 2.0) < self.n) && (x >= m (self.axis + (self.cell + 1.0))))) { break; }
 			self.cell += 1.0;
 		}
-		for (int t_44 = LOOPS; t_44 > 0; --t_44) {
+		for (int t_250 = LOOPS; t_250 > 0; --t_250) {
 			if (!((self.cell > 0.0) && (x < m (self.axis + self.cell)))) { break; }
 			self.cell -= 1.0;
 		}
@@ -19051,11 +19349,11 @@ template <class S> double wf_lookup (S& self, double tab, double side, double fe
 	dg = (gx - gi);
 	self.h_shift = (self.c_shift = (self.f_shift = 0.0));
 	i = 0.0;
-	for (int t_45 = times (2.0); t_45 > 0; --t_45) {
+	for (int t_251 = times (2.0); t_251 > 0; --t_251) {
 		j = 0.0;
-		for (int t_46 = times (least (2.0, nq)); t_46 > 0; --t_46) {
+		for (int t_252 = times (least (2.0, nq)); t_252 > 0; --t_252) {
 			k = 0.0;
-			for (int t_47 = times (least (2.0, ng)); t_47 > 0; --t_47) {
+			for (int t_253 = times (least (2.0, ng)); t_253 > 0; --t_253) {
 				weight = (((yes (i) ? df : (1.0 - df)) * (yes (j) ? dq : (1.0 - dq))) * (yes (k) ? dg : (1.0 - dg)));
 				word = m (values + (((((((fi + i) * nq) + qi) + j) * ng) + gi) + k));
 				upper = floor ((word / 4294967296.0));
@@ -19158,7 +19456,7 @@ template <class S> double ri_compute (S& self, double plan, double curve, double
 		r = (plan + 4.0);
 		ri_target (self, r, curve, m (r + 0.0), m (r + 1.0), m (r + 2.0), m (r + 3.0), m (r + 4.0), graphics);
 		if (n > 1.0) {
-			for (int t_48 = times ((n - 1.0)); t_48 > 0; --t_48) {
+			for (int t_254 = times ((n - 1.0)); t_254 > 0; --t_254) {
 				prev = r;
 				r += 24.0;
 				k = m (r + 0.0);
@@ -19435,7 +19733,7 @@ template <class S> double ivf_put_butterworth (S& self, double i, double t, doub
 	double j = 0, odd = 0;
 	odd = band (order, 1.0);
 	j = 0.0;
-	for (int t_49 = times (shr (order, 1.0)); t_49 > 0; --t_49) {
+	for (int t_255 = times (shr (order, 1.0)); t_255 > 0; --t_255) {
 		ivf_put (self, i, t, fc, cos ((3.141592653589793 * (((2.0 * (j + odd)) + (1.0 - odd)) / (2.0 * order)))), 1.0);
 		i += 1.0;
 		j += 1.0;
@@ -19520,7 +19818,7 @@ double ri_block_work ()
 {
 	double i = 0, b = 0, r = 0, curve = 0, valid = 0;
 	i = 0.0;
-	for (int t_50 = times (16.0); t_50 > 0; --t_50) {
+	for (int t_256 = times (16.0); t_256 > 0; --t_256) {
 		if (yes (band (AF_Pending, shl (1.0, i)))) {
 			r = (AF_Requests + (8.0 * i));
 			m (r + 6.0) += samplesblock;
@@ -19535,7 +19833,7 @@ double ri_block_work ()
 	}
 	if (AF_Job < 0.0) {
 		i = 0.0;
-		for (int t_51 = LOOPS; t_51 > 0; --t_51) {
+		for (int t_257 = LOOPS; t_257 > 0; --t_257) {
 			if (!((i < 16.0) && (AF_Job < 0.0))) { break; }
 			b = band ((AF_Next + i), 15.0);
 			r = (AF_Requests + (b * 8.0));
@@ -19662,7 +19960,7 @@ template <class S> double wf_curve_step (S& self)
 		safe3 = bg_safe (co3);
 		metric = (metric3 = 0.0);
 		node = 1.0;
-		for (int t_52 = times (7.0); t_52 > 0; --t_52) {
+		for (int t_258 = times (7.0); t_258 > 0; --t_258) {
 			t = (node * 0.125);
 			wf_design (self.bg_work, self.bg_ref, self.bank, self.notch, self.wide, self.kind, self.order, self.fc, self.Q, (self.a + (h * t)));
 			bg_poly (self.bg_eval, co, t);
@@ -19713,9 +20011,9 @@ template <class S> double wf_curve_step (S& self)
 	} else if (self.phase == 2.0) {
 		dir = ((self.base + 8.0) + (40.0 * self.count));
 		n = (ceil ((16.0 * (self.hi - self.lo))) + 1.0);
-		for (int t_53 = times (least (32.0, (n - self.di))); t_53 > 0; --t_53) {
+		for (int t_259 = times (least (32.0, (n - self.di))); t_259 > 0; --t_259) {
 			g = (self.lo + (self.di * 0.0625));
-			for (int t_54 = LOOPS; t_54 > 0; --t_54) {
+			for (int t_260 = LOOPS; t_260 > 0; --t_260) {
 				if (!(((self.dj + 1.0) < self.count) && (m (self.base + (8.0 + (40.0 * (self.dj + 1.0)))) <= g))) { break; }
 				self.dj += 1.0;
 			}
@@ -19778,32 +20076,32 @@ double bg_fit3 (double nodes, double co)
 	m (co + 1.0) = (((9.3665631459995 * (m (nodes + 12.0) - m (nodes + 0.0))) + ((-4.9442719099991645) * (m (nodes + 18.0) - m (nodes + 0.0)))) + (1.0000000000000009 * (m (nodes + 30.0) - m (nodes + 0.0))));
 	m (co + 2.0) = ((((-23.677398201998162) * (m (nodes + 12.0) - m (nodes + 0.0))) + (19.255106965997825 * (m (nodes + 18.0) - m (nodes + 0.0)))) + ((-4.42229123600034) * (m (nodes + 30.0) - m (nodes + 0.0))));
 	m (co + 3.0) = (((14.310835055998663 * (m (nodes + 12.0) - m (nodes + 0.0))) + ((-14.31083505599866) * (m (nodes + 18.0) - m (nodes + 0.0)))) + (4.422291236000339 * (m (nodes + 30.0) - m (nodes + 0.0))));
-	{ double& t_55 = m (co + 4.0); t_55 = (m (co + 5.0) = 0.0); };
+	{ double& t_261 = m (co + 4.0); t_261 = (m (co + 5.0) = 0.0); };
 	m (co + 6.0) = m (nodes + 1.0);
 	m (co + 7.0) = (((9.3665631459995 * (m (nodes + 13.0) - m (nodes + 1.0))) + ((-4.9442719099991645) * (m (nodes + 19.0) - m (nodes + 1.0)))) + (1.0000000000000009 * (m (nodes + 31.0) - m (nodes + 1.0))));
 	m (co + 8.0) = ((((-23.677398201998162) * (m (nodes + 13.0) - m (nodes + 1.0))) + (19.255106965997825 * (m (nodes + 19.0) - m (nodes + 1.0)))) + ((-4.42229123600034) * (m (nodes + 31.0) - m (nodes + 1.0))));
 	m (co + 9.0) = (((14.310835055998663 * (m (nodes + 13.0) - m (nodes + 1.0))) + ((-14.31083505599866) * (m (nodes + 19.0) - m (nodes + 1.0)))) + (4.422291236000339 * (m (nodes + 31.0) - m (nodes + 1.0))));
-	{ double& t_56 = m (co + 10.0); t_56 = (m (co + 11.0) = 0.0); };
+	{ double& t_262 = m (co + 10.0); t_262 = (m (co + 11.0) = 0.0); };
 	m (co + 12.0) = m (nodes + 2.0);
 	m (co + 13.0) = (((9.3665631459995 * (m (nodes + 14.0) - m (nodes + 2.0))) + ((-4.9442719099991645) * (m (nodes + 20.0) - m (nodes + 2.0)))) + (1.0000000000000009 * (m (nodes + 32.0) - m (nodes + 2.0))));
 	m (co + 14.0) = ((((-23.677398201998162) * (m (nodes + 14.0) - m (nodes + 2.0))) + (19.255106965997825 * (m (nodes + 20.0) - m (nodes + 2.0)))) + ((-4.42229123600034) * (m (nodes + 32.0) - m (nodes + 2.0))));
 	m (co + 15.0) = (((14.310835055998663 * (m (nodes + 14.0) - m (nodes + 2.0))) + ((-14.31083505599866) * (m (nodes + 20.0) - m (nodes + 2.0)))) + (4.422291236000339 * (m (nodes + 32.0) - m (nodes + 2.0))));
-	{ double& t_57 = m (co + 16.0); t_57 = (m (co + 17.0) = 0.0); };
+	{ double& t_263 = m (co + 16.0); t_263 = (m (co + 17.0) = 0.0); };
 	m (co + 18.0) = m (nodes + 3.0);
 	m (co + 19.0) = (((9.3665631459995 * (m (nodes + 15.0) - m (nodes + 3.0))) + ((-4.9442719099991645) * (m (nodes + 21.0) - m (nodes + 3.0)))) + (1.0000000000000009 * (m (nodes + 33.0) - m (nodes + 3.0))));
 	m (co + 20.0) = ((((-23.677398201998162) * (m (nodes + 15.0) - m (nodes + 3.0))) + (19.255106965997825 * (m (nodes + 21.0) - m (nodes + 3.0)))) + ((-4.42229123600034) * (m (nodes + 33.0) - m (nodes + 3.0))));
 	m (co + 21.0) = (((14.310835055998663 * (m (nodes + 15.0) - m (nodes + 3.0))) + ((-14.31083505599866) * (m (nodes + 21.0) - m (nodes + 3.0)))) + (4.422291236000339 * (m (nodes + 33.0) - m (nodes + 3.0))));
-	{ double& t_58 = m (co + 22.0); t_58 = (m (co + 23.0) = 0.0); };
+	{ double& t_264 = m (co + 22.0); t_264 = (m (co + 23.0) = 0.0); };
 	m (co + 24.0) = m (nodes + 4.0);
 	m (co + 25.0) = (((9.3665631459995 * (m (nodes + 16.0) - m (nodes + 4.0))) + ((-4.9442719099991645) * (m (nodes + 22.0) - m (nodes + 4.0)))) + (1.0000000000000009 * (m (nodes + 34.0) - m (nodes + 4.0))));
 	m (co + 26.0) = ((((-23.677398201998162) * (m (nodes + 16.0) - m (nodes + 4.0))) + (19.255106965997825 * (m (nodes + 22.0) - m (nodes + 4.0)))) + ((-4.42229123600034) * (m (nodes + 34.0) - m (nodes + 4.0))));
 	m (co + 27.0) = (((14.310835055998663 * (m (nodes + 16.0) - m (nodes + 4.0))) + ((-14.31083505599866) * (m (nodes + 22.0) - m (nodes + 4.0)))) + (4.422291236000339 * (m (nodes + 34.0) - m (nodes + 4.0))));
-	{ double& t_59 = m (co + 28.0); t_59 = (m (co + 29.0) = 0.0); };
+	{ double& t_265 = m (co + 28.0); t_265 = (m (co + 29.0) = 0.0); };
 	m (co + 30.0) = m (nodes + 5.0);
 	m (co + 31.0) = (((9.3665631459995 * (m (nodes + 17.0) - m (nodes + 5.0))) + ((-4.9442719099991645) * (m (nodes + 23.0) - m (nodes + 5.0)))) + (1.0000000000000009 * (m (nodes + 35.0) - m (nodes + 5.0))));
 	m (co + 32.0) = ((((-23.677398201998162) * (m (nodes + 17.0) - m (nodes + 5.0))) + (19.255106965997825 * (m (nodes + 23.0) - m (nodes + 5.0)))) + ((-4.42229123600034) * (m (nodes + 35.0) - m (nodes + 5.0))));
 	m (co + 33.0) = (((14.310835055998663 * (m (nodes + 17.0) - m (nodes + 5.0))) + ((-14.31083505599866) * (m (nodes + 23.0) - m (nodes + 5.0)))) + (4.422291236000339 * (m (nodes + 35.0) - m (nodes + 5.0))));
-	return ({ double& t_60 = m (co + 34.0); t_60 = (m (co + 35.0) = 0.0); });
+	return ({ double& t_266 = m (co + 34.0); t_266 = (m (co + 35.0) = 0.0); });
 }
 
 double bg_safe (double co)
@@ -19957,7 +20255,7 @@ double update_auto_gain ()
 	double b = 0, i = 0, changed = 0, pw = 0, gm_ = 0, gs = 0, group = 0, sum = 0, wsum = 0;
 	changed = 0.0;
 	b = 0.0;
-	for (int t_61 = times (NUM_BANDS); t_61 > 0; --t_61) {
+	for (int t_267 = times (NUM_BANDS); t_267 > 0; --t_267) {
 		if (!same (m (Band_Group + b), m (AG_Group + b)) || !same (m (Band_Enabled + b), m (AG_Enabled + b))) {
 			m (AG_Group + b) = m (Band_Group + b);
 			m (AG_Enabled + b) = m (Band_Enabled + b);
@@ -19973,10 +20271,10 @@ double update_auto_gain ()
 	if (yes (changed)) {
 		sum = (wsum = 0.0);
 		i = 0.0;
-		for (int t_62 = times (AG_POINTS); t_62 > 0; --t_62) {
+		for (int t_268 = times (AG_POINTS); t_268 > 0; --t_268) {
 			gm_ = (gs = 1.0);
 			b = 0.0;
-			for (int t_63 = times (NUM_BANDS); t_63 > 0; --t_63) {
+			for (int t_269 = times (NUM_BANDS); t_269 > 0; --t_269) {
 				if (same (m (Band_Enabled + b), BAND_STATE_ENABLED)) {
 					pw = m (AG_Power + ((b * AG_POINTS) + i));
 					group = m (Band_Group + b);
@@ -20068,7 +20366,7 @@ template <class S> double ag_measure (S& self, double b)
 	if (same (m (Band_Enabled + b), BAND_STATE_ENABLED)) {
 		band_set_meter (self, m (Band_Type + b), m (Band_Frequency + b), ((m (Band_Gain + b) * (Scale / 100.0)) * MixK), band_q_eff (b, ((m (Band_Gain + b) * (Scale / 100.0)) * MixK)), band_slope_eff (b));
 		i = 0.0;
-		for (int t_64 = times (AG_POINTS); t_64 > 0; --t_64) {
+		for (int t_270 = times (AG_POINTS); t_270 > 0; --t_270) {
 			m_ = ri_magnitude (self.filter, m (AG_Freq + i));
 			m (P + i) = (m_ * m_);
 			i += 1.0;
@@ -20102,7 +20400,7 @@ template <class S> double ri_magnitude (S& self, double hz)
 	}
 	i = 0.0;
 	power_ = 1.0;
-	for (int t_65 = times (m (self.plan + 0.0)); t_65 > 0; --t_65) {
+	for (int t_271 = times (m (self.plan + 0.0)); t_271 > 0; --t_271) {
 		r = ((self.plan + 4.0) + (24.0 * i));
 		n = ((y * square (((m (r + 14.0) * y) - (m (r + 15.0) * x)))) + (x * square (((m (r + 16.0) * y) - (m (r + 17.0) * x)))));
 		D = ((y * square (((m (r + 18.0) * y) - (m (r + 19.0) * x)))) + (x * square (((m (r + 20.0) * y) - (m (r + 21.0) * x)))));
@@ -20115,11 +20413,11 @@ template <class S> double ri_magnitude (S& self, double hz)
 // Per block: count samples and measure every PUB_HOP
 double pub_block ()
 {
-	if (({ double t_66 = (HD_Count += samplesblock); (t_66 >= HD_HOP); })) {
+	if (({ double t_272 = (HD_Count += samplesblock); (t_272 >= HD_HOP); })) {
 		HD_Count = 0.0;
 		hd_block ();
 	}
-	if (({ double t_67 = (Pub_Count += samplesblock); (t_67 >= PUB_HOP); })) {
+	if (({ double t_273 = (Pub_Count += samplesblock); (t_273 >= PUB_HOP); })) {
 		Pub_Count = 0.0;
 		pub_measure (PUB_RPOST, PUB_POST_DB, 0.5);
 		if (yes (EQM_Run) || yes (EQM_Capturing)) {
@@ -20146,11 +20444,11 @@ double hd_block ()
 	double h = 0, n = 0;
 	if (Pub_Slot >= 0.0) {
 		h = (GM_HD + (Pub_Slot * HD_SLOT));
-		if (({ double t_68 = time_precise (); (t_68 - gm (h)); }) < 1.5) {
+		if (({ double t_274 = time_precise (); (t_274 - gm (h)); }) < 1.5) {
 			n = gm ((h + 1.0));
 			n = ((n >= 16384.0) ? 16384.0 : ((n >= 8192.0) ? 8192.0 : ((n >= 4096.0) ? 4096.0 : 2048.0)));
 			hd_measure (n, (h + HD_SPEC));
-			{ double& t_69 = gm ((h + 2.0)); t_69 = time_precise (); };
+			{ double& t_275 = gm ((h + 2.0)); t_275 = time_precise (); };
 			return gm ((h + 3.0)) = n;
 		}
 		return 0;
@@ -20169,7 +20467,7 @@ double hd_measure (double n, double g)
 	if (!same (n, HD_WinN)) {
 		HD_WinN = n;
 		i = 0.0;
-		for (int t_70 = times (n); t_70 > 0; --t_70) {
+		for (int t_276 = times (n); t_276 > 0; --t_276) {
 			m (HD_WIN + i) = (0.5 - (0.5 * cos (((2.0 * 3.141592653589793) * (i / n)))));
 			i += 1.0;
 		}
@@ -20179,9 +20477,9 @@ double hd_measure (double n, double g)
 		P += HD_NMAX;
 	}
 	i = 0.0;
-	for (int t_71 = times (n); t_71 > 0; --t_71) {
+	for (int t_277 = times (n); t_277 > 0; --t_277) {
 		m (HD_FFT + i) = (m (HD_RING + P) * m (HD_WIN + i));
-		if (({ double t_72 = (P += 1.0); (t_72 >= HD_NMAX); })) {
+		if (({ double t_278 = (P += 1.0); (t_278 >= HD_NMAX); })) {
 			P = 0.0;
 		}
 		i += 1.0;
@@ -20190,14 +20488,14 @@ double hd_measure (double n, double g)
 	fft_permute (HD_FFT, (n / 2.0));
 	m (HD_FFT + 1.0) = 0.0;
 	k = 0.0;
-	for (int t_73 = times ((n / 2.0)); t_73 > 0; --t_73) {
+	for (int t_279 = times ((n / 2.0)); t_279 > 0; --t_279) {
 		m (HD_FFT + k) = (square (m (HD_FFT + (2.0 * k))) + square (m (HD_FFT + ((2.0 * k) + 1.0))));
 		k += 1.0;
 	}
 	df = (srate / n);
 	r = power (3000.0, (0.5 / (HD_PTS - 1.0)));
 	i = 0.0;
-	for (int t_74 = times (HD_PTS); t_74 > 0; --t_74) {
+	for (int t_280 = times (HD_PTS); t_280 > 0; --t_280) {
 		f = hd_freq (i);
 		if (f >= (srate * 0.5)) {
 			v = (-120.0);
@@ -20207,7 +20505,7 @@ double hd_measure (double n, double g)
 			if (kh >= kl) {
 				acc = 0.0;
 				k = kl;
-				for (int t_75 = times (((kh - kl) + 1.0)); t_75 > 0; --t_75) {
+				for (int t_281 = times (((kh - kl) + 1.0)); t_281 > 0; --t_281) {
 					acc = most (acc, m (HD_FFT + k));
 					k += 1.0;
 				}
@@ -20237,10 +20535,10 @@ double pub_measure (double ring, double out, double sm)
 	double i = 0, P = 0, k = 0, w = 0, f = 0, lo = 0, hi = 0, kl = 0, kh = 0, acc = 0, n = 0, v = 0, df = 0;
 	i = 0.0;
 	P = PUB_POS;
-	for (int t_76 = times (PUB_N); t_76 > 0; --t_76) {
+	for (int t_282 = times (PUB_N); t_282 > 0; --t_282) {
 		w = (0.5 - (0.5 * cos (((2.0 * 3.141592653589793) * (i / PUB_N)))));
 		m (PUB_FFT + i) = (m (ring + P) * w);
-		if (({ double t_77 = (P += 1.0); (t_77 >= PUB_N); })) {
+		if (({ double t_283 = (P += 1.0); (t_283 >= PUB_N); })) {
 			P = 0.0;
 		}
 		i += 1.0;
@@ -20250,7 +20548,7 @@ double pub_measure (double ring, double out, double sm)
 	m (PUB_FFT + 1.0) = 0.0;
 	df = (srate / PUB_N);
 	i = 0.0;
-	for (int t_78 = times (PUB_PTS); t_78 > 0; --t_78) {
+	for (int t_284 = times (PUB_PTS); t_284 > 0; --t_284) {
 		f = pub_freq (i);
 		lo = (f * power (2.0, (((-1.0) / 48.0) * 5.0)));
 		hi = (f * power (2.0, ((1.0 / 48.0) * 5.0)));
@@ -20259,7 +20557,7 @@ double pub_measure (double ring, double out, double sm)
 		acc = 0.0;
 		n = 0.0;
 		k = kl;
-		for (int t_79 = times (((kh - kl) + 1.0)); t_79 > 0; --t_79) {
+		for (int t_285 = times (((kh - kl) + 1.0)); t_285 > 0; --t_285) {
 			acc = most (acc, (square (m (PUB_FFT + (2.0 * k))) + square (m (PUB_FFT + ((2.0 * k) + 1.0)))));
 			k += 1.0;
 		}
@@ -20285,27 +20583,27 @@ double pub_publish ()
 	if ((Pub_Slot < 0.0) || !same (gm (((GM_REG + (Pub_Slot * GM_SLOT)) + 1.0)), Instance_Tag)) {
 		Pub_Slot = pub_claim ();
 	}
-	if ((((Pub_Slot >= 0.0) && !same (gm (((GM_REG + (Pub_Slot * GM_SLOT)) + 5.0)), Pub_RT)) && (({ double t_80 = time_precise (); (t_80 - gm ((GM_REG + (Pub_Slot * GM_SLOT)))); }) < 0.6)) && !same (gm (((GM_REG + (Pub_Slot * GM_SLOT)) + 5.0)), 0.0)) {
+	if ((((Pub_Slot >= 0.0) && !same (gm (((GM_REG + (Pub_Slot * GM_SLOT)) + 5.0)), Pub_RT)) && (({ double t_286 = time_precise (); (t_286 - gm ((GM_REG + (Pub_Slot * GM_SLOT)))); }) < 0.6)) && !same (gm (((GM_REG + (Pub_Slot * GM_SLOT)) + 5.0)), 0.0)) {
 		Instance_Tag = (floor (random (1000000000.0)) + 1.0);
 		Pub_Slot = pub_claim ();
 	}
 	if (Pub_Slot >= 0.0) {
 		b = (GM_REG + (Pub_Slot * GM_SLOT));
-		{ double& t_81 = gm (b); t_81 = time_precise (); };
+		{ double& t_287 = gm (b); t_287 = time_precise (); };
 		gm ((b + 5.0)) = Pub_RT;
 		pos = 0.0;
 		tr = 0.0;
 		gm ((b + 2.0)) = tr;
 		gm ((b + 3.0)) = pos;
-		n = least (double (s_instance_name.size ()), GM_NAME_LEN);
+		n = least (name_size (), GM_NAME_LEN);
 		gm ((b + 4.0)) = n;
 		i = 0.0;
-		for (int t_82 = times (n); t_82 > 0; --t_82) {
-			gm (((b + 8.0) + i)) = str_char (s_instance_name, i);
+		for (int t_288 = times (n); t_288 > 0; --t_288) {
+			gm (((b + 8.0) + i)) = name_char (i);
 			i += 1.0;
 		}
 		i = 0.0;
-		for (int t_83 = times (PUB_PTS); t_83 > 0; --t_83) {
+		for (int t_289 = times (PUB_PTS); t_289 > 0; --t_289) {
 			gm (((b + GM_SPEC) + i)) = m (PUB_POST_DB + i);
 			i += 1.0;
 		}
@@ -20321,7 +20619,7 @@ double pub_claim ()
 	now = time_precise ();
 	best = (-1.0);
 	i = 0.0;
-	for (int t_84 = LOOPS; t_84 > 0; --t_84) {
+	for (int t_290 = LOOPS; t_290 > 0; --t_290) {
 		if (!((i < GM_SLOTS) && (best < 0.0))) { break; }
 		if (same (gm (((GM_REG + (i * GM_SLOT)) + 1.0)), Instance_Tag)) {
 			best = i;
@@ -20329,7 +20627,7 @@ double pub_claim ()
 		i += 1.0;
 	}
 	i = 0.0;
-	for (int t_85 = LOOPS; t_85 > 0; --t_85) {
+	for (int t_291 = LOOPS; t_291 > 0; --t_291) {
 		if (!((best < 0.0) && (i < GM_SLOTS))) { break; }
 		b = (GM_REG + (i * GM_SLOT));
 		if (same (gm ((b + 1.0)), 0.0) || ((now - gm (b)) > 20.0)) {
@@ -20360,7 +20658,7 @@ double eqm_tick ()
 		return EQM_Status = 3.0;
 	}
 	i = 0.0;
-	for (int t_86 = times (PUB_PTS); t_86 > 0; --t_86) {
+	for (int t_292 = times (PUB_PTS); t_292 > 0; --t_292) {
 		m (EQM_SUM_IN + i) += power (10.0, (m (PUB_PRE_DB + i) / 10.0));
 		ref = (same (EQM_Src, 1.0) ? m (PUB_SC_DB + i) : (same (EQM_Src, 2.0) ? gm ((((GM_REG + (rb * GM_SLOT)) + GM_SPEC) + i)) : m (EQM_CAP + i)));
 		m (EQM_SUM_REF + i) += power (10.0, (ref / 10.0));
@@ -20375,9 +20673,9 @@ double pub_find (double tag)
 	double i = 0, r = 0;
 	r = (-1.0);
 	i = 0.0;
-	for (int t_87 = LOOPS; t_87 > 0; --t_87) {
+	for (int t_293 = LOOPS; t_293 > 0; --t_293) {
 		if (!((i < GM_SLOTS) && (r < 0.0))) { break; }
-		if (same (gm (((GM_REG + (i * GM_SLOT)) + 1.0)), tag) && (({ double t_88 = time_precise (); (t_88 - gm ((GM_REG + (i * GM_SLOT)))); }) < 30.0)) {
+		if (same (gm (((GM_REG + (i * GM_SLOT)) + 1.0)), tag) && (({ double t_294 = time_precise (); (t_294 - gm ((GM_REG + (i * GM_SLOT)))); }) < 30.0)) {
 			r = i;
 		}
 		i += 1.0;
@@ -20390,13 +20688,13 @@ double eqm_capture_tick ()
 {
 	double i = 0;
 	i = 0.0;
-	for (int t_89 = times (PUB_PTS); t_89 > 0; --t_89) {
+	for (int t_295 = times (PUB_PTS); t_295 > 0; --t_295) {
 		m (EQM_CAPSUM + i) += power (10.0, (m (PUB_PRE_DB + i) / 10.0));
 		i += 1.0;
 	}
 	EQM_CapCount += 1.0;
 	i = 0.0;
-	for (int t_90 = times (PUB_PTS); t_90 > 0; --t_90) {
+	for (int t_296 = times (PUB_PTS); t_296 > 0; --t_296) {
 		m (EQM_CAP + i) = (10.0 * log10 (((m (EQM_CAPSUM + i) / EQM_CapCount) + 1e-12)));
 		i += 1.0;
 	}
@@ -20478,7 +20776,7 @@ double lp_setup (double l)
 	LP_NB = (LP_L + 1.0);
 	LP_LAT = (LP_L + LP_D);
 	i = 0.0;
-	for (int t_91 = times (LP_L); t_91 > 0; --t_91) {
+	for (int t_297 = times (LP_L); t_297 > 0; --t_297) {
 		m (LP_WIN + i) = (0.5 - (0.5 * cos (((2.0 * 3.141592653589793) * (i / LP_L)))));
 		m (LP_IRWIN + i) = ((0.42 - (0.5 * cos (((2.0 * 3.141592653589793) * ((i + 0.5) / LP_L))))) + (0.08 * cos (((4.0 * 3.141592653589793) * ((i + 0.5) / LP_L)))));
 		i += 1.0;
@@ -20539,7 +20837,7 @@ double lp_design_pair (double ga, double gb, double ha, double hb, double gai, d
 	b = LP_DBUF;
 	if (gai >= 0.0) {
 		k = 0.0;
-		for (int t_92 = times (LP_NB); t_92 > 0; --t_92) {
+		for (int t_298 = times (LP_NB); t_298 > 0; --t_298) {
 			ar = m (ga + k);
 			ai = m (gai + k);
 			br = m (gb + k);
@@ -20558,7 +20856,7 @@ double lp_design_pair (double ga, double gb, double ha, double hb, double gai, d
 		}
 	} else {
 		k = 0.0;
-		for (int t_93 = times (LP_NB); t_93 > 0; --t_93) {
+		for (int t_299 = times (LP_NB); t_299 > 0; --t_299) {
 			m (b + (2.0 * k)) = m (ga + k);
 			m (b + ((2.0 * k) + 1.0)) = m (gb + k);
 			if ((k > 0.0) && (k < LP_L)) {
@@ -20575,7 +20873,7 @@ double lp_design_pair (double ga, double gb, double ha, double hb, double gai, d
 	memcpy (LP_SCBUF, b, (2.0 * LP_N));
 	memset (b, 0.0, (2.0 * LP_N));
 	n = 0.0;
-	for (int t_94 = times (LP_L); t_94 > 0; --t_94) {
+	for (int t_300 = times (LP_L); t_300 > 0; --t_300) {
 		kk = (n - LP_D);
 		if (kk < 0.0) {
 			kk += LP_N;
@@ -20588,7 +20886,7 @@ double lp_design_pair (double ga, double gb, double ha, double hb, double gai, d
 	fft (b, LP_N);
 	fft_permute (b, LP_N);
 	k = 0.0;
-	for (int t_95 = times (LP_NB); t_95 > 0; --t_95) {
+	for (int t_301 = times (LP_NB); t_301 > 0; --t_301) {
 		j = (same (k, 0.0) ? 0.0 : (LP_N - k));
 		zr = m (b + (2.0 * k));
 		zi = m (b + ((2.0 * k) + 1.0));
@@ -20666,7 +20964,7 @@ template <class S> double lp_fill (S& self, double b, double g)
 		th = (rot_band_deg (b) * (3.141592653589793 / 180.0));
 		fc = rot_corner (m (Band_Frequency + b), rot_band_deg (b));
 		k = 0.0;
-		for (int t_96 = times (LP_NB); t_96 > 0; --t_96) {
+		for (int t_302 = times (LP_NB); t_302 > 0; --t_302) {
 			m_ = (th * rot_w ((k * df), fc));
 			m (row + k) = cos (m_);
 			m (sh + k) = sin (m_);
@@ -20677,7 +20975,7 @@ template <class S> double lp_fill (S& self, double b, double g)
 		row = (LP_BMAG + (b * LP_ROW));
 		df = (srate / LP_N);
 		k = 0.0;
-		for (int t_97 = times (LP_NB); t_97 > 0; --t_97) {
+		for (int t_303 = times (LP_NB); t_303 > 0; --t_303) {
 			m (row + k) = ivf_analog_magnitude (self.filter, (k * df));
 			k += 1.0;
 		}
@@ -20685,7 +20983,7 @@ template <class S> double lp_fill (S& self, double b, double g)
 			band_set_visual (self, t, m (Band_Frequency + b), 12.0, band_q_eff (b, 12.0), m (Band_Slope + b));
 			sh = (LP_BSHAPE + (b * LP_ROW));
 			k = 0.0;
-			for (int t_98 = times (LP_NB); t_98 > 0; --t_98) {
+			for (int t_304 = times (LP_NB); t_304 > 0; --t_304) {
 				m_ = (20.0 * (log10 (most (ivf_analog_magnitude (self.filter, (k * df)), 1e-06)) / 12.0));
 				m (sh + k) = least (most (m_, 0.0), 1.0);
 				k += 1.0;
@@ -20907,7 +21205,7 @@ double nat_update ()
 	NAT_NB = ((NAT_NF / 2.0) + 1.0);
 	changed = ((yes (NAT_Changed) || !same (LP_N, NAT_LastN)) ? 1.0 : 0.0);
 	b = 0.0;
-	for (int t_99 = times (NUM_BANDS); t_99 > 0; --t_99) {
+	for (int t_305 = times (NUM_BANDS); t_305 > 0; --t_305) {
 		t = m (Band_Type + b);
 		on = (((same (m (Band_Enabled + b), BAND_STATE_ENABLED) && !yes (m (LP_Band + b))) && !same (t, FILTER_ALL_PASS)) ? 1.0 : 0.0);
 		sig = (b * 8.0);
@@ -20938,7 +21236,7 @@ double nat_update ()
 		nl = nat_group (0.0, NAT_EL);
 		nr = 0.0;
 		b = 0.0;
-		for (int t_100 = times (NUM_BANDS); t_100 > 0; --t_100) {
+		for (int t_306 = times (NUM_BANDS); t_306 > 0; --t_306) {
 			if (yes (m (NAT_Elig + b)) && same (m (Band_Group + b), 4.0)) {
 				nr = 1.0;
 			}
@@ -21022,7 +21320,7 @@ template <class S> double nat_row (S& self, double b)
 	df = (srate / NAT_NF);
 	row = (b * NAT_NBMAX);
 	k = 0.0;
-	for (int t_101 = times (NAT_NB); t_101 > 0; --t_101) {
+	for (int t_307 = times (NAT_NB); t_307 > 0; --t_307) {
 		f = (most (k, 0.25) * df);
 		D = ri_magnitude (self.filter, f);
 		a = ivf_analog_magnitude (self.filter, f);
@@ -21182,12 +21480,12 @@ double nat_group (double sel, double out)
 	memset (NAT_SP, 0.0, NAT_NB);
 	n = 0.0;
 	b = 0.0;
-	for (int t_102 = times (NUM_BANDS); t_102 > 0; --t_102) {
+	for (int t_308 = times (NUM_BANDS); t_308 > 0; --t_308) {
 		g = m (Band_Group + b);
 		if (yes (m (NAT_Elig + b)) && yes ((same (sel, 0.0) ? ((same (g, 0.0) || same (g, 3.0)) ? 1.0 : 0.0) : (same (sel, 1.0) ? ((same (g, 0.0) || same (g, 4.0)) ? 1.0 : 0.0) : (same (sel, 2.0) ? (same (g, 1.0) ? 1.0 : 0.0) : (same (g, 2.0) ? 1.0 : 0.0)))))) {
 			row = (b * NAT_NBMAX);
 			k = 0.0;
-			for (int t_103 = times (NAT_NB); t_103 > 0; --t_103) {
+			for (int t_309 = times (NAT_NB); t_309 > 0; --t_309) {
 				m (NAT_SD + k) += m (NAT_D + (row + k));
 				m (NAT_SA + k) += m (NAT_A + (row + k));
 				m (NAT_SP + k) += m (NAT_P + (row + k));
@@ -21201,7 +21499,7 @@ double nat_group (double sel, double out)
 		nf = NAT_NF;
 		buf = LP_DBUF;
 		k = 0.0;
-		for (int t_104 = times (NAT_NB); t_104 > 0; --t_104) {
+		for (int t_310 = times (NAT_NB); t_310 > 0; --t_310) {
 			m (buf + (2.0 * k)) = m (NAT_SD + k);
 			m (buf + ((2.0 * k) + 1.0)) = 0.0;
 			if ((k > 0.0) && (k < (nf / 2.0))) {
@@ -21218,7 +21516,7 @@ double nat_group (double sel, double out)
 		m (buf + nf) *= sC;
 		m (buf + (nf + 1.0)) = 0.0;
 		k = 1.0;
-		for (int t_105 = times (((nf / 2.0) - 1.0)); t_105 > 0; --t_105) {
+		for (int t_311 = times (((nf / 2.0) - 1.0)); t_311 > 0; --t_311) {
 			m (buf + (2.0 * k)) *= (2.0 * sC);
 			m (buf + ((2.0 * k) + 1.0)) = 0.0;
 			k += 1.0;
@@ -21229,7 +21527,7 @@ double nat_group (double sel, double out)
 		l0 = log (190.0);
 		l1 = log (3000.0);
 		k = 0.0;
-		for (int t_106 = times (LP_NB); t_106 > 0; --t_106) {
+		for (int t_312 = times (LP_NB); t_312 > 0; --t_312) {
 			f = (k * (srate / LP_N));
 			x = (f / (srate / nf));
 			i = least (floor (x), (NAT_NB - 2.0));
@@ -21251,7 +21549,7 @@ double nat_group (double sel, double out)
 		m (out + ((2.0 * LP_L) + 1.0)) = 0.0;
 	} else {
 		k = 0.0;
-		for (int t_107 = times (LP_NB); t_107 > 0; --t_107) {
+		for (int t_313 = times (LP_NB); t_313 > 0; --t_313) {
 			m (out + (2.0 * k)) = 1.0;
 			m (out + ((2.0 * k) + 1.0)) = 0.0;
 			k += 1.0;
@@ -21275,7 +21573,7 @@ double msr_rows ()
 		fm = rot_corner (MSR_Freq, MSR_Mid);
 		fs = rot_corner (MSR_Freq, MSR_Side);
 		k = 0.0;
-		for (int t_108 = times (LP_NB); t_108 > 0; --t_108) {
+		for (int t_314 = times (LP_NB); t_314 > 0; --t_314) {
 			m_ = (tm * rot_w ((k * df), fm));
 			m (MSR_CM + k) = cos (m_);
 			m (MSR_SM + k) = sin (m_);
@@ -21307,7 +21605,7 @@ double lp_build_c ()
 	memset (LP_M22I, 0.0, LP_NB);
 	sC = ((Scale / 100.0) * MixK);
 	b = 0.0;
-	for (int t_109 = times (NUM_BANDS); t_109 > 0; --t_109) {
+	for (int t_315 = times (NUM_BANDS); t_315 > 0; --t_315) {
 		if (yes (m (LP_Band + b))) {
 			g = m (Band_Group + b);
 			rot = (same (m (Band_Type + b), FILTER_PHASE_ROT) ? 1.0 : 0.0);
@@ -21318,7 +21616,7 @@ double lp_build_c ()
 				LP_CROSS = 1.0;
 			}
 			k = 0.0;
-			for (int t_110 = times (LP_NB); t_110 > 0; --t_110) {
+			for (int t_316 = times (LP_NB); t_316 > 0; --t_316) {
 				if (yes (rot)) {
 					lp_cmul (k, g, m (row + k), m (sh + k));
 				} else {
@@ -21335,7 +21633,7 @@ double lp_build_c ()
 	}
 	if (yes (MSR_Live)) {
 		k = 0.0;
-		for (int t_111 = times (LP_NB); t_111 > 0; --t_111) {
+		for (int t_317 = times (LP_NB); t_317 > 0; --t_317) {
 			lp_cmul (k, 1.0, m (MSR_CM + k), m (MSR_SM + k));
 			lp_cmul (k, 2.0, m (MSR_CS + k), m (MSR_SS + k));
 			k += 1.0;
@@ -21428,7 +21726,7 @@ double lp_build_r ()
 	lp_identity ();
 	sC = ((Scale / 100.0) * MixK);
 	b = 0.0;
-	for (int t_112 = times (NUM_BANDS); t_112 > 0; --t_112) {
+	for (int t_318 = times (NUM_BANDS); t_318 > 0; --t_318) {
 		if (yes (m (LP_Band + b))) {
 			g = m (Band_Group + b);
 			row = (LP_BMAG + (b * LP_ROW));
@@ -21438,7 +21736,7 @@ double lp_build_r ()
 				LP_CROSS = 1.0;
 			}
 			k = 0.0;
-			for (int t_113 = times (LP_NB); t_113 > 0; --t_113) {
+			for (int t_319 = times (LP_NB); t_319 > 0; --t_319) {
 				m_ = m (row + k);
 				if (sP >= 0.0) {
 					m_ *= exp ((((m (sP + k) * m (sh + k)) * sC) * 0.1151292546497023));
@@ -21481,7 +21779,7 @@ double nat_apply ()
 	double k = 0, h = 0, cmr = 0, cmi = 0, csr = 0, csi = 0, ar = 0, ai = 0, cr = 0, ci = 0, lar = 0, lai = 0, lcr = 0, lci = 0, rar = 0, rai = 0, rcr = 0, rci = 0, m11 = 0, m12 = 0, m21 = 0, m22 = 0, m11i = 0, m12i = 0, m21i = 0, m22i = 0;
 	if (yes (LP_Nat)) {
 		k = 0.0;
-		for (int t_114 = times (LP_NB); t_114 > 0; --t_114) {
+		for (int t_320 = times (LP_NB); t_320 > 0; --t_320) {
 			h = (2.0 * k);
 			cmr = m (NAT_EM + h);
 			cmi = m (NAT_EM + (h + 1.0));
@@ -21726,18 +22024,18 @@ template <class S> double band_dyn_tick (S& self, double b, double grp, double s
 		r = spl[1];
 	}
 	if (same (grp, 0.0)) {
-		x = ({ double t_115 = ivf_process0 (self.det, l); (t_115 * self.dnorm); });
+		x = ({ double t_321 = ivf_process0 (self.det, l); (t_321 * self.dnorm); });
 		self.dms0 += ((self.dkrms * ((x * x) - self.dms0)) + 1e-30);
 		if (same (b, Dyn_Listen)) {
 			Dyn_ListenL = x;
 		}
-		x = ({ double t_116 = ivf_process1 (self.det, r); (t_116 * self.dnorm); });
+		x = ({ double t_322 = ivf_process1 (self.det, r); (t_322 * self.dnorm); });
 		self.dms1 += ((self.dkrms * ((x * x) - self.dms1)) + 1e-30);
 		if (same (b, Dyn_Listen)) {
 			Dyn_ListenR = x;
 		}
 	} else {
-		x = ({ double t_117 = ivf_process0 (self.det, (same (grp, 1.0) ? ((l + r) * 0.5) : (same (grp, 2.0) ? ((l - r) * 0.5) : (same (grp, 3.0) ? l : r)))); (t_117 * self.dnorm); });
+		x = ({ double t_323 = ivf_process0 (self.det, (same (grp, 1.0) ? ((l + r) * 0.5) : (same (grp, 2.0) ? ((l - r) * 0.5) : (same (grp, 3.0) ? l : r)))); (t_323 * self.dnorm); });
 		self.dms0 += ((self.dkrms * ((x * x) - self.dms0)) + 1e-30);
 		if (same (b, Dyn_Listen)) {
 			Dyn_ListenL = (Dyn_ListenR = x);
@@ -23303,7 +23601,7 @@ template <class S> double band_post (S& self, double b, double grp)
 		m (Band_OfsL + (bo + x0)) = spl[0];
 		m (Band_OfsR + (bo + x0)) = spl[1];
 		buf = ((yes (sel) ? Band_OfsS : Band_OfsM) + bo);
-		ad = ({ double t_118 = ofs_sinc_read (b, buf, least (fabs (self.ofd), (OFS_N - 132.0))); (t_118 - m (buf + band ((x0 - MSD_C), (OFS_N - 1.0)))); });
+		ad = ({ double t_324 = ofs_sinc_read (b, buf, least (fabs (self.ofd), (OFS_N - 132.0))); (t_324 - m (buf + band ((x0 - MSD_C), (OFS_N - 1.0)))); });
 		spl[0] = (m (Band_OfsL + (bo + band ((x0 - MSD_C), (OFS_N - 1.0)))) + ad);
 		return spl[1] = (m (Band_OfsR + (bo + band ((x0 - MSD_C), (OFS_N - 1.0)))) + (yes (sel) ? (-ad) : ad));
 	}
@@ -23386,7 +23684,7 @@ double ofs_sinc_read (double b, double buf, double dd)
 		P = (OFS_W - i0);
 		acc = 0.0;
 		k = 0.0;
-		for (int t_119 = times (MSD_NT); t_119 > 0; --t_119) {
+		for (int t_325 = times (MSD_NT); t_325 > 0; --t_325) {
 			acc += (m (h + k) * m (buf + band ((P - k), (OFS_N - 1.0))));
 			k += 1.0;
 		}
@@ -23409,7 +23707,7 @@ double ofs_taps (double h, double mu)
 	sg = (yes (mod (MSD_C, 2.0)) ? 1.0 : (-1.0));
 	acc = 0.0;
 	k = 0.0;
-	for (int t_120 = times (MSD_NT); t_120 > 0; --t_120) {
+	for (int t_326 = times (MSD_NT); t_326 > 0; --t_326) {
 		t = ((k - MSD_C) - mu);
 		m (h + k) = ((sg * (sP / t)) * msd_win (t));
 		acc += m (h + k);
@@ -23417,7 +23715,7 @@ double ofs_taps (double h, double mu)
 		k += 1.0;
 	}
 	k = 0.0;
-	for (int t_121 = times (MSD_NT); t_121 > 0; --t_121) {
+	for (int t_327 = times (MSD_NT); t_327 > 0; --t_327) {
 		m (h + k) /= acc;
 		k += 1.0;
 	}
@@ -23447,17 +23745,17 @@ double lp_tick (double l, double r, double scl, double scr)
 		m (LP_SCL + LP_POS) = scl;
 		m (LP_SCR + LP_POS) = scr;
 	}
-	if (({ double t_122 = (LP_POS += 1.0); (t_122 >= LP_L); })) {
+	if (({ double t_328 = (LP_POS += 1.0); (t_328 >= LP_L); })) {
 		LP_POS = 0.0;
 	}
 	lp_ol = m (LP_OUTL + LP_OPOS);
 	lp_or = m (LP_OUTR + LP_OPOS);
 	m (LP_OUTL + LP_OPOS) = 0.0;
 	m (LP_OUTR + LP_OPOS) = 0.0;
-	if (({ double t_123 = (LP_OPOS += 1.0); (t_123 >= LP_N); })) {
+	if (({ double t_329 = (LP_OPOS += 1.0); (t_329 >= LP_N); })) {
 		LP_OPOS = 0.0;
 	}
-	if (({ double t_124 = (LP_HOPC += 1.0); (t_124 >= LP_H); })) {
+	if (({ double t_330 = (LP_HOPC += 1.0); (t_330 >= LP_H); })) {
 		LP_HOPC = 0.0;
 		return 1.0;
 	}
@@ -23475,10 +23773,10 @@ double lp_frame_in ()
 	b = LP_FBUF;
 	i = 0.0;
 	P = LP_POS;
-	for (int t_125 = times (LP_L); t_125 > 0; --t_125) {
+	for (int t_331 = times (LP_L); t_331 > 0; --t_331) {
 		m (b + (2.0 * i)) = (m (LP_INL + P) * m (LP_WIN + i));
 		m (b + ((2.0 * i) + 1.0)) = (m (LP_INR + P) * m (LP_WIN + i));
-		if (({ double t_126 = (P += 1.0); (t_126 >= LP_L); })) {
+		if (({ double t_332 = (P += 1.0); (t_332 >= LP_L); })) {
 			P = 0.0;
 		}
 		i += 1.0;
@@ -23491,10 +23789,10 @@ double lp_frame_in ()
 		if (yes (LP_WANT_SC)) {
 			i = 0.0;
 			P = LP_POS;
-			for (int t_127 = times (LP_L); t_127 > 0; --t_127) {
+			for (int t_333 = times (LP_L); t_333 > 0; --t_333) {
 				m (LP_SCBUF + (2.0 * i)) = (m (LP_SCL + P) * m (LP_WIN + i));
 				m (LP_SCBUF + ((2.0 * i) + 1.0)) = (m (LP_SCR + P) * m (LP_WIN + i));
-				if (({ double t_128 = (P += 1.0); (t_128 >= LP_L); })) {
+				if (({ double t_334 = (P += 1.0); (t_334 >= LP_L); })) {
 					P = 0.0;
 				}
 				i += 1.0;
@@ -23521,7 +23819,7 @@ double lp_levels (double buf, double out)
 	o2 = (o1 + LP_ROWL);
 	o3 = (o2 + LP_ROWL);
 	k = 0.0;
-	for (int t_129 = times (LP_NB); t_129 > 0; --t_129) {
+	for (int t_335 = times (LP_NB); t_335 > 0; --t_335) {
 		j = (same (k, 0.0) ? 0.0 : (LP_N - k));
 		zr = m (buf + (2.0 * k));
 		zi = m (buf + ((2.0 * k) + 1.0));
@@ -23549,7 +23847,7 @@ double lp_frame_dynamics ()
 	double b = 0, g = 0, changed = 0;
 	changed = 0.0;
 	b = 0.0;
-	for (int t_130 = times (NUM_BANDS); t_130 > 0; --t_130) {
+	for (int t_336 = times (NUM_BANDS); t_336 > 0; --t_336) {
 		if (yes (m (LP_Band + b)) && yes (m (LP_DynB + b))) {
 			if (yes (m (LP_Spec + b))) {
 				lp_spectral (b);
@@ -23595,7 +23893,7 @@ double lp_spectral (double b)
 		acc = 0.0;
 		m (LP_RPS + 0.0) = 0.0;
 		k = 0.0;
-		for (int t_131 = times (LP_NB); t_131 > 0; --t_131) {
+		for (int t_337 = times (LP_NB); t_337 > 0; --t_337) {
 			lvl = (same (g, 0.0) ? most (m (lv + k), m (lv + (LP_ROWL + k))) : (same (g, 1.0) ? m (lv + ((2.0 * LP_ROWL) + k)) : (same (g, 2.0) ? m (lv + ((3.0 * LP_ROWL) + k)) : (same (g, 3.0) ? m (lv + k) : m (lv + (LP_ROWL + k))))));
 			acc += power (10.0, (most (lvl, (-200.0)) / 10.0));
 			m (LP_RPS + (k + 1.0)) = acc;
@@ -23605,14 +23903,14 @@ double lp_spectral (double b)
 	if (!same (LP_TLT_N, LP_N)) {
 		LP_TLT_N = LP_N;
 		k = 0.0;
-		for (int t_132 = times (LP_NB); t_132 > 0; --t_132) {
+		for (int t_338 = times (LP_NB); t_338 > 0; --t_338) {
 			m (LP_TLT + k) = (3.0 * (log ((most ((k * df), 20.0) / 1000.0)) / log (2.0)));
 			k += 1.0;
 		}
 	}
 	lmax = (-150.0);
 	k = 0.0;
-	for (int t_133 = times (LP_NB); t_133 > 0; --t_133) {
+	for (int t_339 = times (LP_NB); t_339 > 0; --t_339) {
 		if (m (sh + k) > 0.02) {
 			lvl = (same (g, 0.0) ? most (m (lv + k), m (lv + (LP_ROWL + k))) : (same (g, 1.0) ? m (lv + ((2.0 * LP_ROWL) + k)) : (same (g, 2.0) ? m (lv + ((3.0 * LP_ROWL) + k)) : (same (g, 3.0) ? m (lv + k) : m (lv + (LP_ROWL + k))))));
 			if (yes (tilt) && !yes (resm)) {
@@ -23647,14 +23945,14 @@ double lp_spectral (double b)
 	if (!same (m (LP_KEYS + (2.0 * b)), key)) {
 		m (LP_KEYS + (2.0 * b)) = key;
 		k = i0;
-		for (int t_134 = times ((LP_NB - i0)); t_134 > 0; --t_134) {
+		for (int t_340 = times ((LP_NB - i0)); t_340 > 0; --t_340) {
 			m (den + k) = exp ((((-(log (((k + 1.0) / k)) / log (2.0))) / wo) * 3.0));
 			k += 1.0;
 		}
 	}
 	v = 0.0;
 	k = i0;
-	for (int t_135 = times ((LP_NB - i0)); t_135 > 0; --t_135) {
+	for (int t_341 = times ((LP_NB - i0)); t_341 > 0; --t_341) {
 		a = m (den + k);
 		v = ((range < 0.0) ? least (m (LP_TMP + k), (v * a)) : most (m (LP_TMP + k), (v * a)));
 		m (LP_TMP + k) = v;
@@ -23662,7 +23960,7 @@ double lp_spectral (double b)
 	}
 	v = 0.0;
 	k = (LP_NB - 1.0);
-	for (int t_136 = times ((LP_NB - i0)); t_136 > 0; --t_136) {
+	for (int t_342 = times ((LP_NB - i0)); t_342 > 0; --t_342) {
 		a = m (den + k);
 		v = ((range < 0.0) ? least (m (LP_TMP + k), (v * a)) : most (m (LP_TMP + k), (v * a)));
 		m (LP_TMP + k) = v;
@@ -23677,7 +23975,7 @@ double lp_spectral (double b)
 	if (yes (skw) && !same (LP_SK_N, LP_N)) {
 		LP_SK_N = LP_N;
 		k = 0.0;
-		for (int t_137 = times (LP_NB); t_137 > 0; --t_137) {
+		for (int t_343 = times (LP_NB); t_343 > 0; --t_343) {
 			f = least (most ((k * df), 20.0), 20000.0);
 			m (LP_SKA + k) = power ((1000.0 / f), 0.25);
 			m (LP_SKR + k) = power ((1000.0 / f), 0.15);
@@ -23690,7 +23988,7 @@ double lp_spectral (double b)
 	if (yes (skw) && !same (m (LP_KEYS + ((2.0 * b) + 1.0)), key)) {
 		m (LP_KEYS + ((2.0 * b) + 1.0)) = key;
 		k = 0.0;
-		for (int t_138 = times (LP_NB); t_138 > 0; --t_138) {
+		for (int t_344 = times (LP_NB); t_344 > 0; --t_344) {
 			m (atr + k) = (1.0 - exp (((-hop_ms) / most ((att_ms * m (LP_SKA + k)), 0.1))));
 			m (rlr + k) = (1.0 - exp (((-hop_ms) / most ((rel_ms * m (LP_SKR + k)), 1.0))));
 			k += 1.0;
@@ -23698,7 +23996,7 @@ double lp_spectral (double b)
 	}
 	worst = 0.0;
 	k = 0.0;
-	for (int t_139 = times (LP_NB); t_139 > 0; --t_139) {
+	for (int t_345 = times (LP_NB); t_345 > 0; --t_345) {
 		want = m (LP_TMP + k);
 		v = m (sP + k);
 		if (yes (skw)) {
@@ -23720,7 +24018,7 @@ double lp_frame_out ()
 	double k = 0, j = 0, i = 0, b = 0, zr = 0, zi = 0, wr = 0, wi = 0, xlr = 0, xli = 0, xrr = 0, xri = 0, h = 0, ylr = 0, yli = 0, yrr = 0, yri = 0, u = 0;
 	b = LP_FBUF;
 	k = 0.0;
-	for (int t_140 = times (LP_NB); t_140 > 0; --t_140) {
+	for (int t_346 = times (LP_NB); t_346 > 0; --t_346) {
 		j = (same (k, 0.0) ? 0.0 : (LP_N - k));
 		zr = m (b + (2.0 * k));
 		zi = m (b + ((2.0 * k) + 1.0));
@@ -23753,10 +24051,10 @@ double lp_frame_out ()
 	ifft (b, LP_N);
 	u = LP_OPOS;
 	i = 0.0;
-	for (int t_141 = times (LP_N); t_141 > 0; --t_141) {
+	for (int t_347 = times (LP_N); t_347 > 0; --t_347) {
 		m (LP_OUTL + u) += m (b + (2.0 * i));
 		m (LP_OUTR + u) += m (b + ((2.0 * i) + 1.0));
-		if (({ double t_142 = (u += 1.0); (t_142 >= LP_N); })) {
+		if (({ double t_348 = (u += 1.0); (t_348 >= LP_N); })) {
 			u = 0.0;
 		}
 		i += 1.0;
@@ -23776,7 +24074,7 @@ double lp_delay (double l, double r)
 	lp_dr = m (P + 1.0);
 	m (P + 0.0) = l;
 	m (P + 1.0) = r;
-	if (({ double t_143 = (LP_DPOS += 1.0); (t_143 >= n); })) {
+	if (({ double t_349 = (LP_DPOS += 1.0); (t_349 >= n); })) {
 		return LP_DPOS = 0.0;
 	}
 	return 0;
@@ -23821,12 +24119,12 @@ template <class S> double os_up (S& self, double x)
 {
 	double i = 0, j = 0, a = 0, h = 0;
 	self.P = (same (self.P, 0.0) ? (self.len - 1.0) : (self.P - 1.0));
-	{ double& t_144 = m (self.ha + self.P); t_144 = (m (self.ha + (self.P + self.len)) = x); };
+	{ double& t_350 = m (self.ha + self.P); t_350 = (m (self.ha + (self.P + self.len)) = x); };
 	h = (self.ha + self.P);
 	a = 0.0;
 	i = 0.0;
 	j = (self.nz - 1.0);
-	for (int t_145 = times (self.nh); t_145 > 0; --t_145) {
+	for (int t_351 = times (self.nh); t_351 > 0; --t_351) {
 		a += (m (self.fe + i) * (m (h + i) + m (h + j)));
 		i += 1.0;
 		j -= 1.0;
@@ -23844,14 +24142,14 @@ template <class S> double os_down (S& self, double a, double b)
 {
 	double i = 0, j = 0, o = 0, h = 0;
 	self.P = (same (self.P, 0.0) ? (self.len - 1.0) : (self.P - 1.0));
-	{ double& t_146 = m (self.ha + self.P); t_146 = (m (self.ha + (self.P + self.len)) = a); };
-	{ double& t_147 = m (self.hb + self.P); t_147 = (m (self.hb + (self.P + self.len)) = b); };
+	{ double& t_352 = m (self.ha + self.P); t_352 = (m (self.ha + (self.P + self.len)) = a); };
+	{ double& t_353 = m (self.hb + self.P); t_353 = (m (self.hb + (self.P + self.len)) = b); };
 	o = 0.0;
 	i = 0.0;
 	j = (self.nz - 1.0);
 	if (yes (self.par)) {
 		h = (self.ha + self.P);
-		for (int t_148 = times (self.nh); t_148 > 0; --t_148) {
+		for (int t_354 = times (self.nh); t_354 > 0; --t_354) {
 			o += (m (self.fe + i) * (m (h + i) + m (h + j)));
 			i += 1.0;
 			j -= 1.0;
@@ -23859,7 +24157,7 @@ template <class S> double os_down (S& self, double a, double b)
 		return 0.5 * (o + m (self.hb + (self.P + ((self.c + 1.0) / 2.0))));
 	}
 	h = ((self.hb + self.P) + 1.0);
-	for (int t_149 = times (self.nh); t_149 > 0; --t_149) {
+	for (int t_355 = times (self.nh); t_355 > 0; --t_355) {
 		o += (m (self.fe + i) * (m (h + i) + m (h + j)));
 		i += 1.0;
 		j -= 1.0;
@@ -23908,7 +24206,7 @@ double msd_tick (double l, double r)
 		P = (MSD_W - i0);
 		acc = 0.0;
 		k = 0.0;
-		for (int t_150 = times (MSD_NT); t_150 > 0; --t_150) {
+		for (int t_356 = times (MSD_NT); t_356 > 0; --t_356) {
 			acc += (m (MSD_H + k) * m (buf + band ((P - k), (MSD_RN - 1.0))));
 			k += 1.0;
 		}
@@ -23939,7 +24237,7 @@ double msd_taps (double mu)
 		sg = (yes (mod (MSD_C, 2.0)) ? 1.0 : (-1.0));
 		acc = 0.0;
 		k = 0.0;
-		for (int t_151 = times (MSD_NT); t_151 > 0; --t_151) {
+		for (int t_357 = times (MSD_NT); t_357 > 0; --t_357) {
 			t = ((k - MSD_C) - mu);
 			m (MSD_H + k) = ((sg * (sP / t)) * msd_win (t));
 			acc += m (MSD_H + k);
@@ -23947,7 +24245,7 @@ double msd_taps (double mu)
 			k += 1.0;
 		}
 		k = 0.0;
-		for (int t_152 = times (MSD_NT); t_152 > 0; --t_152) {
+		for (int t_358 = times (MSD_NT); t_358 > 0; --t_358) {
 			m (MSD_H + k) /= acc;
 			k += 1.0;
 		}
@@ -24051,7 +24349,7 @@ template <class S> double tx_tick (S& self, double x, double g)
 	base = (self.lam + ((TX_T * 0.5) * self.vp));
 	l = (self.lam + (TX_T * self.vp));
 	n = 0.0;
-	for (int t_153 = LOOPS; t_153 > 0; --t_153) {
+	for (int t_359 = LOOPS; t_359 > 0; --t_359) {
 		tx_idi (l);
 		f = ((l - base) - (ht * ((vs / TX_R1) - TXI)));
 		fp = (1.0 + (ht * TXD));
@@ -24104,7 +24402,7 @@ template <class S> double ne_tick (S& self, double x, double g)
 	base = (self.lam + ((NE_T * 0.5) * self.vp));
 	l = (self.lam + (NE_T * self.vp));
 	n = 0.0;
-	for (int t_154 = LOOPS; t_154 > 0; --t_154) {
+	for (int t_360 = LOOPS; t_360 > 0; --t_360) {
 		ne_idi ((l + NE_L0B));
 		f = ((l - base) - (ht * ((vs / NE_R1) - (NEI - NE_IDC))));
 		fp = (1.0 + (ht * NED));
@@ -24219,13 +24517,10843 @@ template <class S> double ag_kw (S& self, double x)
 	return y;
 }
 
+double ag_signature ()
+{
+	ag_sq = (ag_sw = 0.0);
+	ag_sig_arr (Band_Enabled);
+	ag_sig_arr (Band_Group);
+	ag_sig_arr (Band_Type);
+	ag_sig_arr (Band_Frequency);
+	ag_sig_arr (Band_Gain);
+	ag_sig_arr (Band_Q);
+	ag_sig_arr (Band_Slope);
+	ag_sig_arr (Band_Dynamic_Range);
+	ag_sig_arr (Band_Dyn_On);
+	ag_sig_arr (Band_Dyn_Thresh);
+	ag_sig_arr (Band_Dyn_Ratio);
+	ag_sig_arr (Band_Dyn_Attack);
+	ag_sig_arr (Band_Dyn_Release);
+	ag_sig_arr (Band_Dyn_Auto);
+	ag_sig_arr (Band_Dyn_AutoThr);
+	ag_sig_arr (Band_GainQ);
+	ag_sig_arr (Band_Spectral);
+	ag_sig_arr (Band_Brick);
+	ag_sig_arr (Band_Char);
+	ag_sig_v (Gain);
+	ag_sig_v (InGain);
+	ag_sig_v (MLGain);
+	ag_sig_v (SRGain);
+	ag_sig_v (Scale);
+	ag_sig_v (Mix_Value);
+	ag_sig_v (Stereo_Mode);
+	ag_sig_v (Character);
+	ag_sig_v (Tx_On);
+	ag_sig_v (Tx_Drive);
+	ag_sig_v (Tx_Type);
+	ag_sig_v (Out_Pan);
+	ag_sig_v (Out_PanMode);
+	ag_sig_v (LimitOutput);
+	ag_sig_v (MidPolarity);
+	ag_sig_v (SidePolarity);
+	return ag_sq;
+}
+
+double ag_sig_arr (double a)
+{
+	double i = 0;
+	i = 0.0;
+	for (int t_361 = times (NUM_BANDS); t_361 > 0; --t_361) {
+		ag_sig_v (m (a + i));
+		i += 1.0;
+	}
+	return 0;
+}
+
+// Cincel 1.2: one number that changes when anything that changes the level does
+double ag_sig_v (double v)
+{
+	ag_sw += 0.6180339887;
+	if (ag_sw >= 1.0) {
+		ag_sw -= 1.0;
+	}
+	return ag_sq += (v * (1.0 + ag_sw));
+}
+
+/*
+ * The default UI size, live from the editor while it runs (gmem word GM_UI_SIZE), with the same checks
+ * as the colours. It waits while a mouse button is down (drags keep their offsets in pixels) and while
+ * the value stepper is open (a scale change would close it mid-entry).
+ */
+double ui_size_live ()
+{
+	double v = 0;
+	v = gm (GM_UI_SIZE);
+	if ((((same (gm (0.0), GM_MAGIC) && (({ double t_362 = time_precise (); (t_362 - gm (3.0)); }) < 2.0)) && yes (ui_size_valid (v))) && !yes (band ((*mouse_cap), 3.0))) && !same (ui_popup, 9.0)) {
+		return UI_Size_Default = v;
+	}
+	return 0;
+}
+
+/*
+ * Tell REAPER (undo, project modified) about a dynamics change that has no slider of its own: timing or
+ * source. The band's DYN slider stands in for it.
+ */
+double notify_dyn_state (double node)
+{
+	if (same (node, 0.0)) {
+		return 0.0 /* sliderchange */;
+	}
+	if (same (node, 1.0)) {
+		return 0.0 /* sliderchange */;
+	}
+	if (same (node, 2.0)) {
+		return 0.0 /* sliderchange */;
+	}
+	if (same (node, 3.0)) {
+		return 0.0 /* sliderchange */;
+	}
+	if (same (node, 4.0)) {
+		return 0.0 /* sliderchange */;
+	}
+	if (same (node, 5.0)) {
+		return 0.0 /* sliderchange */;
+	}
+	if (same (node, 6.0)) {
+		return 0.0 /* sliderchange */;
+	}
+	if (same (node, 7.0)) {
+		return 0.0 /* sliderchange */;
+	}
+	if (same (node, 8.0)) {
+		return 0.0 /* sliderchange */;
+	}
+	if (same (node, 9.0)) {
+		return 0.0 /* sliderchange */;
+	}
+	if (same (node, 10.0)) {
+		return 0.0 /* sliderchange */;
+	}
+	if (same (node, 11.0)) {
+		return 0.0 /* sliderchange */;
+	}
+	if (same (node, 12.0)) {
+		return 0.0 /* sliderchange */;
+	}
+	if (same (node, 13.0)) {
+		return 0.0 /* sliderchange */;
+	}
+	if (same (node, 14.0)) {
+		return 0.0 /* sliderchange */;
+	}
+	return 0.0 /* sliderchange */;
+}
+
+double ui_pt (double v)
+{
+	return v * UI_SCALE;
+}
+
+/*
+ * Return true if mouse is within current window boundaries
+ */
+double mouse_within_window ()
+{
+	return (((((*mouse_x) >= 0.0) && ((*mouse_x) < (*gfx_w))) && ((*mouse_y) >= 0.0)) && ((*mouse_y) < (*gfx_h))) ? 1.0 : 0.0;
+}
+
+/*
+ * Live changes from the editor, through gmem (options:gmem=ReEQ2): magic, change counter, token
+ * count, the editor's heartbeat, then r, g, b, a per token from GM_TOKENS. Taken only while the
+ * editor is running, so a stale buffer never overrides theme.txt.
+ */
+double theme_live ()
+{
+	double i = 0, n = 0;
+	if ((same (gm (0.0), GM_MAGIC) && !same (gm (1.0), Theme_Seen)) && (({ double t_363 = time_precise (); (t_363 - gm (3.0)); }) < 2.0)) {
+		Theme_Seen = gm (1.0);
+		n = least (gm (2.0), PAL_N);
+		i = 0.0;
+		for (int t_364 = times (n); t_364 > 0; --t_364) {
+			m (Pal + (i * 4.0)) = least (most (floor (gm ((GM_TOKENS + (i * 4.0)))), 0.0), 255.0);
+			m (Pal + ((i * 4.0) + 1.0)) = least (most (floor (gm (((GM_TOKENS + (i * 4.0)) + 1.0))), 0.0), 255.0);
+			m (Pal + ((i * 4.0) + 2.0)) = least (most (floor (gm (((GM_TOKENS + (i * 4.0)) + 2.0))), 0.0), 255.0);
+			m (Pal + ((i * 4.0) + 3.0)) = least (most (gm (((GM_TOKENS + (i * 4.0)) + 3.0)), 0.0), 1.0);
+			i += 1.0;
+		}
+		return apply_palette ();
+	}
+	return 0;
+}
+
+/*
+ * Sizes tuned at 1x and 2x displays: interpolate between the two, scale up beyond 2x, then zoom by the
+ * UI size in proportion
+ */
+double rscale (double v1, double v2)
+{
+	return ((ui_r <= 2.0) ? (v1 + ((v2 - v1) * (ui_r - 1.0))) : ((v2 * ui_r) * 0.5)) * ui_zoom;
+}
+
+// Sets font slot to Arial at pt points, flags 'b' for bold or 0
+double ui_font (double slot, double pt, double flags)
+{
+	return ({ double t_365 = lit (82); double t_366 = floor ((ui_pt (pt) + 0.5)); double* t_367[] = {&slot, &t_365, &t_366, &flags}; api (A_gfx_setfont, 4, t_367); });
+}
+
+double update_visual_filters ()
+{
+	double band_scalar = 0;
+	band_scalar = ((Scale / 100.0) * MixK);
+	if (yes (band_gfx_due (0.0))) {
+		m (Band_GfxUpdate + 0.0) = 0.0;
+		band_set_visual (gfx_band1, m (Band_Type + 0.0), m (Band_Frequency + 0.0), (m (Band_GfxGain + 0.0) * band_scalar), band_q_eff (0.0, (m (Band_GfxGain + 0.0) * band_scalar)), band_slope_eff (0.0));
+	}
+	if (yes (band_gfx_due (1.0))) {
+		m (Band_GfxUpdate + 1.0) = 0.0;
+		band_set_visual (gfx_band2, m (Band_Type + 1.0), m (Band_Frequency + 1.0), (m (Band_GfxGain + 1.0) * band_scalar), band_q_eff (1.0, (m (Band_GfxGain + 1.0) * band_scalar)), band_slope_eff (1.0));
+	}
+	if (yes (band_gfx_due (2.0))) {
+		m (Band_GfxUpdate + 2.0) = 0.0;
+		band_set_visual (gfx_band3, m (Band_Type + 2.0), m (Band_Frequency + 2.0), (m (Band_GfxGain + 2.0) * band_scalar), band_q_eff (2.0, (m (Band_GfxGain + 2.0) * band_scalar)), band_slope_eff (2.0));
+	}
+	if (yes (band_gfx_due (3.0))) {
+		m (Band_GfxUpdate + 3.0) = 0.0;
+		band_set_visual (gfx_band4, m (Band_Type + 3.0), m (Band_Frequency + 3.0), (m (Band_GfxGain + 3.0) * band_scalar), band_q_eff (3.0, (m (Band_GfxGain + 3.0) * band_scalar)), band_slope_eff (3.0));
+	}
+	if (yes (band_gfx_due (4.0))) {
+		m (Band_GfxUpdate + 4.0) = 0.0;
+		band_set_visual (gfx_band5, m (Band_Type + 4.0), m (Band_Frequency + 4.0), (m (Band_GfxGain + 4.0) * band_scalar), band_q_eff (4.0, (m (Band_GfxGain + 4.0) * band_scalar)), band_slope_eff (4.0));
+	}
+	if (yes (band_gfx_due (5.0))) {
+		m (Band_GfxUpdate + 5.0) = 0.0;
+		band_set_visual (gfx_band6, m (Band_Type + 5.0), m (Band_Frequency + 5.0), (m (Band_GfxGain + 5.0) * band_scalar), band_q_eff (5.0, (m (Band_GfxGain + 5.0) * band_scalar)), band_slope_eff (5.0));
+	}
+	if (yes (band_gfx_due (6.0))) {
+		m (Band_GfxUpdate + 6.0) = 0.0;
+		band_set_visual (gfx_band7, m (Band_Type + 6.0), m (Band_Frequency + 6.0), (m (Band_GfxGain + 6.0) * band_scalar), band_q_eff (6.0, (m (Band_GfxGain + 6.0) * band_scalar)), band_slope_eff (6.0));
+	}
+	if (yes (band_gfx_due (7.0))) {
+		m (Band_GfxUpdate + 7.0) = 0.0;
+		band_set_visual (gfx_band8, m (Band_Type + 7.0), m (Band_Frequency + 7.0), (m (Band_GfxGain + 7.0) * band_scalar), band_q_eff (7.0, (m (Band_GfxGain + 7.0) * band_scalar)), band_slope_eff (7.0));
+	}
+	if (yes (band_gfx_due (8.0))) {
+		m (Band_GfxUpdate + 8.0) = 0.0;
+		band_set_visual (gfx_band9, m (Band_Type + 8.0), m (Band_Frequency + 8.0), (m (Band_GfxGain + 8.0) * band_scalar), band_q_eff (8.0, (m (Band_GfxGain + 8.0) * band_scalar)), band_slope_eff (8.0));
+	}
+	if (yes (band_gfx_due (9.0))) {
+		m (Band_GfxUpdate + 9.0) = 0.0;
+		band_set_visual (gfx_band10, m (Band_Type + 9.0), m (Band_Frequency + 9.0), (m (Band_GfxGain + 9.0) * band_scalar), band_q_eff (9.0, (m (Band_GfxGain + 9.0) * band_scalar)), band_slope_eff (9.0));
+	}
+	if (yes (band_gfx_due (10.0))) {
+		m (Band_GfxUpdate + 10.0) = 0.0;
+		band_set_visual (gfx_band11, m (Band_Type + 10.0), m (Band_Frequency + 10.0), (m (Band_GfxGain + 10.0) * band_scalar), band_q_eff (10.0, (m (Band_GfxGain + 10.0) * band_scalar)), band_slope_eff (10.0));
+	}
+	if (yes (band_gfx_due (11.0))) {
+		m (Band_GfxUpdate + 11.0) = 0.0;
+		band_set_visual (gfx_band12, m (Band_Type + 11.0), m (Band_Frequency + 11.0), (m (Band_GfxGain + 11.0) * band_scalar), band_q_eff (11.0, (m (Band_GfxGain + 11.0) * band_scalar)), band_slope_eff (11.0));
+	}
+	if (yes (band_gfx_due (12.0))) {
+		m (Band_GfxUpdate + 12.0) = 0.0;
+		band_set_visual (gfx_band13, m (Band_Type + 12.0), m (Band_Frequency + 12.0), (m (Band_GfxGain + 12.0) * band_scalar), band_q_eff (12.0, (m (Band_GfxGain + 12.0) * band_scalar)), band_slope_eff (12.0));
+	}
+	if (yes (band_gfx_due (13.0))) {
+		m (Band_GfxUpdate + 13.0) = 0.0;
+		band_set_visual (gfx_band14, m (Band_Type + 13.0), m (Band_Frequency + 13.0), (m (Band_GfxGain + 13.0) * band_scalar), band_q_eff (13.0, (m (Band_GfxGain + 13.0) * band_scalar)), band_slope_eff (13.0));
+	}
+	if (yes (band_gfx_due (14.0))) {
+		m (Band_GfxUpdate + 14.0) = 0.0;
+		band_set_visual (gfx_band15, m (Band_Type + 14.0), m (Band_Frequency + 14.0), (m (Band_GfxGain + 14.0) * band_scalar), band_q_eff (14.0, (m (Band_GfxGain + 14.0) * band_scalar)), band_slope_eff (14.0));
+	}
+	if (yes (band_gfx_due (15.0))) {
+		m (Band_GfxUpdate + 15.0) = 0.0;
+		return band_set_visual (gfx_band16, m (Band_Type + 15.0), m (Band_Frequency + 15.0), (m (Band_GfxGain + 15.0) * band_scalar), band_q_eff (15.0, (m (Band_GfxGain + 15.0) * band_scalar)), band_slope_eff (15.0));
+	}
+	return 0;
+}
+
+/*
+ * Whether a band's drawing filter needs setting: flagged, or its drawn gain has moved
+ */
+double band_gfx_due (double b)
+{
+	double g = 0;
+	g = band_gfx_gain (b);
+	if (fabs ((g - m (Band_GfxGain + b))) > 0.02) {
+		m (Band_GfxUpdate + b) = 1.0;
+	}
+	if (yes (m (Band_GfxUpdate + b))) {
+		m (Band_GfxGain + b) = g;
+	}
+	return m (Band_GfxUpdate + b);
+}
+
+/*
+ * Update the filter parameters
+ */
+/*
+ * The gain a band is drawn at: a dynamic band's static gain plus its live change
+ */
+double band_gfx_gain (double b)
+{
+	return m (Band_Gain + b) + (((yes (m (Band_Dyn_On + b)) && yes (band_dyn_capable (m (Band_Type + b)))) && same (m (Band_Enabled + b), BAND_STATE_ENABLED)) ? m (Band_Dyn_Gain + b) : 0.0);
+}
+
+/*
+ * Band colour, fixed per band index: T_BAND1 to T_BAND8 in turn
+ */
+double ui_band_col (double b)
+{
+	double i = 0;
+	i = mod (b, 8.0);
+	return ui_col ((T_BAND1 + (((i >= 0.0) && (i < 8.0)) ? i : 7.0)));
+}
+
+// Token t's colour at its alpha
+double ui_col (double t)
+{
+	double i = 0, D = 0;
+	i = (t * 4.0);
+	D = (T_TILE * 4.0);
+	(*gfx_r) = ((m (Pal + i) + ((m (Pal + D) - m (Pal + i)) * ui_mix)) / 255.0);
+	(*gfx_g) = ((m (Pal + (i + 1.0)) + ((m (Pal + (D + 1.0)) - m (Pal + (i + 1.0))) * ui_mix)) / 255.0);
+	(*gfx_b) = ((m (Pal + (i + 2.0)) + ((m (Pal + (D + 2.0)) - m (Pal + (i + 2.0))) * ui_mix)) / 255.0);
+	return (*gfx_a) = m (Pal + (i + 3.0));
+}
+
+/*
+ * Draw the eq grid
+ */
+double draw_grid ()
+{
+	double db = 0, y = 0, x = 0, f = 0, gb = 0, major = 0, lab = 0, k = 0, s = 0, lw = 0;
+	s = ui_pt (1.0);
+	gb = (((*gfx_h) - bottom_margin) - ui_pt (20.0));
+	(void) ({  double* t_368[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_368); });
+	f = 10.0;
+	for (int t_369 = LOOPS; t_369 > 0; --t_369) {
+		x = (floor (freq_to_scx (f)) + 0.5);
+		major = (((same (f, 100.0) || same (f, 1000.0)) || same (f, 10000.0)) ? 1.0 : 0.0);
+		ui_cola ((yes (major) ? T_GRID_DECADE : T_GRID), 1.0);
+		(void) ({ double t_370 = 0.0; double* t_371[] = {&x, &HEADER_H, &x, &gb, &t_370}; api (A_gfx_line, 5, t_371); });
+		if ((((((((((same (f, 20.0) || same (f, 50.0)) || same (f, 100.0)) || same (f, 200.0)) || same (f, 500.0)) || same (f, 1000.0)) || same (f, 2000.0)) || same (f, 5000.0)) || same (f, 10000.0)) || same (f, 20000.0)) && (!yes (compact_width) || yes (major))) {
+			lab = s_any1;
+			if (f >= 1000.0) {
+				(void) ({ double t_372 = lit (83); double t_373 = (f / 1000.0); double* t_374[] = {&lab, &t_372, &t_373}; api (A_sprintf, 3, t_374); });
+			} else {
+				(void) ({ double t_375 = lit (81); double* t_376[] = {&lab, &t_375, &f}; api (A_sprintf, 3, t_376); });
+			}
+			lw = ui_text_w (lab);
+			ui_cola (T_AXIS_LABEL, 1.0);
+			ui_text_l (least ((x - (lw * 0.5)), (((*gfx_w) - lw) - ui_pt (4.0))), (gb + ui_pt (2.0)), ui_pt (14.0), lab);
+		}
+		f += ((f < 100.0) ? 10.0 : ((f < 1000.0) ? 100.0 : ((f < 10000.0) ? 1000.0 : 10000.0)));
+		if (!(f < max_freq)) { break; }
+	}
+	db = DB_EQ_RANGE;
+	k = 0.0;
+	for (int t_377 = LOOPS; t_377 > 0; --t_377) {
+		y = (floor (db_to_y (db)) + 0.5);
+		ui_cola ((same (db, 0.0) ? T_ZERO_LINE : T_GRID), 1.0);
+		(void) ({ double t_378 = 0.0; double t_379 = 0.0; double* t_380[] = {&t_378, &y, &(*gfx_w), &y, &t_379}; api (A_gfx_line, 5, t_380); });
+		if (!yes (compact_height) || same (mod (k, 2.0), 0.0)) {
+			lab = s_any2;
+			if (db > 0.0) {
+				(void) ({ double t_381 = lit (84); double* t_382[] = {&lab, &t_381, &db}; api (A_sprintf, 3, t_382); });
+			} else if (db < 0.0) {
+				(void) ({ double t_383 = lit (85); double t_384 = (-db); double* t_385[] = {&lab, &t_383, &t_384}; api (A_sprintf, 3, t_385); });
+			} else {
+				(void) ({ double t_386 = lit (86); double* t_387[] = {&lab, &t_386}; api (A_strcpy, 2, t_387); });
+			}
+			if ((same (k, 0.0) && !yes (compact_width)) && !yes (compact_height)) {
+				(void) ({ double t_388 = s_ui_dbb_lab; double* t_389[] = {&t_388, &lab}; api (A_strcpy, 2, t_389); });
+				ui_dbb_cy = y;
+			} else {
+				ui_cola (T_DB_LABEL, 1.0);
+				ui_text_r (((*gfx_w) - ui_pt (42.0)), (y - ui_pt (8.0)), ui_pt (32.0), ui_pt (16.0), lab);
+			}
+		}
+		db -= DB_EQ_RANGE_STEPS;
+		k += 1.0;
+		if (!(db >= (-DB_EQ_RANGE))) { break; }
+	}
+	return ({  double* t_390[] = {&FONT_BASE}; api (A_gfx_setfont, 1, t_390); });
+}
+
+/*
+ * Get screen x from freq
+ */
+double freq_to_scx (double freq)
+{
+	return left_margin + ((((*gfx_w) - left_margin) - right_margin) * (log ((freq / min_freq)) / freq_log_max));
+}
+
+// Token t's colour, not faded, at alpha a times its own
+double ui_cola (double t, double a)
+{
+	double i = 0;
+	i = (t * 4.0);
+	(*gfx_r) = (m (Pal + i) / 255.0);
+	(*gfx_g) = (m (Pal + (i + 1.0)) / 255.0);
+	(*gfx_b) = (m (Pal + (i + 2.0)) / 255.0);
+	return (*gfx_a) = (a * m (Pal + (i + 3.0)));
+}
+
+double ui_text_w (double s)
+{
+	double w = 0, h = 0;
+	(void) ({  double* t_391[] = {&s, &w, &h}; api (A_gfx_measurestr, 3, t_391); });
+	return w;
+}
+
+double ui_text_l (double x, double y, double h, double s)
+{
+	(*gfx_x) = floor (x);
+	(*gfx_y) = floor (y);
+	return ({ double t_392 = bor (4.0, 256.0); double t_393 = floor ((x + (*gfx_w))); double t_394 = floor ((y + h)); double* t_395[] = {&s, &t_392, &t_393, &t_394}; api (A_gfx_drawstr, 4, t_395); });
+}
+
+/*
+ * Convert eq dB to screen y
+ */
+double db_to_y (double db)
+{
+	double m_ = 0;
+	m_ = (1.0 - (((db / DB_EQ_RANGE) / 2.0) + 0.5));
+	return top_margin + (m_ * ((((*gfx_h) - (ui_th1 * 2.0)) - bottom_margin) - (RAISED_BOTTOM * ENABLE_RAISED_BOTTOM)));
+}
+
+double ui_text_r (double x, double y, double w, double h, double s)
+{
+	(*gfx_x) = floor (x);
+	(*gfx_y) = floor (y);
+	return ({ double t_396 = bor (2.0, 4.0); double t_397 = floor ((x + w)); double t_398 = floor ((y + h)); double* t_399[] = {&s, &t_396, &t_397, &t_398}; api (A_gfx_drawstr, 4, t_399); });
+}
+
+/*
+ * Draw the colored filter bands
+ */
+double draw_filter_bands ()
+{
+	double xf = 0, step = 0, point = 0, xo1 = 0, yo1 = 0, freq = 0, m_ = 0, scy = 0, midp = 0, tx0 = 0, lx0 = 0, x0 = 0, y0_ = 0, x1 = 0, y1_ = 0, bottom = 0, yc = 0, fh = 0;
+	FILL_ALPHA_CURVE = m (Pal + ((T_BAND_AREA * 4.0) + 3.0));
+	FILL_ALPHA_LINE = (FILL_ALPHA_CURVE * 0.1);
+	step = ((*gfx_w) / 1000.0);
+	(*gfx_x) = 0.0;
+	(*gfx_y) = (((*gfx_h) / 2.0) - (*gfx_texth));
+	(*gfx_r) = 0.6;
+	(*gfx_g) = 0.6;
+	(*gfx_b) = 0.6;
+	(*gfx_a) = 1.0;
+	bottom = (((*gfx_h) - bottom_margin) - (*gfx_texth));
+	midp = db_to_y (0.0);
+	band_ = 0.0;
+	for (int t_400 = times (NUM_BANDS); t_400 > 0; --t_400) {
+		state = m (Band_Enabled + band_);
+		if (!same (state, BAND_STATE_OFF)) {
+			(*gfx_r) = m (Band_Red + band_);
+			(*gfx_g) = m (Band_Green + band_);
+			(*gfx_b) = m (Band_Blue + band_);
+			xo1 = 0.0;
+			yo1 = (((*gfx_h) - (*gfx_texth)) * 0.5);
+			point = 0.0;
+			for (int t_401 = times (1001.0); t_401 > 0; --t_401) {
+				xf = ((point == 1000.0) ? (*gfx_w) : (point * step));
+				freq = scx_to_freq (xf);
+				transfer = (same (band_, 0.0) ? ivf_analog_magnitude (gfx_band1.filter, freq) : (same (band_, 1.0) ? ivf_analog_magnitude (gfx_band2.filter, freq) : (same (band_, 2.0) ? ivf_analog_magnitude (gfx_band3.filter, freq) : (same (band_, 3.0) ? ivf_analog_magnitude (gfx_band4.filter, freq) : (same (band_, 4.0) ? ivf_analog_magnitude (gfx_band5.filter, freq) : (same (band_, 5.0) ? ivf_analog_magnitude (gfx_band6.filter, freq) : (same (band_, 6.0) ? ivf_analog_magnitude (gfx_band7.filter, freq) : (same (band_, 7.0) ? ivf_analog_magnitude (gfx_band8.filter, freq) : (same (band_, 8.0) ? ivf_analog_magnitude (gfx_band9.filter, freq) : (same (band_, 9.0) ? ivf_analog_magnitude (gfx_band10.filter, freq) : (same (band_, 10.0) ? ivf_analog_magnitude (gfx_band11.filter, freq) : (same (band_, 11.0) ? ivf_analog_magnitude (gfx_band12.filter, freq) : (same (band_, 12.0) ? ivf_analog_magnitude (gfx_band13.filter, freq) : (same (band_, 13.0) ? ivf_analog_magnitude (gfx_band14.filter, freq) : (same (band_, 14.0) ? ivf_analog_magnitude (gfx_band15.filter, freq) : (same (band_, 15.0) ? ivf_analog_magnitude (gfx_band16.filter, freq) : 0.0))))))))))))))));
+				if (transfer < 0.001) {
+					transfer = 0.001;
+				}
+				m_ = (20.0 * log10 (transfer));
+				scy = db_to_y (m_);
+				if (point > 0.0) {
+					x0 = xo1;
+					y0_ = yo1;
+					x1 = xf;
+					y1_ = scy;
+					if ((yo1 < bottom) && (scy < bottom)) {
+						(*gfx_a) = 1.0;
+						if (y1_ > bottom) {
+							delta = ((bottom - y0_) / (y1_ - y0_));
+							x1 = (x0 + (delta * (x1 - x0)));
+							y1_ = bottom;
+						}
+						if (y0_ > bottom) {
+							delta = ((bottom - y1_) / (y0_ - y1_));
+							x0 = (x1 + (delta * (x0 - x1)));
+							y0_ = bottom;
+						}
+						if (yes (very_compact_width) || yes (very_compact_height)) {
+							draw_line (x0, y0_, x1, y1_);
+						} else {
+							draw_thick_line (x0, y0_, x1, y1_);
+						}
+					}
+					tx0 = bor (xf, 0.0);
+					lx0 = bor (xo1, 0.0);
+					y1_ = least (scy, bottom);
+					y0_ = least (yo1, bottom);
+					if (same (state, BAND_STATE_ENABLED)) {
+						if (tx0 > lx0) {
+							yc = (((y0_ + y1_) * 0.5) + (yes (HIDPI) ? 2.0 : 1.0));
+							fh = (midp - yc);
+							if (fh >= 1.0) {
+								gs_n = least (most (ceil ((fh / (10.0 * ui_pt (1.0)))), 1.0), 6.0);
+								gs_i = 0.0;
+								for (int t_402 = times (gs_n); t_402 > 0; --t_402) {
+									(*gfx_a) = (FILL_ALPHA_CURVE + ((FILL_ALPHA_LINE - FILL_ALPHA_CURVE) * ((gs_i + 0.5) / gs_n)));
+									gs_y0 = floor ((yc + (fh * (gs_i / gs_n))));
+									gs_y1 = floor ((yc + (fh * ((gs_i + 1.0) / gs_n))));
+									(void) ({ double t_403 = (tx0 - lx0); double t_404 = (gs_y1 - gs_y0); double* t_405[] = {&lx0, &gs_y0, &t_403, &t_404}; api (A_gfx_rect, 4, t_405); });
+									gs_i += 1.0;
+								}
+							} else if (fh <= (-1.0)) {
+								gs_n = least (most (ceil (((-fh) / (10.0 * ui_pt (1.0)))), 1.0), 6.0);
+								gs_i = 0.0;
+								for (int t_406 = times (gs_n); t_406 > 0; --t_406) {
+									(*gfx_a) = (FILL_ALPHA_LINE + ((FILL_ALPHA_CURVE - FILL_ALPHA_LINE) * ((gs_i + 0.5) / gs_n)));
+									gs_y0 = floor ((midp - (fh * (gs_i / gs_n))));
+									gs_y1 = floor ((midp - (fh * ((gs_i + 1.0) / gs_n))));
+									(void) ({ double t_407 = (tx0 - lx0); double t_408 = (gs_y1 - gs_y0); double* t_409[] = {&lx0, &gs_y0, &t_407, &t_408}; api (A_gfx_rect, 4, t_409); });
+									gs_i += 1.0;
+								}
+							}
+						}
+					}
+				}
+				xo1 = xf;
+				yo1 = scy;
+				point += 1.0;
+			}
+		}
+		band_ += 1.0;
+	}
+	return 0;
+}
+
+/*
+ * Get freq from screen x
+ */
+double scx_to_freq (double x)
+{
+	x = (min_freq * exp ((freq_log_max * ((x - left_margin) / (((*gfx_w) - left_margin) - right_margin)))));
+	return most (least (x, max_freq), min_freq);
+}
+
+/*
+ * Draw a normal line
+ */
+double draw_line (double x1, double y1_, double x2, double y2)
+{
+	x1 = floor (x1);
+	x2 = floor (x2);
+	x2 = floor (x2);
+	y2 = floor (y2);
+	(*gfx_a) = 1.0;
+	return ({ double t_410 = 1.0; double* t_411[] = {&x1, &y1_, &x2, &y2, &t_410}; api (A_gfx_line, 5, t_411); });
+}
+
+/*
+ * Draw a thick line
+ */
+double draw_thick_line (double x1, double y1_, double x2, double y2)
+{
+	x1 = floor (x1);
+	x2 = floor (x2);
+	x2 = floor (x2);
+	y2 = floor (y2);
+	(*gfx_a) = 1.0;
+	(void) ({ double t_412 = 1.0; double* t_413[] = {&x1, &y1_, &x2, &y2, &t_412}; api (A_gfx_line, 5, t_413); });
+	(*gfx_a) = 0.25;
+	(void) ({ double t_414 = (x1 - 1.0); double t_415 = (y1_ - 1.0); double t_416 = (x2 + 1.0); double t_417 = (y2 - 1.0); double t_418 = 1.0; double* t_419[] = {&t_414, &t_415, &t_416, &t_417, &t_418}; api (A_gfx_line, 5, t_419); });
+	return ({ double t_420 = (x1 - 1.0); double t_421 = (y1_ + 1.0); double t_422 = (x2 + 1.0); double t_423 = (y2 + 1.0); double t_424 = 1.0; double* t_425[] = {&t_420, &t_421, &t_422, &t_423, &t_424}; api (A_gfx_line, 5, t_425); });
+}
+
+/*
+ * Draw the specified spectrum
+ */
+double spectrum_draw (double bufindex)
+{
+	double i = 0, pwr = 0, windowpos = 0, dwindowpos = 0, buf1 = 0, buf2 = 0, buf3 = 0, nb = 0, mag = 0, freq = 0, rate_over_fftsize = 0, ncol = 0, lev = 0, x = 0, x2 = 0, v = 0, p0 = 0, p2 = 0, p3 = 0, c = 0, c1 = 0, sg = 0, r = 0, g = 0, b = 0, a = 0, time_ = 0, delta = 0, yb = 0, pk = 0, spectrum_fill = 0, bottom = 0, top = 0, span = 0, y = 0, ly = 0, ty = 0, last = 0, lv = 0;
+	if (same (bufindex, 0.0)) {
+		spectrum.samples = spectrum.samples0;
+		spectrum.bin_mag = spectrum.bin_mag0;
+		spectrum.bin_freq = spectrum.bin_freq0;
+		spectrum.bin_y = spectrum.bin_y0;
+		spectrum.bin_peakmag = spectrum.bin_peakmag0;
+		spectrum.bin_peakfreq = spectrum.bin_peakfreq0;
+		spectrum.pos = spectrum.pos0;
+		spectrum.end = spectrum.end0;
+	} else if (same (bufindex, 1.0)) {
+		spectrum.samples = spectrum.samples1;
+		spectrum.bin_mag = spectrum.bin_mag1;
+		spectrum.bin_freq = spectrum.bin_freq1;
+		spectrum.bin_y = spectrum.bin_y1;
+		spectrum.bin_peakmag = spectrum.bin_peakmag1;
+		spectrum.bin_peakfreq = spectrum.bin_peakfreq1;
+		spectrum.pos = spectrum.pos1;
+		spectrum.end = spectrum.end1;
+	} else if (same (bufindex, 2.0)) {
+		spectrum.samples = spectrum.samples2;
+		spectrum.bin_mag = spectrum.bin_mag2;
+		spectrum.bin_freq = spectrum.bin_freq2;
+		spectrum.bin_y = spectrum.bin_y2;
+		spectrum.bin_peakmag = spectrum.bin_peakmag2;
+		spectrum.bin_peakfreq = spectrum.bin_peakfreq2;
+		spectrum.pos = spectrum.pos2;
+		spectrum.end = spectrum.end2;
+	} else if (same (bufindex, 3.0)) {
+		spectrum.samples = spectrum.samples3;
+		spectrum.bin_mag = spectrum.bin_mag3;
+		spectrum.bin_freq = spectrum.bin_freq3;
+		spectrum.bin_y = spectrum.bin_y3;
+		spectrum.bin_peakmag = spectrum.bin_peakmag3;
+		spectrum.bin_peakfreq = spectrum.bin_peakfreq3;
+		spectrum.pos = spectrum.pos3;
+		spectrum.end = spectrum.end3;
+	} else if (same (bufindex, 4.0)) {
+		spectrum.samples = spectrum.samples4;
+		spectrum.bin_mag = spectrum.bin_mag4;
+		spectrum.bin_freq = spectrum.bin_freq4;
+		spectrum.bin_y = spectrum.bin_y4;
+		spectrum.bin_peakmag = spectrum.bin_peakmag4;
+		spectrum.bin_peakfreq = spectrum.bin_peakfreq4;
+		spectrum.pos = spectrum.pos4;
+		spectrum.end = spectrum.end4;
+	} else if (same (bufindex, 5.0)) {
+		spectrum.samples = spectrum.samples5;
+		spectrum.bin_mag = spectrum.bin_mag5;
+		spectrum.bin_freq = spectrum.bin_freq5;
+		spectrum.bin_y = spectrum.bin_y5;
+		spectrum.bin_peakmag = spectrum.bin_peakmag5;
+		spectrum.bin_peakfreq = spectrum.bin_peakfreq5;
+		spectrum.pos = spectrum.pos5;
+		spectrum.end = spectrum.end5;
+	} else if (same (bufindex, 6.0)) {
+		spectrum.samples = spectrum.samples6;
+		spectrum.bin_mag = spectrum.bin_mag6;
+		spectrum.bin_freq = spectrum.bin_freq6;
+		spectrum.bin_y = spectrum.bin_y6;
+		spectrum.bin_peakmag = spectrum.bin_peakmag6;
+		spectrum.bin_peakfreq = spectrum.bin_peakfreq6;
+		spectrum.pos = spectrum.pos6;
+		spectrum.end = spectrum.end6;
+	}
+	if (!same (spectrum.windowsize, spectrum.fftsize)) {
+		spectrum.windowsize = spectrum.fftsize;
+		dwindowpos = (3.141592653589793 * (2.0 / spectrum.fftsize));
+		i = (pwr = 0.0);
+		for (int t_426 = times (((spectrum.fftsize * 0.5) + 1.0)); t_426 > 0; --t_426) {
+			windowpos = (i * dwindowpos);
+			(void) ({ double t_427 = (m (spectrum.window + i) = (same (spectrum.windowtype, 1.0) ? (0.53836 - (cos (windowpos) * 0.46164)) : (same (spectrum.windowtype, 2.0) ? ((0.35875 - (0.48829 * cos (windowpos))) + ((0.14128 * cos ((2.0 * windowpos))) - (0.01168 * cos ((3.0 * windowpos))))) : (same (spectrum.windowtype, 3.0) ? ((0.42 - (0.5 * cos (windowpos))) + (0.08 * cos ((2.0 * windowpos)))) : 1.0)))); pwr += t_427; });
+			i += 1.0;
+		}
+		pwr = (0.5 / ((pwr * 2.0) - m (spectrum.window + (i - 1.0))));
+		for (int t_428 = times (((spectrum.fftsize * 0.5) + 1.0)); t_428 > 0; --t_428) {
+			{ double& t_429 = m (({ double t_430 = (i -= 1.0); spectrum.window + t_430; })); t_429 *= pwr; };
+		}
+	}
+	buf1 = (spectrum.pos - spectrum.fftsize);
+	if (buf1 < spectrum.samples) {
+		buf1 += spectrum.histsize;
+	}
+	buf2 = spectrum.window;
+	buf3 = spectrum.fftworkspace;
+	for (int t_431 = times (((spectrum.fftsize * 0.5) + 1.0)); t_431 > 0; --t_431) {
+		m (buf3) = (m (buf1) * m (buf2));
+		buf3 += 1.0;
+		buf2 += 1.0;
+		if (({ double t_432 = (buf1 += 1.0); (t_432 >= spectrum.end); })) {
+			buf1 = spectrum.samples;
+		}
+	}
+	buf2 -= 1.0;
+	for (int t_433 = times (((spectrum.fftsize * 0.5) - 1.0)); t_433 > 0; --t_433) {
+		{ double& t_434 = m (buf3); t_434 = ({ double t_435 = m (buf1); double t_436 = m ((buf2 -= 1.0)); (t_435 * t_436); }); };
+		buf3 += 1.0;
+		if (({ double t_437 = (buf1 += 1.0); (t_437 >= spectrum.end); })) {
+			buf1 = spectrum.samples;
+		}
+	}
+	fft_real (spectrum.fftworkspace, spectrum.fftsize);
+	fft_permute (spectrum.fftworkspace, (spectrum.fftsize / 2.0));
+	m (spectrum.fftworkspace + 1.0) = 0.0;
+	buf3 = spectrum.fftworkspace;
+	nb = (spectrum.fftsize * 0.5);
+	rate_over_fftsize = (srate / spectrum.fftsize);
+	i = 1.0;
+	for (int t_438 = times ((nb - 1.0)); t_438 > 0; --t_438) {
+		mag = (square (m (buf3 + ((i * 2.0) + 0.0))) + square (m (buf3 + ((i * 2.0) + 1.0))));
+		freq = (i * rate_over_fftsize);
+		m (spectrum.bin_mag + i) = most (spectrum_magnitude_to_01 (most (mag, spectrum.small_mag), freq), 0.0);
+		m (spectrum.bin_freq + i) = spectrum_freq_to_x (freq);
+		i += 1.0;
+	}
+	ncol = least (floor ((*gfx_w)), 16384.0);
+	lev = spectrum.point_x;
+	memset (lev, (-1.0), ncol);
+	i = 1.0;
+	for (int t_439 = times ((nb - 1.0)); t_439 > 0; --t_439) {
+		x = m (spectrum.bin_freq + i);
+		v = m (spectrum.bin_mag + i);
+		c = floor (x);
+		if ((c >= 0.0) && (c < ncol)) {
+			m (lev + c) = most (m (lev + c), v);
+		}
+		if (i < (nb - 1.0)) {
+			x2 = m (spectrum.bin_freq + (i + 1.0));
+			if ((((x2 - x) > 1.0) && (x2 >= 0.0)) && (x < ncol)) {
+				p0 = m (spectrum.bin_mag + most ((i - 1.0), 1.0));
+				p2 = m (spectrum.bin_mag + (i + 1.0));
+				p3 = m (spectrum.bin_mag + least ((i + 2.0), (nb - 1.0)));
+				c = most ((floor (x) + 1.0), 0.0);
+				c1 = least ((ceil (x2) - 1.0), (ncol - 1.0));
+				for (int t_440 = LOOPS; t_440 > 0; --t_440) {
+					if (!yes (((c <= c1) ? ({ m (lev + c) = most (m (lev + c), least (most (spectrum_catmull (p0, v, p2, p3, ((c - x) / (x2 - x))), 0.0), 1.0)); c += 1.0; 1.0; }) : 0.0))) { break; }
+				}
+			}
+		}
+		i += 1.0;
+	}
+	c = 0.0;
+	v = (-1.0);
+	for (int t_441 = LOOPS; t_441 > 0; --t_441) {
+		if (!yes ((((c < ncol) && (v < 0.0)) ? ({ v = m (lev + c); c += 1.0; 1.0; }) : 0.0))) { break; }
+	}
+	v = most (v, 0.0);
+	c = 0.0;
+	for (int t_442 = times (ncol); t_442 > 0; --t_442) {
+		if (m (lev + c) < 0.0) {
+			m (lev + c) = v;
+		} else {
+			v = m (lev + c);
+		}
+		c += 1.0;
+	}
+	last = least (floor (m (spectrum.bin_freq + (nb - 1.0))), (ncol - 1.0));
+	if (spectrum.smooth > 0.0) {
+		sg = ((spectrum.smooth * (((*gfx_w) - spectrum.left_margin) - spectrum.right_margin)) * (log (2.0) / spectrum.freq_log_max));
+		r = floor (((sqrt ((((4.0 * sg) * sg) + 1.0)) - 1.0) * 0.5));
+		if (r >= 1.0) {
+			for (int t_443 = times (3.0); t_443 > 0; --t_443) {
+				spectrum_box_pass (lev, spectrum.point_y, ncol, r);
+			}
+		}
+	}
+	time_ = time_precise ();
+	delta = power (0.99, ((time_ - m (spectrum.last_time + bufindex)) * 30.0));
+	m (spectrum.last_time + bufindex) = time_;
+	yb = spectrum.bin_y;
+	pk = spectrum.bin_peakmag;
+	c = 0.0;
+	for (int t_444 = times (ncol); t_444 > 0; --t_444) {
+		m (yb + c) = most (m (lev + c), (m (yb + c) * delta));
+		m (pk + c) = most (m (pk + c), m (lev + c));
+		c += 1.0;
+	}
+	spectrum_fill = m (spectrum.fill + bufindex);
+	r = m (spectrum.red + bufindex);
+	g = m (spectrum.green + bufindex);
+	b = m (spectrum.blue + bufindex);
+	a = m (spectrum.alpha + bufindex);
+	bottom = (((*gfx_h) - spectrum.bottom_margin) - (*gfx_texth));
+	top = spectrum.top_margin;
+	if (((spectrum.bars > 0.0) && (bufindex <= 1.0)) && !same (spectrum_fill, 3.0)) {
+		span = most ((bottom - top), 1.0);
+		ty = (most (floor (((*gfx_w) / 1000.0)), 1.0) + 0.5);
+		v = ceil ((spectrum.bars * (log ((spectrum.min_freq / 1000.0)) / log (2.0))));
+		for (int t_445 = LOOPS; t_445 > 0; --t_445) {
+			if (!({ double t_446 = (sg = (1000.0 * power (2.0, ((v - 0.5) / spectrum.bars)))); (t_446 < least ((srate * 0.5), spectrum.max_freq)); })) { break; }
+			x = most (floor (spectrum_freq_to_x (sg)), 0.0);
+			x2 = least (floor (spectrum_freq_to_x ((1000.0 * power (2.0, ((v + 0.5) / spectrum.bars))))), (last + 1.0));
+			if (x2 > x) {
+				lv = 0.0;
+				c = x;
+				for (int t_447 = times ((x2 - x)); t_447 > 0; --t_447) {
+					lv = most (lv, m (yb + c));
+					c += 1.0;
+				}
+				y = floor (least (spectrum_01_to_y (lv), bottom));
+				if (y < bottom) {
+					(*gfx_r) = r;
+					(*gfx_g) = g;
+					(*gfx_b) = b;
+					(*gfx_a) = ((a * (yes (spectrum_fill) ? 0.35 : 0.2)) * (0.4 + (0.6 * ((bottom - y) / span))));
+					(void) ({ double t_448 = (x + 1.0); double t_449 = most (((x2 - x) - 1.0), 1.0); double t_450 = (bottom - y); double* t_451[] = {&t_448, &y, &t_449, &t_450}; api (A_gfx_rect, 4, t_451); });
+					(*gfx_a) = a;
+					(void) ({ double t_452 = (x + 1.0); double t_453 = most (((x2 - x) - 1.0), 1.0); double t_454 = least (floor (ty), (bottom - y)); double* t_455[] = {&t_452, &y, &t_453, &t_454}; api (A_gfx_rect, 4, t_455); });
+				}
+			}
+			v += 1.0;
+		}
+		spectrum_fill = 4.0;
+	}
+	if (same (spectrum_fill, 2.0)) {
+		c = 0.0;
+		for (int t_456 = times ((last + 1.0)); t_456 > 0; --t_456) {
+			y = floor (least (spectrum_01_to_y (m (yb + c)), bottom));
+			span = least (most ((((spectrum.noise_floor + (m (yb + c) * (spectrum.ceiling - spectrum.noise_floor))) + 54.0) / 42.0), 0.0), 1.0);
+			span = ((span * span) * (3.0 - (2.0 * span)));
+			if ((y < bottom) && (span > 0.004)) {
+				ty = least (1.0, ((a * (0.25 + (0.75 * span))) * (0.85 + ((0.45 * span) * span))));
+				(void) ({ double t_457 = 1.0; double t_458 = (bottom - y); double t_459 = (spectrum.heat_r0 + ((r - spectrum.heat_r0) * span)); double t_460 = (spectrum.heat_g0 + ((g - spectrum.heat_g0) * span)); double t_461 = (spectrum.heat_b0 + ((b - spectrum.heat_b0) * span)); double t_462 = 0.0; double t_463 = 0.0; double t_464 = 0.0; double t_465 = 0.0; double t_466 = 0.0; double t_467 = 0.0; double t_468 = 0.0; double t_469 = ((-0.9) * (ty / most ((bottom - y), 1.0))); double* t_470[] = {&c, &y, &t_457, &t_458, &t_459, &t_460, &t_461, &ty, &t_462, &t_463, &t_464, &t_465, &t_466, &t_467, &t_468, &t_469}; api (A_gfx_gradrect, 16, t_470); });
+			}
+			c += 1.0;
+		}
+	} else if (same (spectrum_fill, 1.0)) {
+		span = most ((bottom - top), 1.0);
+		c = 0.0;
+		for (int t_471 = times ((last + 1.0)); t_471 > 0; --t_471) {
+			y = floor (least (spectrum_01_to_y (m (yb + c)), bottom));
+			if (y < bottom) {
+				(void) ({ double t_472 = 1.0; double t_473 = (bottom - y); double t_474 = (a * (0.07 + (0.93 * ((bottom - y) / span)))); double t_475 = 0.0; double t_476 = 0.0; double t_477 = 0.0; double t_478 = 0.0; double t_479 = 0.0; double t_480 = 0.0; double t_481 = 0.0; double t_482 = ((-0.93) * (a / span)); double* t_483[] = {&c, &y, &t_472, &t_473, &r, &g, &b, &t_474, &t_475, &t_476, &t_477, &t_478, &t_479, &t_480, &t_481, &t_482}; api (A_gfx_gradrect, 16, t_483); });
+			}
+			c += 1.0;
+		}
+	}
+	if (same (spectrum_fill, 3.0)) {
+		span = most ((bottom - top), 1.0);
+		c = 0.0;
+		if (!same (spectrum.ghost_style, 1.0)) {
+			for (int t_484 = times ((last + 1.0)); t_484 > 0; --t_484) {
+				v = ((m (spectrum.ghost_w + c) - 0.25) / 0.75);
+				y = floor (least (spectrum_01_to_y (m (yb + c)), bottom));
+				if ((v > 0.01) && (y < bottom)) {
+					if (same (spectrum.ghost_style, 2.0)) {
+						sg = least (most ((((spectrum.noise_floor + (m (yb + c) * (spectrum.ceiling - spectrum.noise_floor))) + 54.0) / 42.0), 0.0), 1.0);
+						sg = ((sg * sg) * (3.0 - (2.0 * sg)));
+						ty = ((least (1.0, ((a * (0.25 + (0.75 * sg))) * (0.85 + ((0.45 * sg) * sg)))) * 0.6) * v);
+						(void) ({ double t_485 = 1.0; double t_486 = (bottom - y); double t_487 = 0.0; double t_488 = 0.0; double t_489 = 0.0; double t_490 = 0.0; double t_491 = 0.0; double t_492 = 0.0; double t_493 = 0.0; double t_494 = ((-0.9) * (ty / most ((bottom - y), 1.0))); double* t_495[] = {&c, &y, &t_485, &t_486, &r, &g, &b, &ty, &t_487, &t_488, &t_489, &t_490, &t_491, &t_492, &t_493, &t_494}; api (A_gfx_gradrect, 16, t_495); });
+					} else {
+						ty = ((a * 0.5) * v);
+						(void) ({ double t_496 = 1.0; double t_497 = (bottom - y); double t_498 = (ty * (0.07 + (0.93 * ((bottom - y) / span)))); double t_499 = 0.0; double t_500 = 0.0; double t_501 = 0.0; double t_502 = 0.0; double t_503 = 0.0; double t_504 = 0.0; double t_505 = 0.0; double t_506 = ((-0.93) * (ty / span)); double* t_507[] = {&c, &y, &t_496, &t_497, &r, &g, &b, &t_498, &t_499, &t_500, &t_501, &t_502, &t_503, &t_504, &t_505, &t_506}; api (A_gfx_gradrect, 16, t_507); });
+					}
+				}
+				c += 1.0;
+			}
+		}
+		(*gfx_r) = r;
+		(*gfx_g) = g;
+		(*gfx_b) = b;
+		ly = least (spectrum_01_to_y (m (yb + 0.0)), bottom);
+		c = 1.0;
+		for (int t_508 = times (last); t_508 > 0; --t_508) {
+			ty = least (spectrum_01_to_y (m (yb + c)), bottom);
+			(*gfx_a) = (a * m (spectrum.ghost_w + c));
+			if (((*gfx_a) > 0.01) && ((ly < (bottom - 1.0)) || (ty < (bottom - 1.0)))) {
+				spectrum_draw_line ((c - 1.0), ly, c, ty);
+			}
+			ly = ty;
+			c += 1.0;
+		}
+		return 0;
+	}
+	if (same (spectrum_fill, 2.0)) {
+		(*gfx_r) = (r + ((1.0 - r) * 0.35));
+		(*gfx_g) = (g + ((1.0 - g) * 0.35));
+		(*gfx_b) = (b + ((1.0 - b) * 0.35));
+		(*gfx_a) = 0.5;
+	} else if (yes (spectrum_fill)) {
+		(*gfx_r) = (r + ((1.0 - r) * 0.45));
+		(*gfx_g) = (g + ((1.0 - g) * 0.45));
+		(*gfx_b) = (b + ((1.0 - b) * 0.45));
+		(*gfx_a) = 0.7;
+	} else {
+		(*gfx_r) = r;
+		(*gfx_g) = g;
+		(*gfx_b) = b;
+		(*gfx_a) = a;
+	}
+	if (!same (spectrum_fill, 4.0)) {
+		ly = least (spectrum_01_to_y (m (yb + 0.0)), bottom);
+		c = 1.0;
+		for (int t_509 = times (last); t_509 > 0; --t_509) {
+			ty = least (spectrum_01_to_y (m (yb + c)), bottom);
+			if ((ly < (bottom - 1.0)) || (ty < (bottom - 1.0))) {
+				spectrum_draw_line ((c - 1.0), ly, c, ty);
+			}
+			ly = ty;
+			c += 1.0;
+		}
+		if ((last < (ncol - 1.0)) && (ly < (bottom - 1.0))) {
+			spectrum_draw_line (last, ly, last, bottom);
+		}
+	}
+	if (yes (spectrum.Show_Peaks)) {
+		(*gfx_r) = ((*gfx_g) = ((*gfx_b) = 0.8));
+		(*gfx_a) = 0.35;
+		ly = least (spectrum_01_to_y (m (pk + 0.0)), bottom);
+		c = 1.0;
+		for (int t_510 = times (last); t_510 > 0; --t_510) {
+			ty = least (spectrum_01_to_y (m (pk + c)), bottom);
+			if ((ly < bottom) || (ty < bottom)) {
+				spectrum_draw_line ((c - 1.0), ly, c, ty);
+			}
+			ly = ty;
+			c += 1.0;
+		}
+		if ((last < (ncol - 1.0)) && (ly < bottom)) {
+			return spectrum_draw_line (last, ly, last, bottom);
+		}
+		return 0;
+	}
+	return 0;
+}
+
+/*
+ * Given a magnitude, return y screen position as 0..1 with applied tilt
+ */
+double spectrum_magnitude_to_01 (double m_, double freq)
+{
+	double db = 0;
+	db = (10.0 * log10 (m_));
+	if (!same (spectrum.tilt, 0.0)) {
+		db += (spectrum.tilt * ((log (freq) / log (2.0)) - (log (1024.0) / log (2.0))));
+	}
+	return 1.0 - ((db - spectrum.ceiling) / (spectrum.noise_floor - spectrum.ceiling));
+}
+
+/*
+ * Given frequency, return screen x position
+ */
+double spectrum_freq_to_x (double freq)
+{
+	return spectrum.left_margin + ((((*gfx_w) - spectrum.left_margin) - spectrum.right_margin) * (log ((freq / spectrum.min_freq)) / spectrum.freq_log_max));
+}
+
+/*
+ * Catmull-Rom through B (t = 0) and C (t = 1), with A and D as the outer points
+ */
+double spectrum_catmull (double a, double b, double c, double D, double t)
+{
+	double t2 = 0;
+	t2 = (t * t);
+	return 0.5 * ((((2.0 * b) + ((c - a) * t)) + ((((2.0 * a) - (5.0 * b)) + ((4.0 * c) - D)) * t2)) + ((((((3.0 * b) - a) - (3.0 * c)) + D) * t2) * t));
+}
+
+/*
+ * One box blur pass of radius r over buf (n values), using tmp as scratch
+ */
+double spectrum_box_pass (double buf, double tmp, double n, double r)
+{
+	double i = 0, sum = 0, w = 0, lo = 0, hi = 0;
+	sum = 0.0;
+	i = 0.0;
+	for (int t_511 = times (least (r, n)); t_511 > 0; --t_511) {
+		sum += m (buf + i);
+		i += 1.0;
+	}
+	i = 0.0;
+	for (int t_512 = times (n); t_512 > 0; --t_512) {
+		hi = (i + r);
+		lo = ((i - r) - 1.0);
+		if (hi < n) {
+			sum += m (buf + hi);
+		}
+		if (lo >= 0.0) {
+			sum -= m (buf + lo);
+		}
+		w = ((least (hi, (n - 1.0)) - most ((lo + 1.0), 0.0)) + 1.0);
+		m (tmp + i) = (sum / w);
+		i += 1.0;
+	}
+	return memcpy (buf, tmp, n);
+}
+
+/*
+ * Given a 0..1 screen coordinate, return y screen coordinate
+ */
+double spectrum_01_to_y (double zo)
+{
+	return spectrum.top_margin + ((1.0 - zo) * ((((*gfx_h) - spectrum.top_margin) - spectrum.bottom_margin) - (*gfx_texth)));
+}
+
+double spectrum_draw_line (double x1, double y1_, double x2, double y2)
+{
+	x1 = floor (x1);
+	x2 = floor (x2);
+	x2 = floor (x2);
+	y2 = floor (y2);
+	(void) ({ double t_513 = (y1_ - 1.0); double t_514 = (y2 - 1.0); double t_515 = 1.0; double* t_516[] = {&x1, &t_513, &x2, &t_514, &t_515}; api (A_gfx_line, 5, t_516); });
+	return ({ double t_517 = (x2 - 1.0); double t_518 = (y2 - 1.0); double t_519 = 1.0; double* t_520[] = {&x1, &y1_, &t_517, &t_518, &t_519}; api (A_gfx_line, 5, t_520); });
+}
+
+/*
+ * Whether band b (or -1) can show a ghost spectrum: dynamic, enabled, and hearing a sidechain or unlinked
+ */
+double dyn_ghost_ok (double b)
+{
+	return (((((b >= 0.0) && yes (m (Band_Dyn_On + b))) && yes (band_dyn_capable (m (Band_Type + b)))) && same (m (Band_Enabled + b), BAND_STATE_ENABLED)) && ((m (Band_Dyn_Source + b) > 0.0) || !yes (m (Band_Dyn_Link + b)))) ? 1.0 : 0.0;
+}
+
+/*
+ * The ghost spectrum: band gb's detector input (its sidechain, or its own input) in light grey. The
+ * analyser dims under it; the detector's range (where its response is within 3dB of its centre) is
+ * tinted in the band colour between two edge lines; inside it the spectrum is filled and its line
+ * bright, fading just past the edges to a faint line that fades away. a is its opacity.
+ */
+double draw_dyn_ghost (double gb, double a)
+{
+	double s = 0, norm = 0, c = 0, n = 0, m_ = 0, cl = 0, cr = 0, D = 0, w = 0, top = 0, bottom = 0, ew = 0;
+	s = ui_pt (1.0);
+	norm = dyn_det_put (ghost_det, gb);
+	n = least (floor ((*gfx_w)), 16384.0);
+	cl = (cr = (-1.0));
+	c = 0.0;
+	for (int t_521 = times (n); t_521 > 0; --t_521) {
+		m_ = (norm * ivf_analog_magnitude (ghost_det, spectrum_x_to_freq (c)));
+		if (m_ >= 0.7071) {
+			if (cl < 0.0) {
+				cl = c;
+			}
+			cr = c;
+		}
+		c += 1.0;
+	}
+	if (cl >= 0.0) {
+		c = 0.0;
+		for (int t_522 = times (n); t_522 > 0; --t_522) {
+			D = ((c < cl) ? (cl - c) : ((c > cr) ? (c - cr) : 0.0));
+			w = ((D <= 0.0) ? 1.0 : ((D < (10.0 * s)) ? (1.0 - (0.75 * (D / (10.0 * s)))) : (0.25 * most (0.0, (1.0 - ((D - (10.0 * s)) / (60.0 * s)))))));
+			m (spectrum.ghost_w + c) = w;
+			c += 1.0;
+		}
+		top = top_margin;
+		bottom = (((*gfx_h) - bottom_margin) - (*gfx_texth));
+		if (!same (Display_Mode, 2.0)) {
+			ui_cola (T_GRAPH_BG, (0.6 * a));
+			(void) ({ double t_523 = 0.0; double t_524 = (bottom - top); double* t_525[] = {&t_523, &top, &(*gfx_w), &t_524}; api (A_gfx_rect, 4, t_525); });
+		}
+		(*gfx_r) = m (Band_Red + gb);
+		(*gfx_g) = m (Band_Green + gb);
+		(*gfx_b) = m (Band_Blue + gb);
+		(*gfx_a) = (0.06 * a);
+		(void) ({ double t_526 = ((cr - cl) + 1.0); double t_527 = (bottom - top); double* t_528[] = {&cl, &top, &t_526, &t_527}; api (A_gfx_rect, 4, t_528); });
+		spectrum.ghost_style = (same (Display_Mode, 1.0) ? 1.0 : (same (Display_Mode, 3.0) ? 2.0 : 0.0));
+		m (spectrum.alpha + 6.0) = a;
+		spectrum_draw (6.0);
+		ew = most (1.0, floor (((1.3 * s) + 0.5)));
+		(*gfx_r) = m (Band_Red + gb);
+		(*gfx_g) = m (Band_Green + gb);
+		(*gfx_b) = m (Band_Blue + gb);
+		(*gfx_a) = (0.75 * a);
+		if (cl > 0.0) {
+			(void) ({ double t_529 = (bottom - top); double* t_530[] = {&cl, &top, &ew, &t_529}; api (A_gfx_rect, 4, t_530); });
+		}
+		if (cr < (n - 1.0)) {
+			return ({ double t_531 = ((cr - ew) + 1.0); double t_532 = (bottom - top); double* t_533[] = {&t_531, &top, &ew, &t_532}; api (A_gfx_rect, 4, t_533); });
+		}
+		return 0;
+	}
+	return 0;
+}
+
+/*
+ * Given screen x position, return frequency
+ */
+double spectrum_x_to_freq (double x)
+{
+	x = (spectrum.min_freq * exp ((spectrum.freq_log_max * ((x - spectrum.left_margin) / (((*gfx_w) - spectrum.left_margin) - spectrum.right_margin)))));
+	return most (least (x, spectrum.max_freq), spectrum.min_freq);
+}
+
+double draw_ext_overlay ()
+{
+	double k = 0, n = 0, r = 0, g = 0, b = 0, h = 0, now = 0, ncol = 0, c = 0, yb = 0, yo = 0, bottom = 0, o = 0, E = 0, lo = 0, cc = 0, y = 0, rng = 0, rad = 0;
+	pub_calibrate ();
+	ncol = least (floor ((*gfx_w)), 16384.0);
+	memset (EXT_LAST, (-1.0), EXT_MAX);
+	n = 0.0;
+	if (same (Ext_Src, 1.0)) {
+		{ double& t_534 = m (EXT_LAST + 0.0); t_534 = ext_cols (PUB_SC_DB, PUB_PTS, 20.0, 1000.0, Pub_AnOfs); };
+		ext_settle (0.0);
+		n = 1.0;
+	} else if (same (Ext_Src, 2.0)) {
+		now = time_precise ();
+		k = 0.0;
+		for (int t_535 = times (EXT_MAX); t_535 > 0; --t_535) {
+			if (!same (ext_tag (k), 0.0) && ((r = pub_find (ext_tag (k))) >= 0.0)) {
+				h = (GM_HD + (r * HD_SLOT));
+				gm (h) = now;
+				gm ((h + 1.0)) = spectrum.fftsize;
+				{ double& t_536 = m (EXT_LAST + k); t_536 = (((gm ((h + 3.0)) > 0.0) && (gm ((h + 2.0)) > (gm ((GM_REG + (r * GM_SLOT))) - 1.0))) ? ext_cols (((h + HD_SPEC) + 0.5), HD_PTS, 10.0, 3000.0, Hd_AnOfs) : ext_cols ((((GM_REG + (r * GM_SLOT)) + GM_SPEC) + 0.5), PUB_PTS, 20.0, 1000.0, Pub_AnOfs)); };
+				ext_settle (k);
+				n += 1.0;
+			}
+			k += 1.0;
+		}
+	}
+	if (n > 0.0) {
+		if (yes (hd_own ()) && yes (Collisions_On)) {
+			memset (EXT_CC, 0.0, ncol);
+			yo = (EXT_YB + (EXT_MAX * 16384.0));
+			rng = (spectrum.ceiling - spectrum.noise_floor);
+			k = 0.0;
+			for (int t_537 = times (EXT_MAX); t_537 > 0; --t_537) {
+				if (m (EXT_LAST + k) >= 0.0) {
+					yb = (EXT_YB + (k * 16384.0));
+					c = 0.0;
+					for (int t_538 = times ((m (EXT_LAST + k) + 1.0)); t_538 > 0; --t_538) {
+						o = m (yo + c);
+						E = m (yb + c);
+						lo = least (o, E);
+						cc = (least (most ((((spectrum.noise_floor + (lo * rng)) + 54.0) / 36.0), 0.0), 1.0) * most (0.0, (1.0 - (fabs ((o - E)) * (rng / 9.0)))));
+						if (cc > m (EXT_CC + c)) {
+							m (EXT_CC + c) = cc;
+							m (EXT_CT + c) = lo;
+						}
+						c += 1.0;
+					}
+				}
+				k += 1.0;
+			}
+			rad = floor (((((*gfx_w) - spectrum.left_margin) - spectrum.right_margin) * ((log (2.0) / spectrum.freq_log_max) / 12.0)));
+			if (rad >= 1.0) {
+				for (int t_539 = times (2.0); t_539 > 0; --t_539) {
+					spectrum_box_pass (EXT_CC, EXT_TMP, ncol, rad);
+				}
+			}
+			ext_cc_ok = ncol;
+			bottom = (((*gfx_h) - spectrum.bottom_margin) - (*gfx_texth));
+			ui_col (T_DANGER);
+			r = (*gfx_r);
+			g = (*gfx_g);
+			b = (*gfx_b);
+			c = 0.0;
+			for (int t_540 = times (ncol); t_540 > 0; --t_540) {
+				cc = m (EXT_CC + c);
+				if (cc > 0.05) {
+					y = floor (least (spectrum_01_to_y (least (m (yo + c), m (EXT_CT + c))), bottom));
+					if (y < bottom) {
+						(void) ({ double t_541 = 1.0; double t_542 = (bottom - y); double t_543 = (0.4 * cc); double t_544 = 0.0; double t_545 = 0.0; double t_546 = 0.0; double t_547 = 0.0; double t_548 = 0.0; double t_549 = 0.0; double t_550 = 0.0; double t_551 = ((-0.4) * (cc / most ((bottom - y), 1.0))); double* t_552[] = {&c, &y, &t_541, &t_542, &r, &g, &b, &t_543, &t_544, &t_545, &t_546, &t_547, &t_548, &t_549, &t_550, &t_551}; api (A_gfx_gradrect, 16, t_552); });
+					}
+				}
+				c += 1.0;
+			}
+		}
+		k = 0.0;
+		for (int t_553 = times (EXT_MAX); t_553 > 0; --t_553) {
+			if (m (EXT_LAST + k) >= 0.0) {
+				ext_paint (k, m (EXT_LAST + k));
+			}
+			k += 1.0;
+		}
+	}
+	return (*gfx_a) = 1.0;
+}
+
+double pub_calibrate ()
+{
+	double i = 0, f = 0, D = 0, n = 0, acc = 0;
+	n = 0.0;
+	acc = 0.0;
+	i = 40.0;
+	for (int t_554 = times (18.0); t_554 > 0; --t_554) {
+		f = pub_freq (i);
+		if (m (PUB_POST_DB + i) > (-70.0)) {
+			D = (an_db_at (f) - m (PUB_POST_DB + i));
+			acc += D;
+			n += 1.0;
+		}
+		i += 10.0;
+	}
+	if (n >= 4.0) {
+		return Pub_AnOfs += (0.2 * ((acc / n) - Pub_AnOfs));
+	}
+	return 0;
+}
+
+// The analyser's level at a frequency in dB (its tilt taken out), from the post column levels
+double an_db_at (double f)
+{
+	double c = 0, v = 0;
+	c = floor (spectrum_freq_to_x (f));
+	c = least (most (c, 0.0), ((*gfx_w) - 1.0));
+	v = most (m (spectrum.bin_y0 + c), most (m (spectrum.bin_y0 + most ((c - 1.0), 0.0)), m (spectrum.bin_y0 + least ((c + 1.0), ((*gfx_w) - 1.0)))));
+	return spectrum.noise_floor + ((v * (spectrum.ceiling - spectrum.noise_floor)) - (spectrum.tilt * ((log (f) / log (2.0)) - 10.0)));
+}
+
+// n points of dB (f0 to f0 * span, evenly in log frequency) into EXT_LEV per pixel column: straight
+// between points, the loudest where several share a column. Returns the last column reached.
+double ext_cols (double a, double n, double f0, double span, double ofs)
+{
+	double ncol = 0, i = 0, f = 0, x = 0, v = 0, lx = 0, lv = 0, c = 0, c1 = 0, last = 0;
+	ncol = least (floor ((*gfx_w)), 16384.0);
+	memset (EXT_LEV, 0.0, ncol);
+	lx = (-1.0);
+	lv = 0.0;
+	last = 0.0;
+	i = 0.0;
+	for (int t_555 = times (n); t_555 > 0; --t_555) {
+		f = (f0 * power (span, (i / (n - 1.0))));
+		if (f < (srate * 0.5)) {
+			x = spectrum_freq_to_x (f);
+			v = ext_01 (ext_get (a, i), f, ofs);
+			if (lx < 0.0) {
+				c = 0.0;
+				for (int t_556 = times (least (most (floor (x), 0.0), ncol)); t_556 > 0; --t_556) {
+					m (EXT_LEV + c) = v;
+					c += 1.0;
+				}
+			} else {
+				c = most ((floor (lx) + 1.0), 0.0);
+				c1 = least (floor (x), (ncol - 1.0));
+				for (int t_557 = LOOPS; t_557 > 0; --t_557) {
+					if (!(c <= c1)) { break; }
+					m (EXT_LEV + c) = most (m (EXT_LEV + c), (lv + ((v - lv) * ((c - lx) / (x - lx)))));
+					c += 1.0;
+				}
+			}
+			c = floor (x);
+			if ((c >= 0.0) && (c < ncol)) {
+				m (EXT_LEV + c) = most (m (EXT_LEV + c), v);
+				last = c;
+			}
+			lx = x;
+			lv = v;
+		}
+		i += 1.0;
+	}
+	return last;
+}
+
+// A level in dB to 0..1 of the analyser's range, with its tilt (ofs: these points' offset to its scale)
+double ext_01 (double db, double f, double ofs)
+{
+	return least (most ((1.0 - (((db + ofs) + ((spectrum.tilt * ((log (f) / log (2.0)) - 10.0)) - spectrum.ceiling)) / (spectrum.noise_floor - spectrum.ceiling))), 0.0), 1.0);
+}
+
+// Read point i of an array that may be in gmem (marked by its .5)
+double ext_get (double a, double i)
+{
+	if (!same (a, floor (a))) {
+		return gm ((floor (a) + i));
+	}
+	return m (a + i);
+}
+
+// Slot k's columns (EXT_LEV) smoothed as the analyser's, then through its ballistics into the slot
+double ext_settle (double k)
+{
+	double ncol = 0, yb = 0, c = 0, sg = 0, r = 0, time_ = 0, delta = 0;
+	ncol = least (floor ((*gfx_w)), 16384.0);
+	if (spectrum.smooth > 0.0) {
+		sg = ((spectrum.smooth * (((*gfx_w) - spectrum.left_margin) - spectrum.right_margin)) * (log (2.0) / spectrum.freq_log_max));
+		r = floor (((sqrt ((((4.0 * sg) * sg) + 1.0)) - 1.0) * 0.5));
+		if (r >= 1.0) {
+			for (int t_558 = times (3.0); t_558 > 0; --t_558) {
+				spectrum_box_pass (EXT_LEV, EXT_TMP, ncol, r);
+			}
+		}
+	}
+	yb = (EXT_YB + (k * 16384.0));
+	time_ = time_precise ();
+	delta = (((time_ - m (EXT_T + k)) > 1.0) ? 0.0 : power (0.99, ((time_ - m (EXT_T + k)) * 30.0)));
+	m (EXT_T + k) = time_;
+	c = 0.0;
+	for (int t_559 = times (ncol); t_559 > 0; --t_559) {
+		m (yb + c) = most (m (EXT_LEV + c), (m (yb + c) * delta));
+		c += 1.0;
+	}
+	return 0;
+}
+
+double ext_tag (double k)
+{
+	if (same (k, 0.0)) {
+		return Ext_Tag;
+	}
+	if (same (k, 1.0)) {
+		return Ext_Tag2;
+	}
+	if (same (k, 2.0)) {
+		return Ext_Tag3;
+	}
+	return Ext_Tag4;
+}
+
+/*
+ * This instance's own output through the same columns, smoothing and ballistics as the external
+ * spectra (slot EXT_MAX), for the collisions. Returns 1 when it has them. They also give the
+ * high-definition scale's offset to the analyser's, against the analyser's columns, while the analyser
+ * shows the whole signal or its mid (which is what the shared spectra measure).
+ */
+double hd_own ()
+{
+	double h = 0, ok = 0, yb = 0, c = 0, c1 = 0, st = 0, n = 0, acc = 0, v = 0, w = 0;
+	ok = 0.0;
+	if (Pub_Slot >= 0.0) {
+		h = (GM_HD + (Pub_Slot * HD_SLOT));
+		{ double& t_560 = gm (h); t_560 = time_precise (); };
+		gm ((h + 1.0)) = spectrum.fftsize;
+		if ((gm ((h + 3.0)) > 0.0) && (gm ((h + 2.0)) > (gm ((GM_REG + (Pub_Slot * GM_SLOT))) - 1.0))) {
+			ok = 1.0;
+			ext_cols (((h + HD_SPEC) + 0.5), HD_PTS, 10.0, 3000.0, Hd_AnOfs);
+			ext_settle (EXT_MAX);
+			if (((({ double t_561 = time_precise (); (t_561 - gm ((h + 2.0))); }) < 0.5) && same (gm ((h + 3.0)), spectrum.fftsize)) && ((same (SPEC_MODE, 0.0) || same (SPEC_MODE, 1.0)) || same (SPEC_MODE, 3.0))) {
+				yb = (EXT_YB + (EXT_MAX * 16384.0));
+				c = floor (spectrum_freq_to_x (100.0));
+				c1 = least (floor (spectrum_freq_to_x (least (10000.0, (srate * 0.4)))), ((*gfx_w) - 1.0));
+				st = most (floor (((c1 - c) / 40.0)), 1.0);
+				n = 0.0;
+				acc = 0.0;
+				for (int t_562 = LOOPS; t_562 > 0; --t_562) {
+					if (!(c < c1)) { break; }
+					v = m (yb + c);
+					w = m (spectrum.bin_y0 + c);
+					if ((((v > 0.12) && (v < 0.97)) && (w > 0.12)) && (w < 0.97)) {
+						acc += (w - v);
+						n += 1.0;
+					}
+					c += st;
+				}
+				if (n >= 8.0) {
+					Hd_AnOfs += ((0.1 * (acc / n)) * (spectrum.ceiling - spectrum.noise_floor));
+				}
+			}
+		}
+	}
+	return ok;
+}
+
+// Slot k's settled columns up to column last, in the chosen style: 0 a line, 1 a fill under it, 2-4
+// bars of a third, a sixth and a twelfth of an octave
+double ext_paint (double k, double last)
+{
+	double yb = 0, c = 0, r = 0, g = 0, b = 0, bottom = 0, top = 0, span = 0, y = 0, ly = 0, ty = 0, frac = 0, j = 0, f0 = 0, f1 = 0, x0 = 0, x1 = 0, v = 0, th = 0;
+	yb = (EXT_YB + (k * 16384.0));
+	ext_col (k);
+	r = (*gfx_r);
+	g = (*gfx_g);
+	b = (*gfx_b);
+	bottom = (((*gfx_h) - spectrum.bottom_margin) - (*gfx_texth));
+	top = spectrum.top_margin;
+	span = most ((bottom - top), 1.0);
+	if (Ext_Style >= 2.0) {
+		frac = (same (Ext_Style, 2.0) ? 3.0 : (same (Ext_Style, 3.0) ? 6.0 : 12.0));
+		th = most (floor (ui_pt (1.5)), 1.0);
+		j = ceil ((frac * (log ((spectrum.min_freq / 1000.0)) / log (2.0))));
+		for (int t_563 = LOOPS; t_563 > 0; --t_563) {
+			if (!({ double t_564 = (f0 = (1000.0 * power (2.0, ((j - 0.5) / frac)))); (t_564 < least ((srate * 0.5), spectrum.max_freq)); })) { break; }
+			f1 = (1000.0 * power (2.0, ((j + 0.5) / frac)));
+			x0 = most (floor (spectrum_freq_to_x (f0)), 0.0);
+			x1 = least (floor (spectrum_freq_to_x (f1)), (last + 1.0));
+			if (x1 > x0) {
+				v = 0.0;
+				c = x0;
+				for (int t_565 = times ((x1 - x0)); t_565 > 0; --t_565) {
+					v = most (v, m (yb + c));
+					c += 1.0;
+				}
+				y = floor (least (spectrum_01_to_y (v), bottom));
+				if (y < bottom) {
+					(*gfx_r) = r;
+					(*gfx_g) = g;
+					(*gfx_b) = b;
+					(*gfx_a) = 0.2;
+					(void) ({ double t_566 = (x0 + 1.0); double t_567 = most (((x1 - x0) - 1.0), 1.0); double t_568 = (bottom - y); double* t_569[] = {&t_566, &y, &t_567, &t_568}; api (A_gfx_rect, 4, t_569); });
+					(*gfx_a) = 0.95;
+					(void) ({ double t_570 = (x0 + 1.0); double t_571 = most (((x1 - x0) - 1.0), 1.0); double t_572 = least (th, (bottom - y)); double* t_573[] = {&t_570, &y, &t_571, &t_572}; api (A_gfx_rect, 4, t_573); });
+				}
+			}
+			j += 1.0;
+		}
+	} else {
+		if (same (Ext_Style, 1.0)) {
+			c = 0.0;
+			for (int t_574 = times ((last + 1.0)); t_574 > 0; --t_574) {
+				y = floor (least (spectrum_01_to_y (m (yb + c)), bottom));
+				if (y < bottom) {
+					(void) ({ double t_575 = 1.0; double t_576 = (bottom - y); double t_577 = (0.4 * (0.07 + (0.93 * ((bottom - y) / span)))); double t_578 = 0.0; double t_579 = 0.0; double t_580 = 0.0; double t_581 = 0.0; double t_582 = 0.0; double t_583 = 0.0; double t_584 = 0.0; double t_585 = ((-0.93) * (0.4 / span)); double* t_586[] = {&c, &y, &t_575, &t_576, &r, &g, &b, &t_577, &t_578, &t_579, &t_580, &t_581, &t_582, &t_583, &t_584, &t_585}; api (A_gfx_gradrect, 16, t_586); });
+				}
+				c += 1.0;
+			}
+		}
+		(*gfx_r) = r;
+		(*gfx_g) = g;
+		(*gfx_b) = b;
+		(*gfx_a) = 0.9;
+		ly = least (spectrum_01_to_y (m (yb + 0.0)), bottom);
+		c = 1.0;
+		for (int t_587 = times (last); t_587 > 0; --t_587) {
+			ty = least (spectrum_01_to_y (m (yb + c)), bottom);
+			if ((ly < (bottom - 1.0)) || (ty < (bottom - 1.0))) {
+				spectrum_draw_line ((c - 1.0), ly, c, ty);
+			}
+			ly = ty;
+			c += 1.0;
+		}
+	}
+	return (*gfx_a) = 1.0;
+}
+
+// The colour of external-spectrum slot k
+double ext_col (double k)
+{
+	return ui_col ((same (k, 0.0) ? T_DANGER : (same (k, 1.0) ? T_BAND5 : (same (k, 2.0) ? T_BAND3 : T_BAND1))));
+}
+
+double grab_find ()
+{
+	double s = 0, c0 = 0, c = 0, best = 0, bc = 0, lv = 0, oct = 0, l = 0, r = 0, minl = 0, minr = 0, prom = 0, half = 0, dbpu = 0, a = 0, b = 0, D = 0, off = 0, fl = 0, fr = 0, bw = 0;
+	ui_grab = 0.0;
+	if ((((((((((((yes (Grab_On) && !same (Display_Mode, 2.0)) && same (ui_popup, 0.0)) && !yes (ui_block)) && (ui_fade > 0.5)) && !yes (mouse_within_panel ())) && ((*mouse_y) > top_margin)) && ((*mouse_y) < (((*gfx_h) - bottom_margin) - (*gfx_texth)))) && same (get_nearest_node (), (-1.0))) && same (node_drag_mode, 0.0)) && same (box_region_drag_mode, 0.0)) && same (button_focus, (-1.0))) && ((*mouse_y) >= (spectrum_01_to_y (grab_reach (floor ((*mouse_x)), floor ((8.0 * ui_pt (1.0))))) - (10.0 * ui_pt (1.0))))) {
+		s = ui_pt (1.0);
+		dbpu = (spectrum.ceiling - spectrum.noise_floor);
+		oct = ((*gfx_w) * (log (2.0) / freq_log_max));
+		c0 = floor ((*mouse_x));
+		best = (-1.0);
+		bc = (-1.0);
+		c = most ((c0 - floor ((24.0 * s))), 2.0);
+		for (int t_588 = times (((least ((c0 + floor ((24.0 * s))), ((*gfx_w) - 3.0)) - c) + 1.0)); t_588 > 0; --t_588) {
+			lv = grab_lv (c);
+			if (((lv > best) && (lv >= grab_lv ((c - 1.0)))) && (lv >= grab_lv ((c + 1.0)))) {
+				best = lv;
+				bc = c;
+			}
+			c += 1.0;
+		}
+		if ((bc > 0.0) && (best > 0.02)) {
+			minl = best;
+			l = bc;
+			for (int t_589 = LOOPS; t_589 > 0; --t_589) {
+				if (!(((l > 1.0) && ((bc - l) < oct)) && (grab_lv ((l - 1.0)) <= best))) { break; }
+				l -= 1.0;
+				minl = least (minl, grab_lv (l));
+			}
+			minr = best;
+			r = bc;
+			for (int t_590 = LOOPS; t_590 > 0; --t_590) {
+				if (!(((r < ((*gfx_w) - 2.0)) && ((r - bc) < oct)) && (grab_lv ((r + 1.0)) <= best))) { break; }
+				r += 1.0;
+				minr = least (minr, grab_lv (r));
+			}
+			prom = ((best - most (minl, minr)) * dbpu);
+			if (prom >= 3.0) {
+				a = grab_lv ((bc - 1.0));
+				b = grab_lv ((bc + 1.0));
+				D = ((a - (2.0 * best)) + b);
+				off = ((D < 0.0) ? least (most ((0.5 * ((a - b) / D)), (-0.5)), 0.5) : 0.0);
+				half = (least (6.0, (prom * 0.5)) / dbpu);
+				l = bc;
+				for (int t_591 = LOOPS; t_591 > 0; --t_591) {
+					if (!((l > 1.0) && (grab_lv (l) > (best - half)))) { break; }
+					l -= 1.0;
+				}
+				r = bc;
+				for (int t_592 = LOOPS; t_592 > 0; --t_592) {
+					if (!((r < ((*gfx_w) - 2.0)) && (grab_lv (r) > (best - half)))) { break; }
+					r += 1.0;
+				}
+				fl = scx_to_freq (l);
+				fr = scx_to_freq (r);
+				bw = most ((log ((fr / fl)) / log (2.0)), 0.04);
+				ui_grab = 1.0;
+				ui_grab_x = (bc + off);
+				ui_grab_y = spectrum_01_to_y (best);
+				ui_grab_l = l;
+				ui_grab_r = r;
+				ui_grab_f = scx_to_freq ((bc + off));
+				ui_grab_db = (spectrum.noise_floor + ((best * dbpu) - (spectrum.tilt * ((log (ui_grab_f) / log (2.0)) - 10.0))));
+				return ui_grab_q = least (most ((1.0 / (2.0 * sinh_ ((log (2.0) * (bw / 2.0))))), 0.7), 16.0);
+			}
+			return 0;
+		}
+		return 0;
+	}
+	return 0;
+}
+
+/*
+ * Return true if mouse is within panel
+ */
+double mouse_within_panel ()
+{
+	return ((yes (ShowPanel) && !same (selected_node, (-1.0))) && (((((*mouse_x) >= panel_x) && ((*mouse_x) < (panel_x + panel_w))) && ((*mouse_y) >= panel_y)) && ((*mouse_y) < (panel_y + panel_h)))) ? 1.0 : 0.0;
+}
+
+/*
+ * Return node nearest to mouse within node halo dist or -1 if none
+ */
+double get_nearest_node ()
+{
+	double band_ = 0, found = 0, founddist = 0, dist = 0, x = 0, y = 0, D = 0;
+	return get_node_in_range ((dist = ui_pt (12.0)));
+}
+
+/*
+ * Return nearest node to mouse within dist or -1 if none
+ */
+double get_node_in_range (double dist)
+{
+	double band_ = 0, found = 0, founddist = 0, x = 0, y = 0, D = 0;
+	band_ = 0.0;
+	found = (-1.0);
+	founddist = 1000000.0;
+	for (int t_593 = LOOPS; t_593 > 0; --t_593) {
+		if (!same (m (Band_Enabled + band_), BAND_STATE_OFF)) {
+			x = get_filter_x (band_);
+			y = get_filter_y (band_);
+			D = sqrt ((power ((x - (*mouse_x)), 2.0) + power ((y - (*mouse_y)), 2.0)));
+			if ((D < founddist) && (D < dist)) {
+				founddist = D;
+				found = band_;
+			}
+		}
+		band_ += 1.0;
+		if (!(band_ < NUM_BANDS)) { break; }
+	}
+	return found;
+}
+
+double get_filter_x (double band_)
+{
+	return freq_to_scx (m (Band_Frequency + band_));
+}
+
+double get_filter_y (double band_)
+{
+	double y = 0, s = 0;
+	if (same (m (Band_Type + band_), FILTER_HIGH_CUT) || same (m (Band_Type + band_), FILTER_LOW_CUT)) {
+		if (same (m (Band_Slope + band_), 0.0)) {
+			y = db_to_y (0.0);
+		} else {
+			s = floor ((((m (Band_Slope + band_) + 1.0) * 6.0) / 12.0));
+			y = db_to_y (((((6.0 * s) * log (m (Band_Q + band_))) / log (2.0)) + (3.0 * s)));
+		}
+	} else if ((((same (m (Band_Type + band_), 2.0) || same (m (Band_Type + band_), 6.0)) || same (m (Band_Type + band_), 7.0)) || same (m (Band_Type + band_), 8.0)) || same (m (Band_Type + band_), 11.0)) {
+		y = db_to_y (0.0);
+	} else if (same (m (Band_Type + band_), FILTER_PHASE_ROT)) {
+		y = db_to_y (((m (Band_Gain + band_) / BAND_GAIN_MAX) * DB_EQ_RANGE));
+	} else {
+		y = db_to_y (m (Band_Gain + band_));
+	}
+	return most (y, top_margin);
+}
+
+double grab_reach (double c0, double D)
+{
+	double c = 0, m_ = 0;
+	m_ = 0.0;
+	c = most ((c0 - D), 1.0);
+	for (int t_594 = times (((least ((c0 + D), ((*gfx_w) - 2.0)) - c) + 1.0)); t_594 > 0; --t_594) {
+		m_ = most (m_, grab_lv (c));
+		c += 1.0;
+	}
+	return m_;
+}
+
+/*
+ * Spectrum Grab. Point into the spectrum (on or under its line, away from the nodes and the panel): the
+ * clearest peak near the mouse lights up, with its frequency and note. Press and drag: a bell is
+ * made at the peak (its Q from the peak's width) and follows the mouse up or down. A click without a drag
+ * cuts it 6dB.
+ */
+// The analyser's level (0..1) at a column, lightly smoothed
+double grab_lv (double c)
+{
+	c = least (most (c, 1.0), ((*gfx_w) - 2.0));
+	return ((m (spectrum.bin_y0 + (c - 1.0)) + (2.0 * m (spectrum.bin_y0 + c))) + m (spectrum.bin_y0 + (c + 1.0))) * 0.25;
+}
+
+double sinh_ (double x)
+{
+	return (exp (x) - exp ((-x))) * 0.5;
+}
+
+/*
+ * ReEQ3 collisions with an action. Point into a red zone: it lights up like a grabbed peak (ui_grab 2,
+ * taking over from Spectrum Grab there). Its centre is where the collision is strongest on average,
+ * its width the zone's. A press makes a bell there to drag down; a click cuts 3dB.
+ */
+double col_find ()
+{
+	double s = 0, c0 = 0, c = 0, l = 0, r = 0, oct = 0, yo = 0, acc = 0, wsum = 0, cx = 0, fl = 0, fr = 0, bw = 0;
+	if ((((((((((((ext_cc_ok > 0.0) && same (ui_popup, 0.0)) && !yes (ui_block)) && (ui_fade > 0.5)) && !yes (mouse_within_panel ())) && ((*mouse_y) > top_margin)) && ((*mouse_y) < (((*gfx_h) - bottom_margin) - (*gfx_texth)))) && same (get_nearest_node (), (-1.0))) && same (node_drag_mode, 0.0)) && same (box_region_drag_mode, 0.0)) && same (button_focus, (-1.0))) && (Grab_Band < 0.0)) {
+		s = ui_pt (1.0);
+		c0 = floor ((*mouse_x));
+		yo = (EXT_YB + (EXT_MAX * 16384.0));
+		if ((((c0 >= 2.0) && (c0 < (ext_cc_ok - 2.0))) && (m (EXT_CC + c0) > 0.25)) && ((*mouse_y) >= (spectrum_01_to_y (least (m (yo + c0), m (EXT_CT + c0))) - (4.0 * s)))) {
+			oct = ((*gfx_w) * (log (2.0) / freq_log_max));
+			l = c0;
+			for (int t_595 = LOOPS; t_595 > 0; --t_595) {
+				if (!(((l > 2.0) && (m (EXT_CC + (l - 1.0)) > 0.12)) && ((c0 - l) < (1.5 * oct)))) { break; }
+				l -= 1.0;
+			}
+			r = c0;
+			for (int t_596 = LOOPS; t_596 > 0; --t_596) {
+				if (!(((r < (ext_cc_ok - 3.0)) && (m (EXT_CC + (r + 1.0)) > 0.12)) && ((r - c0) < (1.5 * oct)))) { break; }
+				r += 1.0;
+			}
+			acc = 0.0;
+			wsum = 0.0;
+			c = l;
+			for (int t_597 = times (((r - l) + 1.0)); t_597 > 0; --t_597) {
+				acc += (m (EXT_CC + c) * c);
+				wsum += m (EXT_CC + c);
+				c += 1.0;
+			}
+			cx = ((wsum > 0.0) ? (acc / wsum) : c0);
+			fl = scx_to_freq (l);
+			fr = scx_to_freq (r);
+			bw = most ((log ((fr / fl)) / log (2.0)), 0.1);
+			ui_grab = 2.0;
+			ui_grab_x = cx;
+			ui_grab_y = spectrum_01_to_y (grab_lv (floor (cx)));
+			ui_grab_l = l;
+			ui_grab_r = r;
+			ui_grab_f = scx_to_freq (cx);
+			ui_grab_db = (spectrum.noise_floor + ((grab_lv (floor (cx)) * (spectrum.ceiling - spectrum.noise_floor)) - (spectrum.tilt * ((log (ui_grab_f) / log (2.0)) - 10.0))));
+			return ui_grab_q = least (most ((1.0 / (2.0 * sinh_ ((log (2.0) * (bw / 2.0))))), 0.5), 8.0);
+		}
+		return 0;
+	}
+	return 0;
+}
+
+double draw_grab ()
+{
+	double s = 0, lab = 0, n = 0, w = 0, c = 0, y = 0, ly = 0, bx = 0, by = 0, hint = 0;
+	if (yes (ui_grab)) {
+		s = ui_pt (1.0);
+		hint = (same (ui_grab, 2.0) ? lit (87) : lit (88));
+		ui_col ((same (ui_grab, 2.0) ? T_DANGER : T_ACCENT));
+		(*gfx_a) = 0.95;
+		ly = spectrum_01_to_y (grab_lv (ui_grab_l));
+		c = (ui_grab_l + 1.0);
+		for (int t_598 = times (most ((ui_grab_r - ui_grab_l), 0.0)); t_598 > 0; --t_598) {
+			y = spectrum_01_to_y (grab_lv (c));
+			ui_thick_line ((c - 1.0), ly, c, y, (2.0 * s));
+			ly = y;
+			c += 1.0;
+		}
+		(*gfx_a) = 0.25;
+		(void) ({ double t_599 = 1.0; double t_600 = ((((*gfx_h) - bottom_margin) - (*gfx_texth)) - ui_grab_y); double* t_601[] = {&ui_grab_x, &ui_grab_y, &t_599, &t_600}; api (A_gfx_rect, 4, t_601); });
+		(*gfx_a) = 1.0;
+		(void) ({ double t_602 = (4.0 * s); double t_603 = 1.0; double t_604 = 1.0; double* t_605[] = {&ui_grab_x, &ui_grab_y, &t_602, &t_603, &t_604}; api (A_gfx_circle, 5, t_605); });
+		lab = s_any3;
+		if (ui_grab_f < 1000.0) {
+			(void) ({ double t_606 = lit (89); double* t_607[] = {&lab, &t_606, &ui_grab_f}; api (A_sprintf, 3, t_607); });
+		} else {
+			(void) ({ double t_608 = lit (90); double t_609 = (ui_grab_f / 1000.0); double* t_610[] = {&lab, &t_608, &t_609}; api (A_sprintf, 3, t_610); });
+		}
+		n = floor (((12.0 * (log ((ui_grab_f / 440.0)) / log (2.0))) + 69.5));
+		(void) ({ double t_611 = ({ double t_612 = s_any4; double t_613 = lit (91); double t_614 = (same (mod (n, 12.0), 0.0) ? lit (92) : (same (mod (n, 12.0), 1.0) ? lit (93) : (same (mod (n, 12.0), 2.0) ? lit (94) : (same (mod (n, 12.0), 3.0) ? lit (95) : (same (mod (n, 12.0), 4.0) ? lit (96) : (same (mod (n, 12.0), 5.0) ? lit (97) : (same (mod (n, 12.0), 6.0) ? lit (98) : (same (mod (n, 12.0), 7.0) ? lit (99) : (same (mod (n, 12.0), 8.0) ? lit (100) : (same (mod (n, 12.0), 9.0) ? lit (101) : (same (mod (n, 12.0), 10.0) ? lit (102) : lit (103)))))))))))); double t_615 = (floor ((n / 12.0)) - 1.0); double* t_616[] = {&t_612, &t_613, &t_614, &t_615}; api (A_sprintf, 4, t_616); }); double* t_617[] = {&lab, &t_611}; api (A_strcat, 2, t_617); });
+		(void) ({  double* t_618[] = {&FONT_BODY_B}; api (A_gfx_setfont, 1, t_618); });
+		w = ({ double t_619 = ({ double t_620 = ui_text_w (lab); double t_621 = ({ (void) ({  double* t_622[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_622); }); ui_text_w (hint); }); most (t_620, t_621); }); (t_619 + (16.0 * s)); });
+		bx = least (most ((ui_grab_x - (w * 0.5)), (4.0 * s)), (((*gfx_w) - w) - (4.0 * s)));
+		by = most ((ui_grab_y - (46.0 * s)), top_margin);
+		ui_box (bx, by, w, (36.0 * s), (5.0 * s), T_POPOVER, 0.94, T_ACCENT_BORDER);
+		(void) ({  double* t_623[] = {&FONT_BODY_B}; api (A_gfx_setfont, 1, t_623); });
+		ui_col (T_TEXT);
+		ui_text_c (bx, (by + (2.0 * s)), w, (18.0 * s), lab);
+		(void) ({  double* t_624[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_624); });
+		ui_col (T_TEXT_DIM);
+		return ui_text_c (bx, (by + (19.0 * s)), w, (14.0 * s), hint);
+	}
+	return 0;
+}
+
+/*
+ * Antialiased line w pixels wide
+ */
+double ui_thick_line (double x1, double y1_, double x2, double y2, double w)
+{
+	double dx = 0, dy = 0, l = 0, nx = 0, ny = 0, o = 0;
+	dx = (x2 - x1);
+	dy = (y2 - y1_);
+	l = most (sqrt (((dx * dx) + (dy * dy))), 0.001);
+	nx = ((-dy) / l);
+	ny = (dx / l);
+	o = ((-(w - 1.0)) * 0.5);
+	for (int t_625 = LOOPS; t_625 > 0; --t_625) {
+		(void) ({ double t_626 = (x1 + (nx * o)); double t_627 = (y1_ + (ny * o)); double t_628 = (x2 + (nx * o)); double t_629 = (y2 + (ny * o)); double t_630 = 1.0; double* t_631[] = {&t_626, &t_627, &t_628, &t_629, &t_630}; api (A_gfx_line, 5, t_631); });
+		o += 0.75;
+		if (!(o <= (((w - 1.0) * 0.5) + 0.01))) { break; }
+	}
+	return 0;
+}
+
+/*
+ * Rounded box: fill in token tf at alpha fa (times the token's), then a 1px border in token tb
+ */
+double ui_box (double x, double y, double w, double h, double r, double tf, double fa, double tB)
+{
+	x = floor (x);
+	y = floor (y);
+	w = floor (w);
+	h = floor (h);
+	ui_cola (tf, fa);
+	ui_fill_rrect (x, y, w, h, r);
+	ui_cola (tB, 1.0);
+	return ({ double t_632 = (w - 1.0); double t_633 = (h - 1.0); double t_634 = 1.0; double* t_635[] = {&x, &y, &t_632, &t_633, &r, &t_634}; api (A_gfx_roundrect, 6, t_635); });
+}
+
+/*
+ * Filled rounded rectangle. The corners are drawn as scanlines so nothing overlaps, which
+ * keeps translucent fills even.
+ */
+double ui_fill_rrect (double x, double y, double w, double h, double r)
+{
+	double i = 0, dy = 0, dx = 0, xi = 0, fr = 0, a0 = 0;
+	x = floor (x);
+	y = floor (y);
+	w = floor (w);
+	h = floor (h);
+	r = floor (least (r, (least (w, h) * 0.5)));
+	a0 = (*gfx_a);
+	(void) ({ double t_636 = (y + r); double t_637 = (h - (2.0 * r)); double* t_638[] = {&x, &t_636, &w, &t_637}; api (A_gfx_rect, 4, t_638); });
+	i = 0.0;
+	for (int t_639 = times (r); t_639 > 0; --t_639) {
+		dy = ((r - i) - 0.5);
+		dx = (r - sqrt (most (((r * r) - (dy * dy)), 0.0)));
+		xi = ceil (dx);
+		fr = (xi - dx);
+		(void) ({ double t_640 = (x + xi); double t_641 = (y + i); double t_642 = (w - (2.0 * xi)); double t_643 = 1.0; double* t_644[] = {&t_640, &t_641, &t_642, &t_643}; api (A_gfx_rect, 4, t_644); });
+		(void) ({ double t_645 = (x + xi); double t_646 = (y + ((h - 1.0) - i)); double t_647 = (w - (2.0 * xi)); double t_648 = 1.0; double* t_649[] = {&t_645, &t_646, &t_647, &t_648}; api (A_gfx_rect, 4, t_649); });
+		if (fr > 0.02) {
+			(*gfx_a) = (a0 * fr);
+			(void) ({ double t_650 = (x + (xi - 1.0)); double t_651 = (y + i); double t_652 = 1.0; double t_653 = 1.0; double* t_654[] = {&t_650, &t_651, &t_652, &t_653}; api (A_gfx_rect, 4, t_654); });
+			(void) ({ double t_655 = (x + (w - xi)); double t_656 = (y + i); double t_657 = 1.0; double t_658 = 1.0; double* t_659[] = {&t_655, &t_656, &t_657, &t_658}; api (A_gfx_rect, 4, t_659); });
+			(void) ({ double t_660 = (x + (xi - 1.0)); double t_661 = (y + ((h - 1.0) - i)); double t_662 = 1.0; double t_663 = 1.0; double* t_664[] = {&t_660, &t_661, &t_662, &t_663}; api (A_gfx_rect, 4, t_664); });
+			(void) ({ double t_665 = (x + (w - xi)); double t_666 = (y + ((h - 1.0) - i)); double t_667 = 1.0; double t_668 = 1.0; double* t_669[] = {&t_665, &t_666, &t_667, &t_668}; api (A_gfx_rect, 4, t_669); });
+			(*gfx_a) = a0;
+		}
+		i += 1.0;
+	}
+	return 0;
+}
+
+double ui_text_c (double x, double y, double w, double h, double s)
+{
+	(*gfx_x) = floor (x);
+	(*gfx_y) = floor (y);
+	return ({ double t_670 = bor (1.0, 4.0); double t_671 = floor ((x + w)); double t_672 = floor ((y + h)); double* t_673[] = {&s, &t_670, &t_671, &t_672}; api (A_gfx_drawstr, 4, t_673); });
+}
+
+// The shown instances' legend at the graph's top left: each one's colour and name
+double draw_ext_legend ()
+{
+	double s = 0, k = 0, r = 0, x = 0, y = 0, w = 0, h = 0;
+	if (same (Ext_Src, 2.0)) {
+		s = ui_pt (1.0);
+		x = (14.0 * s);
+		y = (top_margin + (4.0 * s));
+		(void) ({  double* t_674[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_674); });
+		k = 0.0;
+		for (int t_675 = times (EXT_MAX); t_675 > 0; --t_675) {
+			if (!same (ext_tag (k), 0.0) && ((r = pub_find (ext_tag (k))) >= 0.0)) {
+				inst_name (s_ext_ln, r);
+				(void) ({ double t_676 = s_ext_ln; double* t_677[] = {&t_676, &w, &h}; api (A_gfx_measurestr, 3, t_677); });
+				ui_cola (T_GRAPH_BG, 0.6);
+				(void) ({ double t_678 = floor ((x - (3.0 * s))); double t_679 = floor (y); double t_680 = floor ((w + (25.0 * s))); double t_681 = floor ((14.0 * s)); double* t_682[] = {&t_678, &t_679, &t_680, &t_681}; api (A_gfx_rect, 4, t_682); });
+				ext_col (k);
+				(*gfx_a) = 1.0;
+				(void) ({ double t_683 = floor (x); double t_684 = floor ((y + (6.0 * s))); double t_685 = floor ((14.0 * s)); double t_686 = most (floor ((2.0 * s)), 2.0); double* t_687[] = {&t_683, &t_684, &t_685, &t_686}; api (A_gfx_rect, 4, t_687); });
+				ui_col (T_TEXT_SECONDARY);
+				ui_text_l ((x + (19.0 * s)), y, (14.0 * s), s_ext_ln);
+				y += (15.0 * s);
+			}
+			k += 1.0;
+		}
+		(*gfx_a) = 1.0;
+		return ({  double* t_688[] = {&FONT_BASE}; api (A_gfx_setfont, 1, t_688); });
+	}
+	return 0;
+}
+
+/*
+ * ===================================================================================================
+ * ReEQ3: the Instances popover: every ReEQ3 running, its spectrum and collisions with this one; picking
+ * one as the external spectrum or the EQ Match reference; this instance's name; EQ Match
+ * ===================================================================================================
+ */
+double inst_name (double dst, double slot)
+{
+	double b = 0, n = 0, i = 0, tr = 0, pos = 0;
+	b = (GM_REG + (slot * GM_SLOT));
+	n = gm ((b + 4.0));
+	if (n > 0.0) {
+		(void) ({ double t_689 = lit (1); double* t_690[] = {&dst, &t_689}; api (A_strcpy, 2, t_690); });
+		i = 0.0;
+		for (int t_691 = times (n); t_691 > 0; --t_691) {
+			{ double t_692 = s_inst_ch; double t_693 = lit (104); double* t_694[] = {&t_692, &t_693}; api (A_strcpy, 2, t_694); };
+			(void) ({ double t_695 = s_inst_ch; double t_696 = 0.0; double* t_697[] = {&t_695, &t_696, &gm (((b + 8.0) + i))}; api (A_str_setchar, 3, t_697); });
+			(void) ({ double t_698 = s_inst_ch; double* t_699[] = {&dst, &t_698}; api (A_strcat, 2, t_699); });
+			i += 1.0;
+		}
+	} else {
+		tr = gm ((b + 2.0));
+		pos = gm ((b + 3.0));
+		if (same (tr, (-1.0))) {
+			(void) ({ double t_700 = lit (105); double t_701 = (pos + 1.0); double* t_702[] = {&dst, &t_700, &t_701}; api (A_sprintf, 3, t_702); });
+		} else if (tr < (-1.0)) {
+			(void) ({ double t_703 = lit (106); double* t_704[] = {&dst, &t_703}; api (A_strcpy, 2, t_704); });
+		} else {
+			(void) ({ double t_705 = lit (107); double t_706 = (pos + 1.0); double* t_707[] = {&dst, &t_705, &tr, &t_706}; api (A_sprintf, 4, t_707); });
+		}
+	}
+	return dst;
+}
+
+// While a grabbed bell is dragged its frequency stays on the peak; on release, a click (no movement)
+// cuts it 6dB
+double grab_follow ()
+{
+	if (Grab_Band >= 0.0) {
+		if (yes (band ((*mouse_cap), 1.0))) {
+			if ((fabs (((*mouse_y) - Grab_Y)) > 2.0) || (fabs (((*mouse_x) - Grab_X)) > 2.0)) {
+				return Grab_Moved = 1.0;
+			}
+			return 0;
+		}
+		if (!yes (Grab_Moved)) {
+			m (Band_Gain + Grab_Band) = (same (Grab_Kind, 2.0) ? (-3.0) : (-6.0));
+			flag_filter_update (Grab_Band);
+			filters_to_sliders ();
+			notify_touched_gain (Grab_Band);
+		}
+		return Grab_Band = (-1.0);
+	}
+	return 0;
+}
+
+/*
+ * Notify Reaper that gain has been touched
+ */
+double notify_touched_gain (double node)
+{
+	if (same (node, 0.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 1.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 2.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 3.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 4.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 5.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 6.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 7.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 8.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 9.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 10.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 11.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 12.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 13.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 14.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 15.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	return 0;
+}
+
+// The preview: the difference to match (faint) and the fit's curve
+double draw_eqm_preview ()
+{
+	double i = 0, x = 0, y = 0, lx = 0, ly = 0, D = 0, k = 0;
+	if ((yes (EQM_Fitted) && (EQM_FitN > 0.0)) && same (ui_popup, 10.0)) {
+		ui_col (T_ACCENT);
+		(*gfx_a) = 0.35;
+		lx = (-1.0);
+		i = 0.0;
+		for (int t_708 = times (PUB_PTS); t_708 > 0; --t_708) {
+			x = pub_x (i);
+			y = db_to_y ((m (EQM_DIFF + i) * (Scale / 100.0)));
+			if (lx >= 0.0) {
+				(void) ({ double t_709 = 1.0; double* t_710[] = {&lx, &ly, &x, &y, &t_709}; api (A_gfx_line, 5, t_710); });
+			}
+			lx = x;
+			ly = y;
+			i += 1.0;
+		}
+		(*gfx_a) = 0.95;
+		lx = (-1.0);
+		i = 0.0;
+		for (int t_711 = times (PUB_PTS); t_711 > 0; --t_711) {
+			D = 0.0;
+			k = 0.0;
+			for (int t_712 = times (EQM_FitN); t_712 > 0; --t_712) {
+				D += eqm_bell_db (pub_freq (i), m (EQM_FF + k), m (EQM_FQ + k), (m (EQM_FG + k) * (EQM_Amount / 100.0)));
+				k += 1.0;
+			}
+			x = pub_x (i);
+			y = db_to_y ((D * (Scale / 100.0)));
+			if (lx >= 0.0) {
+				ui_thick_line (lx, ly, x, y, (1.6 * ui_pt (1.0)));
+			}
+			lx = x;
+			ly = y;
+			i += 1.0;
+		}
+		return (*gfx_a) = 1.0;
+	}
+	return 0;
+}
+
+// A point of the shared 256-point spectra (20Hz..20kHz) to screen x
+double pub_x (double i)
+{
+	return freq_to_scx (pub_freq (i));
+}
+
+/*
+ * EQ Match: a bell's analogue response in dB, and the fit: bells placed greedily on the largest part
+ * of what's left of the difference, their gains then refined together
+ */
+double eqm_bell_db (double f, double f0, double Q, double g)
+{
+	double o = 0, aG = 0, aZ = 0, nr = 0, ni = 0, dr = 0, di = 0;
+	o = (f / f0);
+	aG = power (10.0, (g / 40.0));
+	aZ = (0.5 / Q);
+	nr = (1.0 - (o * o));
+	ni = (((2.0 * aZ) * aG) * o);
+	dr = nr;
+	di = ((2.0 * (aZ / aG)) * o);
+	return 10.0 * log10 ((((nr * nr) + (ni * ni)) / ((dr * dr) + (di * di))));
+}
+
+/*
+ * ReEQ3: the piano under the graph (A0..C8), each key where its note sits on the frequency axis. Keys
+ * holding a band's frequency light up in its colour.
+ */
+double draw_piano_strip ()
+{
+	double s = 0, top = 0, h = 0, n = 0, f0 = 0, f1 = 0, x0 = 0, x1 = 0, xc = 0, k = 0, blk = 0, b = 0, hit = 0, lo = 0, hi = 0;
+	s = ui_pt (1.0);
+	h = (16.0 * s);
+	top = floor (((((*gfx_h) - bottom_margin) - (28.0 * s)) - h));
+	lo = floor (freq_to_scx ((440.0 * power (2.0, (((21.0 - 69.0) - 0.5) / 12.0)))));
+	hi = floor (freq_to_scx ((440.0 * power (2.0, (((108.0 - 69.0) + 0.5) / 12.0)))));
+	ui_cola (T_GRAPH_BG, 0.85);
+	(void) ({ double t_713 = 0.0; double t_714 = (top - (2.0 * s)); double t_715 = (h + (4.0 * s)); double* t_716[] = {&t_713, &t_714, &(*gfx_w), &t_715}; api (A_gfx_rect, 4, t_716); });
+	ui_col (T_TEXT_SECONDARY);
+	(*gfx_a) = 0.6;
+	(void) ({ double t_717 = (hi - lo); double* t_718[] = {&lo, &top, &t_717, &h}; api (A_gfx_rect, 4, t_718); });
+	n = 21.0;
+	for (int t_719 = times (88.0); t_719 > 0; --t_719) {
+		k = mod (n, 12.0);
+		blk = (((((same (k, 1.0) || same (k, 3.0)) || same (k, 6.0)) || same (k, 8.0)) || same (k, 10.0)) ? 1.0 : 0.0);
+		f0 = (440.0 * power (2.0, (((n - 69.0) - 0.5) / 12.0)));
+		f1 = (440.0 * power (2.0, (((n - 69.0) + 0.5) / 12.0)));
+		x0 = freq_to_scx (f0);
+		x1 = freq_to_scx (f1);
+		xc = floor (((x0 + x1) * 0.5));
+		ui_col (T_GRAPH_BG);
+		(*gfx_a) = 1.0;
+		if (yes (blk)) {
+			(void) ({ double t_720 = (top + (h * 0.6)); double t_721 = (top + (h - 1.0)); double t_722 = 0.0; double* t_723[] = {&xc, &t_720, &xc, &t_721, &t_722}; api (A_gfx_line, 5, t_723); });
+			(void) ({ double t_724 = floor (x0); double t_725 = most ((floor (x1) - floor (x0)), 1.0); double t_726 = floor ((h * 0.6)); double* t_727[] = {&t_724, &top, &t_725, &t_726}; api (A_gfx_rect, 4, t_727); });
+		} else if ((same (k, 0.0) || same (k, 5.0)) && (n > 21.0)) {
+			(void) ({ double t_728 = floor (x0); double t_729 = floor (x0); double t_730 = (top + (h - 1.0)); double t_731 = 0.0; double* t_732[] = {&t_728, &top, &t_729, &t_730, &t_731}; api (A_gfx_line, 5, t_732); });
+		}
+		hit = (-1.0);
+		b = 0.0;
+		for (int t_733 = times (NUM_BANDS); t_733 > 0; --t_733) {
+			if ((!same (m (Band_Enabled + b), BAND_STATE_OFF) && (m (Band_Frequency + b) >= f0)) && (m (Band_Frequency + b) < f1)) {
+				hit = b;
+			}
+			b += 1.0;
+		}
+		if (hit >= 0.0) {
+			ui_band_col (hit);
+			(*gfx_a) = 1.0;
+			(void) ({ double t_734 = floor (x0); double t_735 = (yes (blk) ? top : (top + floor ((h * 0.6)))); double t_736 = most ((floor (x1) - floor (x0)), 2.0); double t_737 = (yes (blk) ? floor ((h * 0.6)) : (h - floor ((h * 0.6)))); double* t_738[] = {&t_734, &t_735, &t_736, &t_737}; api (A_gfx_rect, 4, t_738); });
+		}
+		if (same (k, 0.0)) {
+			(void) ({  double* t_739[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_739); });
+			ui_col (T_TEXT_DIM);
+			(*gfx_a) = 1.0;
+			(*gfx_x) = (floor (x0) + 1.0);
+			(*gfx_y) = ((top + h) + (1.0 * s));
+			(void) ({ double t_740 = ({ double t_741 = s_any5; double t_742 = lit (108); double t_743 = (floor ((n / 12.0)) - 1.0); double* t_744[] = {&t_741, &t_742, &t_743}; api (A_sprintf, 3, t_744); }); double* t_745[] = {&t_740}; api (A_gfx_drawstr, 1, t_745); });
+		}
+		n += 1.0;
+	}
+	return (*gfx_a) = 1.0;
+}
+
+double draw_filter_response (double group, double tC)
+{
+	double xf = 0, step = 0, xo1 = 0, yo1 = 0, freq = 0, m_ = 0, scy = 0, midp = 0, tx0 = 0, lx0 = 0, x0 = 0, y0_ = 0, x1 = 0, y1_ = 0, delta = 0, bottom = 0, be0 = 0, be1 = 0, be2 = 0, be3 = 0, be4 = 0, be5 = 0, be6 = 0, be7 = 0, be8 = 0, be9 = 0, be10 = 0, be11 = 0, be12 = 0, be13 = 0, be14 = 0, be15 = 0, bg0 = 0, bg1 = 0, bg2 = 0, bg3 = 0, bg4 = 0, bg5 = 0, bg6 = 0, bg7 = 0, bg8 = 0, bg9 = 0, bg10 = 0, bg11 = 0, bg12 = 0, bg13 = 0, bg14 = 0, bg15 = 0;
+	step = 1.0;
+	(*gfx_x) = 0.0;
+	(*gfx_y) = (((*gfx_h) / 2.0) - (*gfx_texth));
+	ui_cola (tC, 1.0);
+	be0 = ((same (m (Band_Enabled + 0.0), BAND_STATE_ENABLED) && same (m (Band_Group + 0.0), group)) ? 1.0 : 0.0);
+	be1 = ((same (m (Band_Enabled + 1.0), BAND_STATE_ENABLED) && same (m (Band_Group + 1.0), group)) ? 1.0 : 0.0);
+	be2 = ((same (m (Band_Enabled + 2.0), BAND_STATE_ENABLED) && same (m (Band_Group + 2.0), group)) ? 1.0 : 0.0);
+	be3 = ((same (m (Band_Enabled + 3.0), BAND_STATE_ENABLED) && same (m (Band_Group + 3.0), group)) ? 1.0 : 0.0);
+	be4 = ((same (m (Band_Enabled + 4.0), BAND_STATE_ENABLED) && same (m (Band_Group + 4.0), group)) ? 1.0 : 0.0);
+	be5 = ((same (m (Band_Enabled + 5.0), BAND_STATE_ENABLED) && same (m (Band_Group + 5.0), group)) ? 1.0 : 0.0);
+	be6 = ((same (m (Band_Enabled + 6.0), BAND_STATE_ENABLED) && same (m (Band_Group + 6.0), group)) ? 1.0 : 0.0);
+	be7 = ((same (m (Band_Enabled + 7.0), BAND_STATE_ENABLED) && same (m (Band_Group + 7.0), group)) ? 1.0 : 0.0);
+	be8 = ((same (m (Band_Enabled + 8.0), BAND_STATE_ENABLED) && same (m (Band_Group + 8.0), group)) ? 1.0 : 0.0);
+	be9 = ((same (m (Band_Enabled + 9.0), BAND_STATE_ENABLED) && same (m (Band_Group + 9.0), group)) ? 1.0 : 0.0);
+	be10 = ((same (m (Band_Enabled + 10.0), BAND_STATE_ENABLED) && same (m (Band_Group + 10.0), group)) ? 1.0 : 0.0);
+	be11 = ((same (m (Band_Enabled + 11.0), BAND_STATE_ENABLED) && same (m (Band_Group + 11.0), group)) ? 1.0 : 0.0);
+	be12 = ((same (m (Band_Enabled + 12.0), BAND_STATE_ENABLED) && same (m (Band_Group + 12.0), group)) ? 1.0 : 0.0);
+	be13 = ((same (m (Band_Enabled + 13.0), BAND_STATE_ENABLED) && same (m (Band_Group + 13.0), group)) ? 1.0 : 0.0);
+	be14 = ((same (m (Band_Enabled + 14.0), BAND_STATE_ENABLED) && same (m (Band_Group + 14.0), group)) ? 1.0 : 0.0);
+	be15 = ((same (m (Band_Enabled + 15.0), BAND_STATE_ENABLED) && same (m (Band_Group + 15.0), group)) ? 1.0 : 0.0);
+	bottom = (((*gfx_h) - bottom_margin) - (*gfx_texth));
+	gc_rows_update ();
+	xo1 = 0.0;
+	yo1 = (((*gfx_h) - (*gfx_texth)) * 0.5);
+	xf = 0.0;
+	for (int t_746 = LOOPS; t_746 > 0; --t_746) {
+		m_ = 0.0;
+		if (yes (be0)) {
+			m_ += m (GC_ROWS + xf);
+		}
+		if (yes (be1)) {
+			m_ += m (GC_ROWS + (16384.0 + xf));
+		}
+		if (yes (be2)) {
+			m_ += m (GC_ROWS + ((2.0 * 16384.0) + xf));
+		}
+		if (yes (be3)) {
+			m_ += m (GC_ROWS + ((3.0 * 16384.0) + xf));
+		}
+		if (yes (be4)) {
+			m_ += m (GC_ROWS + ((4.0 * 16384.0) + xf));
+		}
+		if (yes (be5)) {
+			m_ += m (GC_ROWS + ((5.0 * 16384.0) + xf));
+		}
+		if (yes (be6)) {
+			m_ += m (GC_ROWS + ((6.0 * 16384.0) + xf));
+		}
+		if (yes (be7)) {
+			m_ += m (GC_ROWS + ((7.0 * 16384.0) + xf));
+		}
+		if (yes (be8)) {
+			m_ += m (GC_ROWS + ((8.0 * 16384.0) + xf));
+		}
+		if (yes (be9)) {
+			m_ += m (GC_ROWS + ((9.0 * 16384.0) + xf));
+		}
+		if (yes (be10)) {
+			m_ += m (GC_ROWS + ((10.0 * 16384.0) + xf));
+		}
+		if (yes (be11)) {
+			m_ += m (GC_ROWS + ((11.0 * 16384.0) + xf));
+		}
+		if (yes (be12)) {
+			m_ += m (GC_ROWS + ((12.0 * 16384.0) + xf));
+		}
+		if (yes (be13)) {
+			m_ += m (GC_ROWS + ((13.0 * 16384.0) + xf));
+		}
+		if (yes (be14)) {
+			m_ += m (GC_ROWS + ((14.0 * 16384.0) + xf));
+		}
+		if (yes (be15)) {
+			m_ += m (GC_ROWS + ((15.0 * 16384.0) + xf));
+		}
+		m_ = most (m_, (-60.0));
+		scy = db_to_y (m_);
+		if ((xo1 > 0.0) && !((yo1 > bottom) && (scy > bottom))) {
+			x0 = xo1;
+			y0_ = yo1;
+			x1 = xf;
+			y1_ = scy;
+			if (y1_ > bottom) {
+				delta = ((bottom - y0_) / (y1_ - y0_));
+				x1 = (x0 + (delta * (x1 - x0)));
+				y1_ = bottom;
+			}
+			if (y0_ > bottom) {
+				delta = ((bottom - y1_) / (y0_ - y1_));
+				x0 = (x1 + (delta * (x0 - x1)));
+				y0_ = bottom;
+			}
+			(*gfx_a) = 1.0;
+			if (yes (HIDPI)) {
+				draw_thick_line (x0, y0_, x1, y1_);
+				if (!yes (very_compact_width) && !yes (very_compact_height)) {
+					if (fabs ((x1 - x0)) > fabs ((y1_ - y0_))) {
+						draw_thick_line (x0, (y0_ + 1.0), x1, (y1_ + 1.0));
+						draw_thick_line (x0, (y0_ - 1.0), x1, (y1_ - 1.0));
+					} else {
+						draw_thick_line ((x0 + 1.0), y0_, (x1 + 1.0), y1_);
+						draw_thick_line ((x0 - 1.0), y0_, (x1 - 1.0), y1_);
+					}
+				}
+			} else if (yes (very_compact_width) || yes (very_compact_height)) {
+				draw_line (x0, y0_, x1, y1_);
+			} else {
+				draw_thick_line (x0, y0_, x1, y1_);
+			}
+		}
+		xo1 = xf;
+		yo1 = scy;
+		xf += step;
+		if (!(xf < (*gfx_w))) { break; }
+	}
+	return 0;
+}
+
+double gc_rows_update ()
+{
+	double b = 0, x = 0, n = 0, row = 0;
+	n = least (floor ((*gfx_w)), 16384.0);
+	if (!same (Gfx_CurveVer, GC_RowVer) || !same (n, GC_RowW)) {
+		GC_RowVer = Gfx_CurveVer;
+		GC_RowW = n;
+		b = 0.0;
+		for (int t_747 = times (NUM_BANDS); t_747 > 0; --t_747) {
+			if (same (m (Band_Enabled + b), BAND_STATE_ENABLED)) {
+				row = (GC_ROWS + (b * 16384.0));
+				x = 0.0;
+				for (int t_748 = times (n); t_748 > 0; --t_748) {
+					m (row + x) = (20.0 * log10 (most (band_vis_mag (b, scx_to_freq (x)), 1e-06)));
+					x += 1.0;
+				}
+			}
+			b += 1.0;
+		}
+		return 0;
+	}
+	return 0;
+}
+
+/*
+ * ReEQ3 3.9: each band's drawn response in dB per pixel column, worked out when any band's drawn shape (or the
+ * width) changed; the response curves sum these instead of evaluating every band at every column each frame
+ */
+double band_vis_mag (double b, double f)
+{
+	if (same (b, 0.0)) {
+		return ivf_analog_magnitude (gfx_band1.filter, f);
+	}
+	if (same (b, 1.0)) {
+		return ivf_analog_magnitude (gfx_band2.filter, f);
+	}
+	if (same (b, 2.0)) {
+		return ivf_analog_magnitude (gfx_band3.filter, f);
+	}
+	if (same (b, 3.0)) {
+		return ivf_analog_magnitude (gfx_band4.filter, f);
+	}
+	if (same (b, 4.0)) {
+		return ivf_analog_magnitude (gfx_band5.filter, f);
+	}
+	if (same (b, 5.0)) {
+		return ivf_analog_magnitude (gfx_band6.filter, f);
+	}
+	if (same (b, 6.0)) {
+		return ivf_analog_magnitude (gfx_band7.filter, f);
+	}
+	if (same (b, 7.0)) {
+		return ivf_analog_magnitude (gfx_band8.filter, f);
+	}
+	if (same (b, 8.0)) {
+		return ivf_analog_magnitude (gfx_band9.filter, f);
+	}
+	if (same (b, 9.0)) {
+		return ivf_analog_magnitude (gfx_band10.filter, f);
+	}
+	if (same (b, 10.0)) {
+		return ivf_analog_magnitude (gfx_band11.filter, f);
+	}
+	if (same (b, 11.0)) {
+		return ivf_analog_magnitude (gfx_band12.filter, f);
+	}
+	if (same (b, 12.0)) {
+		return ivf_analog_magnitude (gfx_band13.filter, f);
+	}
+	if (same (b, 13.0)) {
+		return ivf_analog_magnitude (gfx_band14.filter, f);
+	}
+	if (same (b, 14.0)) {
+		return ivf_analog_magnitude (gfx_band15.filter, f);
+	}
+	return ivf_analog_magnitude (gfx_band16.filter, f);
+}
+
+double draw_phase ()
+{
+	double s = 0, n = 0, g = 0, b = 0, i = 0, xf = 0, f = 0, ph = 0, mx = 0, rng = 0, cnt = 0, v = 0, bottom = 0, x = 0, y = 0, lx = 0, ly = 0, D = 0, P = 0;
+	s = ui_pt (1.0);
+	n = least (ceil (((*gfx_w) / 2.0)), 8192.0);
+	bottom = (((*gfx_h) - bottom_margin) - (*gfx_texth));
+	mx = 0.0;
+	g = 0.0;
+	for (int t_749 = times (6.0); t_749 > 0; --t_749) {
+		P = (PH_BUF + (g * 8192.0));
+		cnt = 0.0;
+		b = 0.0;
+		for (int t_750 = times (NUM_BANDS); t_750 > 0; --t_750) {
+			if (same (m (Band_Enabled + b), BAND_STATE_ENABLED) && yes (((g < 5.0) ? (same (m (Band_Group + b), g) ? 1.0 : 0.0) : (same (b, selected_node) ? 1.0 : 0.0)))) {
+				cnt += 1.0;
+			}
+			b += 1.0;
+		}
+		if ((same (g, 1.0) || same (g, 2.0)) && yes (MSR_On)) {
+			cnt += 1.0;
+		}
+		if (same (g, 5.0) && (cnt > 0.0)) {
+			cnt = 0.0;
+			b = 0.0;
+			for (int t_751 = times (NUM_BANDS); t_751 > 0; --t_751) {
+				if (same (m (Band_Enabled + b), BAND_STATE_ENABLED) && same (m (Band_Group + b), m (Band_Group + selected_node))) {
+					cnt += 1.0;
+				}
+				b += 1.0;
+			}
+			cnt = ((cnt > 1.0) ? 1.0 : 0.0);
+		}
+		ph_has = ((cnt > 0.0) ? 1.0 : 0.0);
+		if (same (g, 0.0)) {
+			ph_h0 = ph_has;
+		} else if (same (g, 1.0)) {
+			ph_h1 = ph_has;
+		} else if (same (g, 2.0)) {
+			ph_h2 = ph_has;
+		} else if (same (g, 3.0)) {
+			ph_h3 = ph_has;
+		} else if (same (g, 4.0)) {
+			ph_h4 = ph_has;
+		} else {
+			ph_h5 = ph_has;
+		}
+		if (yes (ph_has)) {
+			i = 0.0;
+			for (int t_752 = times (n); t_752 > 0; --t_752) {
+				f = scx_to_freq ((i * 2.0));
+				ph = 0.0;
+				b = 0.0;
+				for (int t_753 = times (NUM_BANDS); t_753 > 0; --t_753) {
+					if (same (m (Band_Enabled + b), BAND_STATE_ENABLED) && yes (((g < 5.0) ? (same (m (Band_Group + b), g) ? 1.0 : 0.0) : (same (b, selected_node) ? 1.0 : 0.0)))) {
+						if (same (m (Band_Type + b), FILTER_PHASE_ROT)) {
+							ph += rot_phase (b, f);
+						} else if (!yes (m (LP_Band + b))) {
+							ph += band_phase (b, f);
+						}
+					}
+					b += 1.0;
+				}
+				if (same (g, 1.0) && yes (MSR_On)) {
+					ph += rot_phase ((-1.0), f);
+				}
+				if (same (g, 2.0) && yes (MSR_On)) {
+					ph += rot_phase ((-2.0), f);
+				}
+				ph *= (180.0 / 3.141592653589793);
+				m (P + i) = ph;
+				mx = most (mx, fabs (ph));
+				i += 1.0;
+			}
+		}
+		g += 1.0;
+	}
+	if ((((yes (ph_h0) || yes (ph_h1)) || yes (ph_h2)) || yes (ph_h3)) || yes (ph_h4)) {
+		rng = ((mx <= 180.0) ? 180.0 : ((mx <= 360.0) ? 360.0 : ((mx <= 720.0) ? 720.0 : 1440.0)));
+		D = (floor ((3.0 * s)) + 1.0);
+		g = 0.0;
+		for (int t_754 = times (6.0); t_754 > 0; --t_754) {
+			if (yes ((same (g, 0.0) ? ph_h0 : (same (g, 1.0) ? ph_h1 : (same (g, 2.0) ? ph_h2 : (same (g, 3.0) ? ph_h3 : (same (g, 4.0) ? ph_h4 : ph_h5))))))) {
+				P = (PH_BUF + (g * 8192.0));
+				if (same (g, 5.0)) {
+					ui_band_col (selected_node);
+				} else {
+					ui_cola ((same (g, 0.0) ? T_CURVE : (same (g, 1.0) ? T_CURVE_MID : (same (g, 2.0) ? T_CURVE_SIDE : (same (g, 3.0) ? T_CURVE_LEFT : T_CURVE_RIGHT)))), 1.0);
+				}
+				(*gfx_a) = (same (g, 5.0) ? 0.8 : 0.9);
+				i = 0.0;
+				for (int t_755 = times (n); t_755 > 0; --t_755) {
+					x = (i * 2.0);
+					y = least (most (db_to_y ((least (most ((m (P + i) / rng), (-1.0)), 1.0) * DB_EQ_RANGE)), top_margin), bottom);
+					if ((i > 0.0) && (mod (i, (2.0 * D)) < D)) {
+						ui_thick_line (lx, ly, x, y, (1.3 * s));
+					}
+					lx = x;
+					ly = y;
+					i += 1.0;
+				}
+			}
+			g += 1.0;
+		}
+		(void) ({  double* t_756[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_756); });
+		ui_cola (T_DB_LABEL, 0.8);
+		(void) ({ double t_757 = (5.0 * s); double t_758 = (db_to_y ((DB_EQ_RANGE * 0.5)) - (6.0 * s)); double t_759 = (12.0 * s); double t_760 = ({ double t_761 = s_any6; double t_762 = lit (109); double t_763 = (rng / 2.0); double* t_764[] = {&t_761, &t_762, &t_763}; api (A_sprintf, 3, t_764); }); ui_text_l (t_757, t_758, t_759, t_760); });
+		ui_text_l ((5.0 * s), (db_to_y (0.0) - (6.0 * s)), (12.0 * s), lit (110));
+		(void) ({ double t_765 = (5.0 * s); double t_766 = (db_to_y (((-DB_EQ_RANGE) * 0.5)) - (6.0 * s)); double t_767 = (12.0 * s); double t_768 = ({ double t_769 = s_any7; double t_770 = lit (111); double t_771 = (rng / 2.0); double* t_772[] = {&t_769, &t_770, &t_771}; api (A_sprintf, 3, t_772); }); ui_text_l (t_765, t_766, t_767, t_768); });
+		(void) ({  double* t_773[] = {&FONT_BASE}; api (A_gfx_setfont, 1, t_773); });
+		return (*gfx_a) = 1.0;
+	}
+	return 0;
+}
+
+// The rotation, in radians, that the Phase Rot band b or the M/S row (b = -1 Mid, -2 Side) gives at f
+double rot_phase (double b, double f)
+{
+	double D = 0, fc = 0;
+	if (b >= 0.0) {
+		D = rot_band_deg (b);
+		fc = m (Band_Frequency + b);
+	} else {
+		D = (same (b, (-1.0)) ? MSR_Mid : MSR_Side);
+		fc = MSR_Freq;
+	}
+	return (D * (3.141592653589793 / 180.0)) * rot_w (f, rot_corner (fc, D));
+}
+
+/*
+ * Draw the response for all filters
+ */
+/*
+ * ReEQ3: the phase curves. What the bands do to the phase at each frequency, in degrees, dashed: one
+ * curve per placement in use (as the gain curves: its own bands), and the selected band's own when
+ * its placement holds more. From the analogue prototypes the curve is drawn from, so it is the phase
+ * of the filters as designed. Bands the linear phase engine runs shift nothing, but for Cincel's
+ * rotations (Phase Rot bands and the M/S rotation, on the Mid and Side curves), which shift exactly
+ * their angle. Character and the transformer are not in it.
+ */
+double band_phase (double b, double f)
+{
+	if (same (b, 0.0)) {
+		return ivf_analog_phase (gfx_band1.filter, f);
+	}
+	if (same (b, 1.0)) {
+		return ivf_analog_phase (gfx_band2.filter, f);
+	}
+	if (same (b, 2.0)) {
+		return ivf_analog_phase (gfx_band3.filter, f);
+	}
+	if (same (b, 3.0)) {
+		return ivf_analog_phase (gfx_band4.filter, f);
+	}
+	if (same (b, 4.0)) {
+		return ivf_analog_phase (gfx_band5.filter, f);
+	}
+	if (same (b, 5.0)) {
+		return ivf_analog_phase (gfx_band6.filter, f);
+	}
+	if (same (b, 6.0)) {
+		return ivf_analog_phase (gfx_band7.filter, f);
+	}
+	if (same (b, 7.0)) {
+		return ivf_analog_phase (gfx_band8.filter, f);
+	}
+	if (same (b, 8.0)) {
+		return ivf_analog_phase (gfx_band9.filter, f);
+	}
+	if (same (b, 9.0)) {
+		return ivf_analog_phase (gfx_band10.filter, f);
+	}
+	if (same (b, 10.0)) {
+		return ivf_analog_phase (gfx_band11.filter, f);
+	}
+	if (same (b, 11.0)) {
+		return ivf_analog_phase (gfx_band12.filter, f);
+	}
+	if (same (b, 12.0)) {
+		return ivf_analog_phase (gfx_band13.filter, f);
+	}
+	if (same (b, 13.0)) {
+		return ivf_analog_phase (gfx_band14.filter, f);
+	}
+	if (same (b, 14.0)) {
+		return ivf_analog_phase (gfx_band15.filter, f);
+	}
+	return ivf_analog_phase (gfx_band16.filter, f);
+}
+
+/*
+ * ReEQ3 stereo scope, at the graph's bottom left: a goniometer of the output's last samples (mid up,
+ * side across, so mono is a vertical line and the left channel leans left), scaled to their peak, over
+ * a correlation bar from -1 to +1
+ */
+double draw_scope ()
+{
+	double s = 0, sz = 0, hgt = 0, x = 0, y = 0, cx = 0, cy = 0, r = 0, i = 0, n = 0, P = 0, l = 0, rr = 0, pk = 0, g = 0, c = 0, den = 0, D = 0, bx = 0, bw = 0, by = 0, bh = 0, mid = 0, vx = 0, vy = 0, ty = 0;
+	s = ui_pt (1.0);
+	sz = floor ((116.0 * s));
+	hgt = (sz + floor ((28.0 * s)));
+	x = floor ((46.0 * s));
+	y = (floor (((((*gfx_h) - bottom_margin) - (*gfx_texth)) - (8.0 * s))) - hgt);
+	if ((y > top_margin) && ((x + sz) < (*gfx_w))) {
+		ui_help (x, y, sz, hgt, lit (112));
+		ui_box (x, y, sz, hgt, (5.0 * s), T_GRAPH_BG, 0.85, T_BORDER_SUBTLE);
+		cx = (x + floor ((sz * 0.5)));
+		cy = (y + floor ((sz * 0.5)));
+		r = floor (((sz * 0.5) - (7.0 * s)));
+		ui_cola (T_BORDER_SUBTLE, 1.0);
+		(void) ({ double t_774 = (cy - r); double t_775 = (cy + r); double t_776 = 0.0; double* t_777[] = {&cx, &t_774, &cx, &t_775, &t_776}; api (A_gfx_line, 5, t_777); });
+		(void) ({ double t_778 = (cx - r); double t_779 = (cx + r); double t_780 = 0.0; double* t_781[] = {&t_778, &cy, &t_779, &cy, &t_780}; api (A_gfx_line, 5, t_781); });
+		ui_cola (T_BORDER_SUBTLE, 0.6);
+		(void) ({ double t_782 = (cx - (r * 0.7071)); double t_783 = (cy - (r * 0.7071)); double t_784 = (cx + (r * 0.7071)); double t_785 = (cy + (r * 0.7071)); double t_786 = 1.0; double* t_787[] = {&t_782, &t_783, &t_784, &t_785, &t_786}; api (A_gfx_line, 5, t_787); });
+		(void) ({ double t_788 = (cx + (r * 0.7071)); double t_789 = (cy - (r * 0.7071)); double t_790 = (cx - (r * 0.7071)); double t_791 = (cy + (r * 0.7071)); double t_792 = 1.0; double* t_793[] = {&t_788, &t_789, &t_790, &t_791, &t_792}; api (A_gfx_line, 5, t_793); });
+		(void) ({  double* t_794[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_794); });
+		ui_cola (T_TEXT_DIM, 1.0);
+		ui_text_l ((x + (5.0 * s)), (y + (3.0 * s)), (11.0 * s), lit (113));
+		ui_text_r (x, (y + (3.0 * s)), (sz - (5.0 * s)), (11.0 * s), lit (114));
+		n = 1536.0;
+		P = SC_POS;
+		pk = 0.0;
+		i = 0.0;
+		for (int t_795 = times (n); t_795 > 0; --t_795) {
+			D = band (((P - 1.0) - i), (SC_N - 1.0));
+			pk = most (pk, most (fabs (m (SC_L + D)), fabs (m (SC_R + D))));
+			i += 1.0;
+		}
+		sc_pk = most (pk, (sc_pk * 0.96));
+		g = (r / (1.4142 * most (sc_pk, 0.003)));
+		D = most (1.0, floor (s));
+		ui_cola (T_ACCENT, 0.45);
+		i = 0.0;
+		for (int t_796 = times (n); t_796 > 0; --t_796) {
+			l = m (SC_L + band (((P - 1.0) - i), (SC_N - 1.0)));
+			rr = m (SC_R + band (((P - 1.0) - i), (SC_N - 1.0)));
+			vx = least (most ((((rr - l) * 0.7071) * g), (-r)), r);
+			vy = least (most ((((l + rr) * 0.7071) * g), (-r)), r);
+			(void) ({ double t_797 = floor ((cx + vx)); double t_798 = floor ((cy - vy)); double* t_799[] = {&t_797, &t_798, &D, &D}; api (A_gfx_rect, 4, t_799); });
+			i += 1.0;
+		}
+		den = sqrt ((sc_ll * sc_rr));
+		c = ((den > 1e-12) ? least (most ((sc_lr / den), (-1.0)), 1.0) : 0.0);
+		sc_c += ((c - sc_c) * 0.3);
+		bx = (x + floor ((8.0 * s)));
+		bw = (sz - (2.0 * floor ((8.0 * s))));
+		by = ((y + sz) + floor ((3.0 * s)));
+		bh = most (floor ((6.0 * s)), 3.0);
+		mid = (bx + floor ((bw * 0.5)));
+		ui_cola (T_DIAL_TRACK, 1.0);
+		(void) ({  double* t_800[] = {&bx, &by, &bw, &bh}; api (A_gfx_rect, 4, t_800); });
+		if (sc_c >= 0.0) {
+			ui_cola (T_METER_OK, 1.0);
+			(void) ({ double t_801 = floor (((sc_c * bw) * 0.5)); double* t_802[] = {&mid, &by, &t_801, &bh}; api (A_gfx_rect, 4, t_802); });
+		} else {
+			ui_cola (((sc_c < (-0.5)) ? T_CLIP : T_METER_WARN), 1.0);
+			(void) ({ double t_803 = (mid + floor (((sc_c * bw) * 0.5))); double t_804 = floor ((((-sc_c) * bw) * 0.5)); double* t_805[] = {&t_803, &by, &t_804, &bh}; api (A_gfx_rect, 4, t_805); });
+		}
+		ui_cola (T_TEXT_DIM, 1.0);
+		(void) ({ double t_806 = (by - 1.0); double t_807 = 1.0; double t_808 = (bh + 2.0); double* t_809[] = {&mid, &t_806, &t_807, &t_808}; api (A_gfx_rect, 4, t_809); });
+		ty = ((by + bh) + floor ((2.0 * s)));
+		(void) ({  double* t_810[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_810); });
+		ui_cola (T_TEXT_DIM, 1.0);
+		ui_text_l (bx, ty, (12.0 * s), lit (115));
+		ui_text_r (bx, ty, bw, (12.0 * s), lit (116));
+		ui_cola (T_TEXT_SECONDARY, 1.0);
+		(void) ({ double t_811 = bx; double t_812 = ty; double t_813 = bw; double t_814 = (12.0 * s); double t_815 = ({ double t_816 = s_any8; double t_817 = lit (117); double t_818 = ((sc_c < (-0.005)) ? lit (118) : lit (119)); double t_819 = fabs (sc_c); double* t_820[] = {&t_816, &t_817, &t_818, &t_819}; api (A_sprintf, 4, t_820); }); ui_text_c (t_811, t_812, t_813, t_814, t_815); });
+		(void) ({  double* t_821[] = {&FONT_BASE}; api (A_gfx_setfont, 1, t_821); });
+		return (*gfx_a) = 1.0;
+	}
+	return 0;
+}
+
+/*
+ * ReEQ3 help mode (the ? button, top right): while on, hovering a control shows what it does, FabFilter
+ * style. Controls register their box and text as they are drawn (the last one under the mouse wins,
+ * and a popover clears whatever lies under it); ui_help_draw shows the text at the end of the frame.
+ */
+double ui_help (double x, double y, double w, double h, double text)
+{
+	if ((yes (ui_help_on) && (({  double* t_822[] = {&text}; api (A_strlen, 1, t_822); }) > 0.0)) && yes (ui_in (x, y, w, h))) {
+		(void) ({ double t_823 = s_ui_help_txt; double* t_824[] = {&t_823, &text}; api (A_strcpy, 2, t_824); });
+		ui_help_hit = 1.0;
+		ui_help_x = x;
+		ui_help_y = y;
+		ui_help_w = w;
+		return ui_help_h = h;
+	}
+	return 0;
+}
+
+double ui_in (double x, double y, double w, double h)
+{
+	return (((((*mouse_x) >= x) && ((*mouse_x) < (x + w))) && ((*mouse_y) >= y)) && ((*mouse_y) < (y + h))) ? 1.0 : 0.0;
+}
+
+double sk_draw ()
+{
+	double i = 0, x = 0, y = 0, lx = 0, ly = 0, acc = 0, n = 0, f = 0, bottom = 0;
+	bottom = (((*gfx_h) - bottom_margin) - (*gfx_texth));
+	ui_col (T_HIGHLIGHT);
+	(*gfx_a) = 0.9;
+	lx = (-1.0);
+	i = 0.0;
+	for (int t_825 = times (PUB_PTS); t_825 > 0; --t_825) {
+		if (yes (m (SK_SET + i))) {
+			x = pub_x (i);
+			y = least (db_to_y (m (SK_D + i)), bottom);
+			if (lx >= 0.0) {
+				ui_thick_line (lx, ly, x, y, ui_pt (2.0));
+			}
+			lx = x;
+			ly = y;
+		} else {
+			lx = (-1.0);
+		}
+		i += 1.0;
+	}
+	if (yes (SK_Fitted) && (EQM_FitN > 0.0)) {
+		ui_col (T_ACCENT);
+		(*gfx_a) = 1.0;
+		lx = (-1.0);
+		i = 0.0;
+		for (int t_826 = times (PUB_PTS); t_826 > 0; --t_826) {
+			f = pub_freq (i);
+			acc = 0.0;
+			n = 0.0;
+			for (int t_827 = times (EQM_FitN); t_827 > 0; --t_827) {
+				acc += eqm_bell_db (f, m (EQM_FF + n), m (EQM_FQ + n), m (EQM_FG + n));
+				n += 1.0;
+			}
+			x = pub_x (i);
+			y = least (db_to_y (acc), bottom);
+			if ((lx >= 0.0) && !same (mod (i, 3.0), 2.0)) {
+				ui_thick_line (lx, ly, x, y, ui_pt (1.5));
+			}
+			lx = x;
+			ly = y;
+			i += 1.0;
+		}
+		n = 0.0;
+		for (int t_828 = times (EQM_FitN); t_828 > 0; --t_828) {
+			x = freq_to_scx (m (EQM_FF + n));
+			y = db_to_y (m (EQM_FG + n));
+			(void) ({ double t_829 = ui_pt (4.0); double t_830 = 0.0; double t_831 = 1.0; double* t_832[] = {&x, &y, &t_829, &t_830, &t_831}; api (A_gfx_circle, 5, t_832); });
+			n += 1.0;
+		}
+	}
+	return (*gfx_a) = 1.0;
+}
+
+// The bar at the top of the graph: what to do, the number of bells, Apply, Clear, Done
+double sk_bar ()
+{
+	double s = 0, x = 0, y = 0, h = 0, w = 0, k = 0;
+	s = ui_pt (1.0);
+	y = (top_margin + (4.0 * s));
+	h = (24.0 * s);
+	x = (12.0 * s);
+	SK_BarB = ((y + h) + (4.0 * s));
+	w = least ((((*gfx_w) - (24.0 * s)) - (60.0 * s)), (640.0 * s));
+	ui_cola (T_PANEL, 0.92);
+	ui_fill_rrect (x, (y - (2.0 * s)), w, (h + (4.0 * s)), (6.0 * s));
+	ui_cola (T_ACCENT_BORDER, 1.0);
+	(void) ({ double t_833 = (y - (2.0 * s)); double t_834 = (w - 1.0); double t_835 = (h + (3.0 * s)); double t_836 = (6.0 * s); double t_837 = 1.0; double* t_838[] = {&x, &t_833, &t_834, &t_835, &t_836, &t_837}; api (A_gfx_roundrect, 6, t_838); });
+	(void) ({  double* t_839[] = {&FONT_BODY_B}; api (A_gfx_setfont, 1, t_839); });
+	ui_col (T_ACCENT);
+	ui_text_l ((x + (10.0 * s)), y, h, lit (120));
+	(void) ({  double* t_840[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_840); });
+	ui_col (T_TEXT_DIM);
+	ui_text_l ((x + (54.0 * s)), y, h, lit (121));
+	(void) ({ double t_844 = ({ double t_841 = ({ double t_842 = (54.0 * s); double t_843 = ui_text_w (lit (121)); (t_842 + t_843); }); (t_841 + (12.0 * s)); }); x += t_844; });
+	k = ui_segn (x, y, (130.0 * s), h, 4.0, (same (SK_N, 4.0) ? 0.0 : (same (SK_N, 6.0) ? 1.0 : (same (SK_N, 8.0) ? 2.0 : 3.0))), ((yes (ui_press) && yes (ui_free ())) ? 1.0 : 0.0), lit (122), lit (123), lit (124), lit (125), lit (1));
+	if (k >= 0.0) {
+		SK_N = (same (k, 0.0) ? 4.0 : (same (k, 1.0) ? 6.0 : (same (k, 2.0) ? 8.0 : 12.0)));
+		sk_fit ();
+	}
+	x += (138.0 * s);
+	if (yes (ui_button (x, y, (56.0 * s), h, lit (126), 0.0))) {
+		if (yes (SK_Fitted) && (EQM_FitN > 0.0)) {
+			eqm_apply ();
+			sk_clear ();
+		}
+	}
+	x += (62.0 * s);
+	if (yes (ui_button (x, y, (52.0 * s), h, lit (127), 0.0))) {
+		sk_clear ();
+	}
+	x += (58.0 * s);
+	if (yes (ui_button (x, y, (50.0 * s), h, lit (128), 0.0))) {
+		ui_sketch = 0.0;
+		return sk_clear ();
+	}
+	return 0;
+}
+
+/*
+ * Joined segmented control for the popovers: n segments (up to 5) labelled l0..l4, sel highlighted.
+ * Returns the segment pressed this frame, or -1. pr is the popover's fresh press.
+ */
+double ui_segn (double x, double y, double w, double h, double n, double sel, double pr, double l0, double l1, double l2, double l3, double l4)
+{
+	double s = 0, i = 0, sx = 0, sw = 0, hov = 0, hit = 0, lab = 0;
+	s = ui_pt (1.0);
+	ui_help_label (x, y, w, h, l1);
+	hit = (-1.0);
+	x = floor (x);
+	y = floor (y);
+	w = floor (w);
+	h = floor (h);
+	ui_box (x, y, w, h, (5.0 * s), T_CONTROL, 1.0, T_BORDER);
+	sw = (w / n);
+	i = 0.0;
+	for (int t_845 = times (n); t_845 > 0; --t_845) {
+		sx = floor ((x + (i * sw)));
+		lab = (same (i, 0.0) ? l0 : (same (i, 1.0) ? l1 : (same (i, 2.0) ? l2 : (same (i, 3.0) ? l3 : l4))));
+		hov = ui_in (sx, y, (floor ((x + ((i + 1.0) * sw))) - sx), h);
+		if (i > 0.0) {
+			ui_col (T_BORDER_SUBTLE);
+			(void) ({ double t_846 = (y + 1.0); double t_847 = (y + (h - 2.0)); double t_848 = 0.0; double* t_849[] = {&sx, &t_846, &sx, &t_847, &t_848}; api (A_gfx_line, 5, t_849); });
+		}
+		if (same (i, sel)) {
+			ui_box ((sx + 1.0), (y + 1.0), ((floor ((x + ((i + 1.0) * sw))) - sx) - 2.0), (h - 2.0), (4.0 * s), T_ACCENT_FILL, 1.0, T_ACCENT_BORDER);
+			(void) ({  double* t_850[] = {&FONT_CAP_B}; api (A_gfx_setfont, 1, t_850); });
+			ui_col (T_ACCENT);
+		} else {
+			if (yes (hov)) {
+				ui_cola (T_HOVER_WASH, 0.04);
+				ui_fill_rrect ((sx + 1.0), (y + 1.0), ((floor ((x + ((i + 1.0) * sw))) - sx) - 2.0), (h - 2.0), (4.0 * s));
+			}
+			(void) ({  double* t_851[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_851); });
+			ui_col ((yes (hov) ? T_TEXT : T_TEXT_SECONDARY));
+		}
+		ui_text_c (sx, y, (floor ((x + ((i + 1.0) * sw))) - sx), h, lab);
+		if (yes (pr) && yes (hov)) {
+			hit = i;
+		}
+		i += 1.0;
+	}
+	return hit;
+}
+
+double ui_help_label (double x, double y, double w, double h, double l)
+{
+	double t = 0;
+	if (yes (ui_help_on) && yes (ui_in (x, y, w, h))) {
+		t = ui_help_a (l);
+		if (t < 0.0) {
+			t = ui_help_b (l);
+		}
+		if (t < 0.0) {
+			t = ui_help_c (l);
+		}
+		if (t < 0.0) {
+			t = ui_help_d (l);
+		}
+		if (t < 0.0) {
+			t = ui_help_e (l);
+		}
+		if (t >= 0.0) {
+			return ui_help (x, y, w, h, t);
+		}
+		return 0;
+	}
+	return 0;
+}
+
+// The texts, by the control's label (-1: none), in groups so no chain gets too long
+double ui_help_a (double l)
+{
+	if (!yes (({ double t_852 = lit (129); double* t_853[] = {&l, &t_852}; api (A_strcmp, 2, t_853); }))) {
+		return lit (130);
+	}
+	if (!yes (({ double t_854 = lit (131); double t_855 = 8.0; double* t_856[] = {&l, &t_854, &t_855}; api (A_strncmp, 3, t_856); }))) {
+		return lit (132);
+	}
+	if (!yes (({ double t_857 = lit (133); double* t_858[] = {&l, &t_857}; api (A_strcmp, 2, t_858); }))) {
+		return lit (134);
+	}
+	if (!yes (({ double t_859 = lit (135); double* t_860[] = {&l, &t_859}; api (A_strcmp, 2, t_860); }))) {
+		return lit (136);
+	}
+	if (!yes (({ double t_861 = lit (137); double* t_862[] = {&l, &t_861}; api (A_strcmp, 2, t_862); }))) {
+		return lit (138);
+	}
+	if (!yes (({ double t_863 = lit (139); double* t_864[] = {&l, &t_863}; api (A_strcmp, 2, t_864); }))) {
+		return lit (140);
+	}
+	if (!yes (({ double t_865 = lit (141); double* t_866[] = {&l, &t_865}; api (A_strcmp, 2, t_866); }))) {
+		return lit (142);
+	}
+	if (!yes (({ double t_867 = lit (143); double* t_868[] = {&l, &t_867}; api (A_strcmp, 2, t_868); }))) {
+		return lit (144);
+	}
+	if (!yes (({ double t_869 = lit (145); double* t_870[] = {&l, &t_869}; api (A_strcmp, 2, t_870); })) || !yes (({ double t_871 = lit (146); double* t_872[] = {&l, &t_871}; api (A_strcmp, 2, t_872); }))) {
+		return lit (147);
+	}
+	if (!yes (({ double t_873 = lit (148); double* t_874[] = {&l, &t_873}; api (A_strcmp, 2, t_874); })) || !yes (({ double t_875 = lit (149); double* t_876[] = {&l, &t_875}; api (A_strcmp, 2, t_876); }))) {
+		return lit (150);
+	}
+	if (!yes (({ double t_877 = lit (151); double* t_878[] = {&l, &t_877}; api (A_strcmp, 2, t_878); }))) {
+		return lit (152);
+	}
+	if (!yes (({ double t_879 = lit (153); double* t_880[] = {&l, &t_879}; api (A_strcmp, 2, t_880); }))) {
+		return lit (154);
+	}
+	return -1.0;
+}
+
+double ui_help_b (double l)
+{
+	if (!yes (({ double t_881 = lit (155); double* t_882[] = {&l, &t_881}; api (A_strcmp, 2, t_882); }))) {
+		return lit (156);
+	}
+	if (!yes (({ double t_883 = lit (157); double* t_884[] = {&l, &t_883}; api (A_strcmp, 2, t_884); }))) {
+		return lit (158);
+	}
+	if (!yes (({ double t_885 = lit (159); double* t_886[] = {&l, &t_885}; api (A_strcmp, 2, t_886); }))) {
+		return lit (160);
+	}
+	if (!yes (({ double t_887 = lit (161); double* t_888[] = {&l, &t_887}; api (A_strcmp, 2, t_888); })) || !yes (({ double t_889 = lit (162); double* t_890[] = {&l, &t_889}; api (A_strcmp, 2, t_890); }))) {
+		return lit (163);
+	}
+	if (!yes (({ double t_891 = lit (164); double* t_892[] = {&l, &t_891}; api (A_strcmp, 2, t_892); }))) {
+		return lit (165);
+	}
+	if (!yes (({ double t_893 = lit (166); double* t_894[] = {&l, &t_893}; api (A_strcmp, 2, t_894); }))) {
+		return lit (167);
+	}
+	if (!yes (({ double t_895 = lit (168); double* t_896[] = {&l, &t_895}; api (A_strcmp, 2, t_896); }))) {
+		return lit (169);
+	}
+	if (!yes (({ double t_897 = lit (170); double* t_898[] = {&l, &t_897}; api (A_strcmp, 2, t_898); })) || !yes (({ double t_899 = lit (171); double* t_900[] = {&l, &t_899}; api (A_strcmp, 2, t_900); }))) {
+		return lit (172);
+	}
+	if (!yes (({ double t_901 = lit (173); double* t_902[] = {&l, &t_901}; api (A_strcmp, 2, t_902); }))) {
+		return lit (174);
+	}
+	if (!yes (({ double t_903 = lit (175); double* t_904[] = {&l, &t_903}; api (A_strcmp, 2, t_904); }))) {
+		return lit (176);
+	}
+	if (!yes (({ double t_905 = lit (177); double* t_906[] = {&l, &t_905}; api (A_strcmp, 2, t_906); }))) {
+		return lit (178);
+	}
+	if (!yes (({ double t_907 = lit (179); double* t_908[] = {&l, &t_907}; api (A_strcmp, 2, t_908); }))) {
+		return lit (180);
+	}
+	if (!yes (({ double t_909 = lit (181); double* t_910[] = {&l, &t_909}; api (A_strcmp, 2, t_910); }))) {
+		return lit (182);
+	}
+	if (!yes (({ double t_911 = lit (183); double* t_912[] = {&l, &t_911}; api (A_strcmp, 2, t_912); }))) {
+		return lit (184);
+	}
+	return -1.0;
+}
+
+double ui_help_c (double l)
+{
+	if (!yes (({ double t_913 = lit (185); double* t_914[] = {&l, &t_913}; api (A_strcmp, 2, t_914); }))) {
+		return lit (186);
+	}
+	if (!yes (({ double t_915 = lit (187); double* t_916[] = {&l, &t_915}; api (A_strcmp, 2, t_916); }))) {
+		return lit (188);
+	}
+	if (!yes (({ double t_917 = lit (189); double* t_918[] = {&l, &t_917}; api (A_strcmp, 2, t_918); }))) {
+		return lit (190);
+	}
+	if (!yes (({ double t_919 = lit (191); double* t_920[] = {&l, &t_919}; api (A_strcmp, 2, t_920); }))) {
+		return lit (192);
+	}
+	if (!yes (({ double t_921 = lit (193); double* t_922[] = {&l, &t_921}; api (A_strcmp, 2, t_922); }))) {
+		return lit (194);
+	}
+	if (!yes (({ double t_923 = lit (195); double* t_924[] = {&l, &t_923}; api (A_strcmp, 2, t_924); }))) {
+		return lit (196);
+	}
+	if (!yes (({ double t_925 = lit (197); double* t_926[] = {&l, &t_925}; api (A_strcmp, 2, t_926); }))) {
+		return lit (198);
+	}
+	if (!yes (({ double t_927 = lit (199); double* t_928[] = {&l, &t_927}; api (A_strcmp, 2, t_928); }))) {
+		return lit (200);
+	}
+	if (!yes (({ double t_929 = lit (201); double* t_930[] = {&l, &t_929}; api (A_strcmp, 2, t_930); }))) {
+		return lit (202);
+	}
+	if (!yes (({ double t_931 = lit (203); double* t_932[] = {&l, &t_931}; api (A_strcmp, 2, t_932); }))) {
+		return lit (204);
+	}
+	if (!yes (({ double t_933 = lit (205); double* t_934[] = {&l, &t_933}; api (A_strcmp, 2, t_934); }))) {
+		return lit (206);
+	}
+	if (!yes (({ double t_935 = lit (207); double* t_936[] = {&l, &t_935}; api (A_strcmp, 2, t_936); }))) {
+		return lit (208);
+	}
+	if (!yes (({ double t_937 = lit (209); double* t_938[] = {&l, &t_937}; api (A_strcmp, 2, t_938); }))) {
+		return lit (210);
+	}
+	if (!yes (({ double t_939 = lit (211); double* t_940[] = {&l, &t_939}; api (A_strcmp, 2, t_940); }))) {
+		return lit (212);
+	}
+	return -1.0;
+}
+
+double ui_help_d (double l)
+{
+	if (!yes (({ double t_941 = lit (213); double* t_942[] = {&l, &t_941}; api (A_strcmp, 2, t_942); }))) {
+		return lit (214);
+	}
+	if (!yes (({ double t_943 = lit (215); double* t_944[] = {&l, &t_943}; api (A_strcmp, 2, t_944); }))) {
+		return lit (216);
+	}
+	if (!yes (({ double t_945 = lit (217); double* t_946[] = {&l, &t_945}; api (A_strcmp, 2, t_946); }))) {
+		return lit (218);
+	}
+	if (!yes (({ double t_947 = lit (219); double* t_948[] = {&l, &t_947}; api (A_strcmp, 2, t_948); }))) {
+		return lit (220);
+	}
+	if (!yes (({ double t_949 = lit (221); double* t_950[] = {&l, &t_949}; api (A_strcmp, 2, t_950); }))) {
+		return lit (222);
+	}
+	if (!yes (({ double t_951 = lit (223); double* t_952[] = {&l, &t_951}; api (A_strcmp, 2, t_952); }))) {
+		return lit (224);
+	}
+	if (!yes (({ double t_953 = lit (225); double* t_954[] = {&l, &t_953}; api (A_strcmp, 2, t_954); }))) {
+		return lit (226);
+	}
+	if (!yes (({ double t_955 = lit (227); double* t_956[] = {&l, &t_955}; api (A_strcmp, 2, t_956); })) || !yes (({ double t_957 = lit (128); double* t_958[] = {&l, &t_957}; api (A_strcmp, 2, t_958); }))) {
+		return lit (228);
+	}
+	if (!yes (({ double t_959 = lit (229); double* t_960[] = {&l, &t_959}; api (A_strcmp, 2, t_960); }))) {
+		return lit (230);
+	}
+	if (!yes (({ double t_961 = lit (231); double* t_962[] = {&l, &t_961}; api (A_strcmp, 2, t_962); }))) {
+		return lit (232);
+	}
+	if (!yes (({ double t_963 = lit (233); double t_964 = 6.0; double* t_965[] = {&l, &t_963, &t_964}; api (A_strncmp, 3, t_965); }))) {
+		return lit (234);
+	}
+	if (!yes (({ double t_966 = lit (235); double t_967 = 6.0; double* t_968[] = {&l, &t_966, &t_967}; api (A_strncmp, 3, t_968); }))) {
+		return lit (236);
+	}
+	if (!yes (({ double t_969 = lit (126); double t_970 = 5.0; double* t_971[] = {&l, &t_969, &t_970}; api (A_strncmp, 3, t_971); }))) {
+		return lit (237);
+	}
+	if (!yes (({ double t_972 = lit (238); double* t_973[] = {&l, &t_972}; api (A_strcmp, 2, t_973); })) || !yes (({ double t_974 = lit (239); double* t_975[] = {&l, &t_974}; api (A_strcmp, 2, t_975); }))) {
+		return lit (240);
+	}
+	if (!yes (({ double t_976 = lit (241); double* t_977[] = {&l, &t_976}; api (A_strcmp, 2, t_977); }))) {
+		return lit (242);
+	}
+	return -1.0;
+}
+
+double ui_help_e (double l)
+{
+	if (!yes (({ double t_978 = lit (243); double* t_979[] = {&l, &t_978}; api (A_strcmp, 2, t_979); }))) {
+		return lit (244);
+	}
+	if (!yes (({ double t_980 = lit (245); double* t_981[] = {&l, &t_980}; api (A_strcmp, 2, t_981); }))) {
+		return lit (246);
+	}
+	if (!yes (({ double t_982 = lit (247); double* t_983[] = {&l, &t_982}; api (A_strcmp, 2, t_983); }))) {
+		return lit (248);
+	}
+	if (!yes (({ double t_984 = lit (249); double* t_985[] = {&l, &t_984}; api (A_strcmp, 2, t_985); }))) {
+		return lit (250);
+	}
+	if (!yes (({ double t_986 = lit (251); double* t_987[] = {&l, &t_986}; api (A_strcmp, 2, t_987); }))) {
+		return lit (252);
+	}
+	return -1.0;
+}
+
+// Nothing else (a drag, an open popover, a held press) owns the mouse
+double ui_free ()
+{
+	return ((((same (button_focus, (-1.0)) && same (node_drag_mode, 0.0)) && same (box_region_drag_mode, 0.0)) && same (ui_popup, 0.0)) && !yes (ui_block)) ? 1.0 : 0.0;
+}
+
+double sk_fit ()
+{
+	double i = 0, f = 0, v = 0, any = 0;
+	any = 0.0;
+	i = 0.0;
+	for (int t_988 = times (PUB_PTS); t_988 > 0; --t_988) {
+		f = pub_freq (i);
+		v = ((f < least (20000.0, (srate * 0.45))) ? 1.0 : 0.0);
+		m (EQM_FIT + i) = v;
+		m (EQM_DIFF + i) = (yes (v) ? m (SK_D + i) : 0.0);
+		if (yes (v) && (fabs (m (SK_D + i)) > 0.25)) {
+			any = 1.0;
+		}
+		i += 1.0;
+	}
+	if (yes (any)) {
+		EQM_NoOffset = 1.0;
+		EQM_GMax = 18.0;
+		eqm_fit_diff (SK_N);
+		EQM_NoOffset = 0.0;
+		EQM_GMax = 12.0;
+		SK_Fitted = EQM_Fitted;
+		return EQM_Fitted = 0.0;
+	}
+	return SK_Fitted = 0.0;
+}
+
+double eqm_fit_diff (double nb)
+{
+	double i = 0, j = 0, k = 0, w = 0, m_ = 0, acc = 0, n = 0, best = 0, bi = 0, pk = 0, l = 0, r = 0, bw = 0, Q = 0, g = 0, sh = 0, num = 0, den = 0, pass = 0, gmax = 0, e0 = 0, e1 = 0, st = 0, f = 0;
+	gmax = ((EQM_GMax > 0.0) ? EQM_GMax : 12.0);
+	acc = 0.0;
+	n = 0.0;
+	i = 0.0;
+	for (int t_989 = times (PUB_PTS); t_989 > 0; --t_989) {
+		if ((yes (m (EQM_FIT + i)) && (pub_freq (i) > 100.0)) && (pub_freq (i) < 8000.0)) {
+			n += 1.0;
+		}
+		i += 1.0;
+	}
+	if ((n > 0.0) && !yes (EQM_NoOffset)) {
+		n = 0.0;
+		i = 0.0;
+		for (int t_990 = times (PUB_PTS); t_990 > 0; --t_990) {
+			if ((yes (m (EQM_FIT + i)) && (pub_freq (i) > 100.0)) && (pub_freq (i) < 8000.0)) {
+				m (EQM_RES + n) = m (EQM_DIFF + i);
+				n += 1.0;
+			}
+			i += 1.0;
+		}
+		i = 1.0;
+		for (int t_991 = times ((n - 1.0)); t_991 > 0; --t_991) {
+			m_ = m (EQM_RES + i);
+			j = (i - 1.0);
+			for (int t_992 = LOOPS; t_992 > 0; --t_992) {
+				if (!((j >= 0.0) && (m (EQM_RES + j) > m_))) { break; }
+				m (EQM_RES + (j + 1.0)) = m (EQM_RES + j);
+				j -= 1.0;
+			}
+			m (EQM_RES + (j + 1.0)) = m_;
+			i += 1.0;
+		}
+		acc = m (EQM_RES + floor ((n / 2.0)));
+		i = 0.0;
+		for (int t_993 = times (PUB_PTS); t_993 > 0; --t_993) {
+			if (yes (m (EQM_FIT + i))) {
+				m (EQM_DIFF + i) -= acc;
+			}
+			i += 1.0;
+		}
+	}
+	i = 0.0;
+	for (int t_994 = times (PUB_PTS); t_994 > 0; --t_994) {
+		acc = 0.0;
+		n = 0.0;
+		j = most ((i - 4.0), 0.0);
+		for (int t_995 = times (((least ((i + 4.0), (PUB_PTS - 1.0)) - j) + 1.0)); t_995 > 0; --t_995) {
+			if (yes (m (EQM_FIT + j))) {
+				acc += m (EQM_DIFF + j);
+				n += 1.0;
+			}
+			j += 1.0;
+		}
+		m (EQM_RES + i) = ((n > 0.0) ? least (most ((acc / n), ((-gmax) - 3.0)), (gmax + 3.0)) : 0.0);
+		i += 1.0;
+	}
+	memcpy (EQM_DIFF, EQM_RES, PUB_PTS);
+	EQM_FitN = 0.0;
+	for (int t_996 = times (nb); t_996 > 0; --t_996) {
+		best = 0.0;
+		bi = (-1.0);
+		i = 15.0;
+		for (int t_997 = times ((PUB_PTS - 21.0)); t_997 > 0; --t_997) {
+			if (fabs (m (EQM_RES + i)) > best) {
+				best = fabs (m (EQM_RES + i));
+				bi = i;
+			}
+			i += 1.0;
+		}
+		if ((bi >= 0.0) && (best > 0.5)) {
+			pk = m (EQM_RES + bi);
+			l = bi;
+			for (int t_998 = LOOPS; t_998 > 0; --t_998) {
+				if (!(((l > 0.0) && ((m (EQM_RES + l) * pk) > 0.0)) && (fabs (m (EQM_RES + l)) > (best * 0.5)))) { break; }
+				l -= 1.0;
+			}
+			r = bi;
+			for (int t_999 = LOOPS; t_999 > 0; --t_999) {
+				if (!(((r < (PUB_PTS - 1.0)) && ((m (EQM_RES + r) * pk) > 0.0)) && (fabs (m (EQM_RES + r)) > (best * 0.5)))) { break; }
+				r += 1.0;
+			}
+			bw = most ((((r - l) / (PUB_PTS - 1.0)) * (log (1000.0) / log (2.0))), 0.2);
+			Q = least (most ((1.0 / (2.0 * sinh_ ((log (2.0) * (bw / 2.0))))), 0.3), 8.0);
+			g = least (most (pk, (-gmax)), gmax);
+			k = EQM_FitN;
+			m (EQM_FF + k) = pub_freq (bi);
+			m (EQM_FQ + k) = Q;
+			m (EQM_FG + k) = g;
+			EQM_FitN += 1.0;
+			i = 0.0;
+			for (int t_1000 = times (PUB_PTS); t_1000 > 0; --t_1000) {
+				m (EQM_RES + i) -= eqm_bell_db (pub_freq (i), m (EQM_FF + k), Q, g);
+				i += 1.0;
+			}
+		}
+	}
+	pass = 0.0;
+	for (int t_1001 = times (6.0); t_1001 > 0; --t_1001) {
+		k = 0.0;
+		for (int t_1002 = times (EQM_FitN); t_1002 > 0; --t_1002) {
+			num = (den = 0.0);
+			i = 0.0;
+			for (int t_1003 = times (PUB_PTS); t_1003 > 0; --t_1003) {
+				sh = eqm_bell_db (pub_freq (i), m (EQM_FF + k), m (EQM_FQ + k), m (EQM_FG + k));
+				m_ = ((fabs (m (EQM_FG + k)) > 0.01) ? (sh / m (EQM_FG + k)) : 0.0);
+				num += ((m (EQM_RES + i) + sh) * m_);
+				den += (m_ * m_);
+				i += 1.0;
+			}
+			g = ((den > 0.0) ? least (most ((num / den), (-gmax)), gmax) : m (EQM_FG + k));
+			i = 0.0;
+			for (int t_1004 = times (PUB_PTS); t_1004 > 0; --t_1004) {
+				m (EQM_RES + i) += (eqm_bell_db (pub_freq (i), m (EQM_FF + k), m (EQM_FQ + k), m (EQM_FG + k)) - eqm_bell_db (pub_freq (i), m (EQM_FF + k), m (EQM_FQ + k), g));
+				i += 1.0;
+			}
+			m (EQM_FG + k) = g;
+			k += 1.0;
+		}
+		pass += 1.0;
+	}
+	st = 1.0;
+	for (int t_1005 = times (5.0); t_1005 > 0; --t_1005) {
+		k = 0.0;
+		for (int t_1006 = times (EQM_FitN); t_1006 > 0; --t_1006) {
+			e0 = eqm_try (k, m (EQM_FF + k), m (EQM_FQ + k), m (EQM_FG + k));
+			f = (m (EQM_FF + k) * power (2.0, (st / 12.0)));
+			if ((f < least (20000.0, (srate * 0.45))) && ({ double t_1007 = (e1 = eqm_try (k, f, m (EQM_FQ + k), m (EQM_FG + k))); (t_1007 < e0); })) {
+				eqm_set (k, f, m (EQM_FQ + k), m (EQM_FG + k));
+				e0 = e1;
+			}
+			f = (m (EQM_FF + k) * power (2.0, ((-st) / 12.0)));
+			if ((f > 20.0) && ({ double t_1008 = (e1 = eqm_try (k, f, m (EQM_FQ + k), m (EQM_FG + k))); (t_1008 < e0); })) {
+				eqm_set (k, f, m (EQM_FQ + k), m (EQM_FG + k));
+				e0 = e1;
+			}
+			Q = least ((m (EQM_FQ + k) * power (2.0, (st / 4.0))), 8.0);
+			if (({ double t_1009 = (e1 = eqm_try (k, m (EQM_FF + k), Q, m (EQM_FG + k))); (t_1009 < e0); })) {
+				eqm_set (k, m (EQM_FF + k), Q, m (EQM_FG + k));
+				e0 = e1;
+			}
+			Q = most ((m (EQM_FQ + k) * power (2.0, ((-st) / 4.0))), 0.3);
+			if (({ double t_1010 = (e1 = eqm_try (k, m (EQM_FF + k), Q, m (EQM_FG + k))); (t_1010 < e0); })) {
+				eqm_set (k, m (EQM_FF + k), Q, m (EQM_FG + k));
+				e0 = e1;
+			}
+			g = least (most ((m (EQM_FG + k) + (0.5 * st)), (-gmax)), gmax);
+			if (({ double t_1011 = (e1 = eqm_try (k, m (EQM_FF + k), m (EQM_FQ + k), g)); (t_1011 < e0); })) {
+				eqm_set (k, m (EQM_FF + k), m (EQM_FQ + k), g);
+				e0 = e1;
+			}
+			g = least (most ((m (EQM_FG + k) - (0.5 * st)), (-gmax)), gmax);
+			if (({ double t_1012 = (e1 = eqm_try (k, m (EQM_FF + k), m (EQM_FQ + k), g)); (t_1012 < e0); })) {
+				eqm_set (k, m (EQM_FF + k), m (EQM_FQ + k), g);
+				e0 = e1;
+			}
+			k += 1.0;
+		}
+		st *= 0.6;
+	}
+	return EQM_Fitted = 1.0;
+}
+
+// The fit from EQM_DIFF (valid where EQM_FIT), its level offset taken out first
+// ReEQ3 3.8: the residual's squared error over the valid points if band k were (f, q, g)
+double eqm_try (double k, double f, double Q, double g)
+{
+	double i = 0, E = 0, D = 0;
+	E = 0.0;
+	i = 0.0;
+	for (int t_1013 = times (PUB_PTS); t_1013 > 0; --t_1013) {
+		if (yes (m (EQM_FIT + i))) {
+			D = (m (EQM_RES + i) + (eqm_bell_db (pub_freq (i), m (EQM_FF + k), m (EQM_FQ + k), m (EQM_FG + k)) - eqm_bell_db (pub_freq (i), f, Q, g)));
+			E += (D * D);
+		}
+		i += 1.0;
+	}
+	return E;
+}
+
+// Take band k to (f, q, g), the residual following
+double eqm_set (double k, double f, double Q, double g)
+{
+	double i = 0;
+	i = 0.0;
+	for (int t_1014 = times (PUB_PTS); t_1014 > 0; --t_1014) {
+		m (EQM_RES + i) += (eqm_bell_db (pub_freq (i), m (EQM_FF + k), m (EQM_FQ + k), m (EQM_FG + k)) - eqm_bell_db (pub_freq (i), f, Q, g));
+		i += 1.0;
+	}
+	m (EQM_FF + k) = f;
+	m (EQM_FQ + k) = Q;
+	return m (EQM_FG + k) = g;
+}
+
+double ui_button (double x, double y, double w, double h, double label, double style)
+{
+	ui_help_label (x, y, w, h, label);
+	ui_button_draw (x, y, w, h, label, style, ui_hover (x, y, w, h));
+	return ui_clicked (x, y, w, h);
+}
+
+/*
+ * Bordered button. style: 0 normal, 1 on (accent), 2 danger on hover. Returns 1 when clicked.
+ */
+double ui_button_draw (double x, double y, double w, double h, double label, double style, double hov)
+{
+	if (same (style, 1.0)) {
+		ui_box (x, y, w, h, ui_pt (5.0), T_ACCENT_FILL, 1.0, T_ACCENT_BORDER);
+	} else if (same (style, 2.0) && yes (hov)) {
+		ui_box (x, y, w, h, ui_pt (5.0), T_DANGER_FILL, 1.0, T_DANGER_BORDER);
+	} else {
+		ui_box (x, y, w, h, ui_pt (5.0), (yes (hov) ? T_CONTROL_HOVER : T_CONTROL), 1.0, T_BORDER);
+	}
+	if (({  double* t_1015[] = {&label}; api (A_strlen, 1, t_1015); }) > 0.0) {
+		(void) ({ double t_1016 = (same (style, 1.0) ? FONT_BODY_B : FONT_BODY); double* t_1017[] = {&t_1016}; api (A_gfx_setfont, 1, t_1017); });
+		ui_col ((same (style, 1.0) ? T_ACCENT : (yes (hov) ? T_TEXT : T_TEXT_DIM)));
+		return ui_text_c (x, y, w, h, label);
+	}
+	return 0;
+}
+
+double ui_hover (double x, double y, double w, double h)
+{
+	return (yes (ui_free ()) && yes (ui_in (x, y, w, h))) ? 1.0 : 0.0;
+}
+
+double ui_clicked (double x, double y, double w, double h)
+{
+	return (yes (ui_press) && yes (ui_hover (x, y, w, h))) ? 1.0 : 0.0;
+}
+
+double eqm_apply ()
+{
+	return eqm_apply2 (100.0, 0.0);
+}
+
+// The fit as new bells in free bands; returns how many went in
+/*
+ * The fit into free bands, its gains at amt %. link: these bands are remembered, with their full
+ * gains, so that EQ Match's Amount goes on scaling them (eqm_amount_update).
+ */
+double eqm_apply2 (double amt, double link)
+{
+	double k = 0, b = 0, n = 0;
+	n = 0.0;
+	k = 0.0;
+	for (int t_1018 = times (EQM_FitN); t_1018 > 0; --t_1018) {
+		b = 0.0;
+		for (int t_1019 = LOOPS; t_1019 > 0; --t_1019) {
+			if (!((b < NUM_BANDS) && !same (m (Band_Enabled + b), BAND_STATE_OFF))) { break; }
+			b += 1.0;
+		}
+		if (b < NUM_BANDS) {
+			m (Band_Enabled + b) = BAND_STATE_ENABLED;
+			m (Band_Group + b) = 0.0;
+			m (Band_Type + b) = FILTER_PEAK;
+			m (Band_Frequency + b) = m (EQM_FF + k);
+			m (Band_Gain + b) = (m (EQM_FG + k) * (amt / 100.0));
+			m (Band_Q + b) = m (EQM_FQ + k);
+			m (Band_Slope + b) = 1.0;
+			band_dyn_defaults (b);
+			flag_filter_update (b);
+			if (yes (link) && (n < 16.0)) {
+				m (EQM_AB + n) = b;
+				m (EQM_AF + n) = m (EQM_FF + k);
+				m (EQM_AG + n) = m (EQM_FG + k);
+			}
+			n += 1.0;
+		}
+		k += 1.0;
+	}
+	if (yes (link)) {
+		EQM_ApN = least (n, 16.0);
+	}
+	filters_to_sliders ();
+	return n;
+}
+
+/*
+ * ReEQ3 3.8 Sketch: draw the curve you want on the graph and the EQ Match fitter turns it into bells.
+ * The drawing is kept on the shared 256-point grid (dB, 0 where nothing is drawn); releasing the mouse
+ * fits it, the preview shows the fit, Apply puts the bells in free bands.
+ */
+double sk_clear ()
+{
+	memset (SK_D, 0.0, PUB_PTS);
+	memset (SK_SET, 0.0, PUB_PTS);
+	return SK_Fitted = 0.0;
+}
+
+/*
+ * Dynamic bands whose gain has moved: a dotted line at their static setting
+ */
+double draw_dyn_static ()
+{
+	double b = 0, t = 0;
+	b = 0.0;
+	for (int t_1020 = times (NUM_BANDS); t_1020 > 0; --t_1020) {
+		t = m (Band_Type + b);
+		if (((yes (m (Band_Dyn_On + b)) && yes (band_dyn_capable (t))) && same (m (Band_Enabled + b), BAND_STATE_ENABLED)) && (fabs (m (Band_Dyn_Gain + b)) > 0.1)) {
+			(*gfx_r) = m (Band_Red + b);
+			(*gfx_g) = m (Band_Green + b);
+			(*gfx_b) = m (Band_Blue + b);
+			(*gfx_a) = 0.55;
+			draw_dyn_curve (t, m (Band_Frequency + b), (m (Band_Gain + b) * (Scale / 100.0)), m (Band_Q + b), 1.5, 2.5);
+		}
+		b += 1.0;
+	}
+	return 0;
+}
+
+/*
+ * A band's response at gain g, drawn in the current colour as dashes dash points long with gaps gap
+ * points long, measured across the graph
+ */
+double draw_dyn_curve (double t, double f, double g, double qv, double dash, double gap)
+{
+	double s = 0, xf = 0, step = 0, freq = 0, m_ = 0, scy = 0, xo = 0, yo = 0, bottom = 0, period = 0;
+	s = ui_pt (1.0);
+	band_set_visual (dyn_curve, t, f, g, qv, 0.0);
+	bottom = (((*gfx_h) - bottom_margin) - (*gfx_texth));
+	step = most (2.0, floor ((2.0 * s)));
+	period = ((dash + gap) * s);
+	xf = 0.0;
+	for (int t_1021 = times ((ceil (((*gfx_w) / step)) + 1.0)); t_1021 > 0; --t_1021) {
+		freq = scx_to_freq (xf);
+		m_ = most (ivf_analog_magnitude (dyn_curve.filter, freq), 0.001);
+		scy = db_to_y ((20.0 * log10 (m_)));
+		if ((((xf > 0.0) && (yo < bottom)) && (scy < bottom)) && ((xf - (floor ((xf / period)) * period)) < (dash * s))) {
+			(void) ({ double t_1022 = 1.0; double* t_1023[] = {&xo, &yo, &xf, &scy, &t_1022}; api (A_gfx_line, 5, t_1023); });
+		}
+		xo = xf;
+		yo = scy;
+		xf += step;
+	}
+	return 0;
+}
+
+/*
+ * Header strip with the wordmark (the Analyzer and settings buttons are drawn into it by ui_draw_top),
+ * with just the wordmark in compact sizes and none when very short; then the top scale label as the
+ * dB range button.
+ */
+double ui_draw_header ()
+{
+	double s = 0, x = 0, i = 0, t = 0;
+	s = ui_pt (1.0);
+	if (HEADER_H > 0.0) {
+		ui_cola (T_BAR, 1.0);
+		(void) ({ double t_1024 = 0.0; double t_1025 = 0.0; double* t_1026[] = {&t_1024, &t_1025, &(*gfx_w), &HEADER_H}; api (A_gfx_rect, 4, t_1026); });
+		ui_cola (T_BORDER_SUBTLE, 1.0);
+		(void) ({ double t_1027 = 0.0; double t_1028 = 0.0; double* t_1029[] = {&t_1027, &HEADER_H, &(*gfx_w), &HEADER_H, &t_1028}; api (A_gfx_line, 5, t_1029); });
+		x = (12.0 * s);
+		(void) ({  double* t_1030[] = {&FONT_DISPLAY}; api (A_gfx_setfont, 1, t_1030); });
+		ui_col (T_WORDMARK_EQ);
+		ui_text_l (x, 0.0, HEADER_H, lit (253));
+		(void) ({ double t_1031 = ui_text_w (lit (253)); x += t_1031; });
+		(void) ({  double* t_1032[] = {&FONT_DISPLAY_B}; api (A_gfx_setfont, 1, t_1032); });
+		ui_col (T_WORDMARK_EQ);
+		ui_text_l (x, 0.0, HEADER_H, lit (254));
+		(void) ({ double t_1033 = ui_text_w (lit (254)); x += t_1033; });
+		if (yes (ui_clicked (0.0, 0.0, (x + (6.0 * s)), HEADER_H))) {
+			ui_popup = 8.0;
+			ui_pop_skip = 1.0;
+			ui_block = 1.0;
+		}
+		if ((actual_width >= 700.0) && !yes (compact_height)) {
+			x += (10.0 * s);
+			ui_col (T_BORDER);
+			(void) ({ double t_1034 = floor (x); double t_1035 = floor (((HEADER_H * 0.5) - (7.0 * s))); double t_1036 = most (1.0, floor (s)); double t_1037 = floor ((14.0 * s)); double* t_1038[] = {&t_1034, &t_1035, &t_1036, &t_1037}; api (A_gfx_rect, 4, t_1038); });
+			x += (11.0 * s);
+			(void) ({  double* t_1039[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_1039); });
+			ui_col (T_TEXT_DIM);
+			{ double t_1040 = s_ui_desc; double t_1041 = lit (255); double* t_1042[] = {&t_1040, &t_1041}; api (A_strcpy, 2, t_1042); };
+			i = 0.0;
+			t = 0.0;
+			for (int t_1043 = times (({ double t_1044 = s_ui_desc; double* t_1045[] = {&t_1044}; api (A_strlen, 1, t_1045); })); t_1043 > 0; --t_1043) {
+				(void) ({ double t_1046 = s_ui_ch; double t_1047 = s_ui_desc; double t_1048 = 1.0; double* t_1049[] = {&t_1046, &t_1047, &i, &t_1048}; api (A_strcpy_substr, 4, t_1049); });
+				(void) ({ double t_1051 = ({ double t_1050 = ui_text_w (s_ui_ch); (t_1050 + (1.4 * s)); }); t += t_1051; });
+				i += 1.0;
+			}
+			if ((ui_hdr_left > 0.0) && ((x + t) > (ui_hdr_left - (8.0 * s)))) {
+				{ double t_1052 = s_ui_desc; double t_1053 = lit (256); double* t_1054[] = {&t_1052, &t_1053}; api (A_strcpy, 2, t_1054); };
+				t = 0.0;
+				i = 0.0;
+				for (int t_1055 = times (({ double t_1056 = s_ui_desc; double* t_1057[] = {&t_1056}; api (A_strlen, 1, t_1057); })); t_1055 > 0; --t_1055) {
+					(void) ({ double t_1058 = s_ui_ch; double t_1059 = s_ui_desc; double t_1060 = 1.0; double* t_1061[] = {&t_1058, &t_1059, &i, &t_1060}; api (A_strcpy_substr, 4, t_1061); });
+					(void) ({ double t_1063 = ({ double t_1062 = ui_text_w (s_ui_ch); (t_1062 + (1.4 * s)); }); t += t_1063; });
+					i += 1.0;
+				}
+				if ((x + t) > (ui_hdr_left - (8.0 * s))) {
+					{ double t_1064 = s_ui_desc; double t_1065 = lit (1); double* t_1066[] = {&t_1064, &t_1065}; api (A_strcpy, 2, t_1066); };
+				}
+			}
+			i = 0.0;
+			for (int t_1067 = times (({ double t_1068 = s_ui_desc; double* t_1069[] = {&t_1068}; api (A_strlen, 1, t_1069); })); t_1067 > 0; --t_1067) {
+				(void) ({ double t_1070 = s_ui_ch; double t_1071 = s_ui_desc; double t_1072 = 1.0; double* t_1073[] = {&t_1070, &t_1071, &i, &t_1072}; api (A_strcpy_substr, 4, t_1073); });
+				ui_text_l (x, 0.0, HEADER_H, s_ui_ch);
+				(void) ({ double t_1075 = ({ double t_1074 = ui_text_w (s_ui_ch); (t_1074 + (1.4 * s)); }); x += t_1075; });
+				i += 1.0;
+			}
+		}
+		ui_hdr_end = x;
+	}
+	if (!yes (compact_width) && !yes (compact_height)) {
+		ui_dbb_w = (40.0 * s);
+		ui_dbb_h = (20.0 * s);
+		ui_dbb_x = (((*gfx_w) - (4.0 * s)) - ui_dbb_w);
+		ui_dbb_y = floor ((ui_dbb_cy - (ui_dbb_h * 0.5)));
+		(void) ({  double* t_1076[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_1076); });
+		if (same (ui_popup, 6.0)) {
+			ui_box (ui_dbb_x, ui_dbb_y, ui_dbb_w, ui_dbb_h, (5.0 * s), T_ACCENT_FILL, 1.0, T_ACCENT_BORDER);
+		} else if (yes (ui_hover (ui_dbb_x, ui_dbb_y, ui_dbb_w, ui_dbb_h))) {
+			ui_box (ui_dbb_x, ui_dbb_y, ui_dbb_w, ui_dbb_h, (5.0 * s), T_CONTROL_HOVER, 1.0, T_BORDER_HOVER);
+		} else {
+			ui_box (ui_dbb_x, ui_dbb_y, ui_dbb_w, ui_dbb_h, (5.0 * s), T_CONTROL, 1.0, T_BORDER);
+		}
+		ui_cola (T_DB_LABEL, 1.0);
+		ui_text_l ((ui_dbb_x + (7.0 * s)), ui_dbb_y, ui_dbb_h, s_ui_dbb_lab);
+		ui_cola (T_DB_LABEL, 0.7);
+		ui_chevron ((ui_dbb_x + (ui_dbb_w - (10.0 * s))), (ui_dbb_y + (ui_dbb_h * 0.5)), (3.0 * s), 1.0);
+		ui_skb_w = (46.0 * s);
+		ui_skb_h = ui_dbb_h;
+		ui_skb_x = ((ui_dbb_x - (6.0 * s)) - ui_skb_w);
+		ui_skb_y = ui_dbb_y;
+		ui_help (ui_skb_x, ui_skb_y, ui_skb_w, ui_skb_h, lit (257));
+		if (yes (ui_sketch)) {
+			ui_box (ui_skb_x, ui_skb_y, ui_skb_w, ui_skb_h, (5.0 * s), T_ACCENT_FILL, 1.0, T_ACCENT_BORDER);
+		} else {
+			ui_box (ui_skb_x, ui_skb_y, ui_skb_w, ui_skb_h, (5.0 * s), (yes (ui_hover (ui_skb_x, ui_skb_y, ui_skb_w, ui_skb_h)) ? T_CONTROL_HOVER : T_CONTROL), 1.0, T_BORDER);
+		}
+		ui_col ((yes (ui_sketch) ? T_ACCENT : T_TEXT_DIM));
+		ui_text_c (ui_skb_x, ui_skb_y, ui_skb_w, ui_skb_h, lit (258));
+		if (yes (ui_clicked (ui_skb_x, ui_skb_y, ui_skb_w, ui_skb_h))) {
+			ui_sketch = (!yes (ui_sketch) ? 1.0 : 0.0);
+			SK_Reset = 1.0;
+		}
+	}
+	return ({  double* t_1077[] = {&FONT_BASE}; api (A_gfx_setfont, 1, t_1077); });
+}
+
+/*
+ * Small triangle pointing down (dir 1) or up (dir -1)
+ */
+double ui_chevron (double cx, double cy, double s, double dir)
+{
+	return ({ double t_1078 = (cx - s); double t_1079 = (cy - ((s * 0.5) * dir)); double t_1080 = (cx + s); double t_1081 = (cy - ((s * 0.5) * dir)); double t_1082 = (cy + ((s * 0.5) * dir)); double* t_1083[] = {&t_1078, &t_1079, &t_1080, &t_1081, &cx, &t_1082}; api (A_gfx_triangle, 6, t_1083); });
+}
+
+double is_box_dragging ()
+{
+	if (yes (box_region_drag_mode)) {
+		return (!same ((*mouse_x), select_box_x) || !same ((*mouse_y), select_box_y)) ? 1.0 : 0.0;
+	}
+	return 0.0;
+}
+
+/*
+ * Draw the listener boundaries and set the Q for the bandpass filter
+*/
+double draw_listen_helper ()
+{
+	double mouse_spec = 0, lread_freq = 0, rread_freq = 0, lfreq = 0, rfreq = 0, lx = 0, rx = 0, node = 0, width = 0, Gain = 0, sy = 0;
+	ui_cola (T_LISTEN, 1.0);
+	listen_freq = spectrum_x_to_freq ((*mouse_x));
+	mouse_spec = (((*mouse_x) - spectrum.left_margin) / (((*gfx_w) - spectrum.left_margin) - spectrum.right_margin));
+	lread_freq = (spectrum.min_freq * exp ((spectrum.freq_log_max * (mouse_spec - listen_width))));
+	rread_freq = (spectrum.min_freq * exp ((spectrum.freq_log_max * (mouse_spec + listen_width))));
+	lfreq = lread_freq;
+	rfreq = rread_freq;
+	lx = spectrum_freq_to_x (lfreq);
+	rx = spectrum_freq_to_x (rfreq);
+	if ((same (node_drag_mode, 1.0) || !same (node_hover, (-1.0))) || !same (listen_node, (-1.0))) {
+		if (same (node_drag_mode, 1.0)) {
+			node = node_drag;
+		} else {
+			node = node_hover;
+		}
+		if (!same (listen_node, (-1.0))) {
+			node = listen_node;
+		}
+		listen_freq = m (Band_Frequency + node);
+		listen_q = m (Band_Q + node);
+		listen_group = m (Band_Group + node);
+		width = ivf_qtobw (listen_q);
+		if (same (m (Band_Type + node), FILTER_PEAK) || same (m (Band_Type + node), FILTER_NOTCH)) {
+			width *= 2.0;
+		}
+		lread_freq = (listen_freq / power (2.0, (width / 2.0)));
+		rread_freq = (listen_freq * power (2.0, (width / 2.0)));
+		lfreq = lread_freq;
+		rfreq = rread_freq;
+		lx = spectrum_freq_to_x (lfreq);
+		rx = spectrum_freq_to_x (rfreq);
+		listen_q = ivf_bwtoq (width);
+		if ((same (m (Band_Type + node), FILTER_PEAK) || same (m (Band_Type + node), FILTER_BAND_PASS)) || same (m (Band_Type + node), FILTER_NOTCH)) {
+			if (same (m (Band_Type + node), FILTER_PEAK)) {
+				Gain = (same (m (Band_Enabled + node), BAND_STATE_ENABLED) ? m (Band_Gain + node) : 0.0);
+				ivf_listen_bell (listen_filter, lfreq, rfreq, m (Band_Frequency + node), m (Band_Q + node), Gain);
+			} else if (same (m (Band_Type + node), FILTER_BAND_PASS)) {
+				ivf_listen_notch (listen_filter, lfreq, rfreq, m (Band_Frequency + node), m (Band_Q + node));
+			} else {
+				ivf_band_pass (listen_filter, listen_freq, m (Band_Q + node));
+			}
+			ui_cola (T_LISTEN, 1.0);
+			(void) ({ double t_1084 = 0.0; double t_1085 = ((*gfx_h) - bottom_margin); double* t_1086[] = {&lx, &t_1084, &lx, &t_1085}; api (A_gfx_line, 4, t_1086); });
+			(void) ({ double t_1087 = 0.0; double t_1088 = ((*gfx_h) - bottom_margin); double* t_1089[] = {&rx, &t_1087, &rx, &t_1088}; api (A_gfx_line, 4, t_1089); });
+			ui_cola (T_LISTEN, 0.8);
+			(void) ({ double t_1090 = (lx - 1.0); double t_1091 = 0.0; double t_1092 = (lx - 1.0); double t_1093 = ((*gfx_h) - bottom_margin); double* t_1094[] = {&t_1090, &t_1091, &t_1092, &t_1093}; api (A_gfx_line, 4, t_1094); });
+			(void) ({ double t_1095 = (rx + 1.0); double t_1096 = 0.0; double t_1097 = (rx + 1.0); double t_1098 = ((*gfx_h) - bottom_margin); double* t_1099[] = {&t_1095, &t_1096, &t_1097, &t_1098}; api (A_gfx_line, 4, t_1099); });
+			ui_cola (T_LISTEN_SHADOW, 1.0);
+			(void) ({ double t_1100 = (lx - 3.0); double t_1101 = 0.0; double t_1102 = 2.0; double t_1103 = ((*gfx_h) - bottom_margin); double* t_1104[] = {&t_1100, &t_1101, &t_1102, &t_1103}; api (A_gfx_rect, 4, t_1104); });
+			ui_cola (T_LISTEN_SHADOW, 1.0);
+			return ({ double t_1105 = (rx + 2.0); double t_1106 = 0.0; double t_1107 = 2.0; double t_1108 = ((*gfx_h) - bottom_margin); double* t_1109[] = {&t_1105, &t_1106, &t_1107, &t_1108}; api (A_gfx_rect, 4, t_1109); });
+		}
+		ui_cola (T_LISTEN, 1.0);
+		lx = spectrum_freq_to_x (listen_freq);
+		if (same (m (Band_Type + node), FILTER_LOW_CUT)) {
+			ivf_high_cut (listen_filter, listen_freq, m (Band_Q + node), m (Band_Slope + node));
+		}
+		if (same (m (Band_Type + node), FILTER_LOW_CUT_BUTTERWORTH)) {
+			ivf_high_cut_bw (listen_filter, listen_freq, m (Band_Slope + node));
+		}
+		if (same (m (Band_Type + node), FILTER_LOW_CUT_ANALOG)) {
+			ivf_high_cut (listen_filter, listen_freq, 0.701, 3.0);
+		}
+		if (same (m (Band_Type + node), FILTER_HIGH_CUT_ANALOG)) {
+			ivf_low_cut (listen_filter, listen_freq, 0.701, 3.0);
+		}
+		if (same (m (Band_Type + node), FILTER_LOW_SHELF)) {
+			lx = spectrum_freq_to_x (rfreq);
+			rfreq = least (most (rfreq, 10.0), max_freq);
+			ivf_high_cut_bw (listen_filter, rfreq, 3.0);
+		}
+		if (same (m (Band_Type + node), FILTER_HIGH_SHELF)) {
+			lx = spectrum_freq_to_x (lfreq);
+			lfreq = least (most (lfreq, 10.0), max_freq);
+			ivf_low_cut_bw (listen_filter, lfreq, 3.0);
+		}
+		if (same (m (Band_Type + node), FILTER_HIGH_CUT)) {
+			ivf_low_cut (listen_filter, listen_freq, m (Band_Q + node), m (Band_Slope + node));
+		}
+		if (same (m (Band_Type + node), FILTER_HIGH_CUT_BUTTERWORTH)) {
+			ivf_low_cut_bw (listen_filter, listen_freq, m (Band_Slope + node));
+		}
+		if (same (m (Band_Type + node), FILTER_TILT_SHELF) || same (m (Band_Type + node), FILTER_ALL_PASS)) {
+			ivf_bypass (listen_filter);
+		}
+		if (same (m (Band_Type + node), FILTER_PULTEC_LOW_SHELF)) {
+			lx = spectrum_freq_to_x (rfreq);
+			rfreq = least (most (rfreq, 10.0), max_freq);
+			ivf_high_cut_bw (listen_filter, rfreq, 3.0);
+		}
+		if (!same (m (Band_Type + node), FILTER_TILT_SHELF) && !same (m (Band_Type + node), FILTER_ALL_PASS)) {
+			return ({ double t_1110 = 0.0; double t_1111 = ((*gfx_h) - bottom_margin); double* t_1112[] = {&lx, &t_1110, &lx, &t_1111}; api (A_gfx_line, 4, t_1112); });
+		}
+		return 0;
+	}
+	if (yes (band ((*mouse_cap), 1.0))) {
+		listen_gain = db_to_gain (y_to_db ((*mouse_y)));
+		sy = (*mouse_y);
+		if (sy < ((*gfx_h) - bottom_margin)) {
+			ui_cola (T_LISTEN, 1.0);
+			(void) ({  double* t_1113[] = {&lx, &sy, &rx, &sy}; api (A_gfx_line, 4, t_1113); });
+			(void) ({ double t_1114 = (sy + 1.0); double t_1115 = (sy + 1.0); double* t_1116[] = {&lx, &t_1114, &rx, &t_1115}; api (A_gfx_line, 4, t_1116); });
+		}
+	} else {
+		listen_gain = db_to_gain (0.0);
+	}
+	ivf_listen_bell (listen_filter, lfreq, rfreq, listen_freq, 0.7071, 0.0);
+	ui_cola (T_LISTEN, 1.0);
+	(void) ({ double t_1117 = 0.0; double t_1118 = ((*gfx_h) - bottom_margin); double* t_1119[] = {&lx, &t_1117, &lx, &t_1118}; api (A_gfx_line, 4, t_1119); });
+	(void) ({ double t_1120 = 0.0; double t_1121 = ((*gfx_h) - bottom_margin); double* t_1122[] = {&rx, &t_1120, &rx, &t_1121}; api (A_gfx_line, 4, t_1122); });
+	ui_cola (T_LISTEN, 0.8);
+	(void) ({ double t_1123 = (lx - 1.0); double t_1124 = 0.0; double t_1125 = (lx - 1.0); double t_1126 = ((*gfx_h) - bottom_margin); double* t_1127[] = {&t_1123, &t_1124, &t_1125, &t_1126}; api (A_gfx_line, 4, t_1127); });
+	(void) ({ double t_1128 = (rx + 1.0); double t_1129 = 0.0; double t_1130 = (rx + 1.0); double t_1131 = ((*gfx_h) - bottom_margin); double* t_1132[] = {&t_1128, &t_1129, &t_1130, &t_1131}; api (A_gfx_line, 4, t_1132); });
+	ui_cola (T_LISTEN_SHADOW, 1.0);
+	(void) ({ double t_1133 = (lx - 3.0); double t_1134 = 0.0; double t_1135 = 2.0; double t_1136 = ((*gfx_h) - bottom_margin); double* t_1137[] = {&t_1133, &t_1134, &t_1135, &t_1136}; api (A_gfx_rect, 4, t_1137); });
+	ui_cola (T_LISTEN_SHADOW, 1.0);
+	return ({ double t_1138 = (rx + 2.0); double t_1139 = 0.0; double t_1140 = 2.0; double t_1141 = ((*gfx_h) - bottom_margin); double* t_1142[] = {&t_1138, &t_1139, &t_1140, &t_1141}; api (A_gfx_rect, 4, t_1142); });
+}
+
+/*
+ * Q to bandwidth (octaves)
+ */
+double ivf_qtobw (double Q)
+{
+	double x = 0;
+	x = (0.5 / Q);
+	return (2.0 / log (2.0)) * log ((x + sqrt ((square (x) + 1.0))));
+}
+
+/*
+ * Bandwidth (octaves) to Q
+ */
+double ivf_bwtoq (double bw)
+{
+	double x = 0;
+	x = exp (((0.5 * log (2.0)) * bw));
+	return x / (square (x) - 1.0);
+}
+
+/*
+ * Listen filters: a bell or notch between 24dB/oct Butterworth cuts
+ */
+template <class S> double ivf_listen_bell (S& self, double leftfreq, double rightfreq, double bellfreq, double bellq, double belldb)
+{
+	double i = 0;
+	leftfreq = most (leftfreq, 10.0);
+	bellfreq = least (most (bellfreq, 10.0), 30000.0);
+	rightfreq = least (rightfreq, 30000.0);
+	ivf_put (self, 1.0, 7.0, bellfreq, (0.5 / bellq), power (10.0, (belldb / 40.0)));
+	i = ivf_put_butterworth (self, 2.0, 0.0, leftfreq, 4.0);
+	ivf_put_butterworth (self, i, 1.0, rightfreq, 4.0);
+	return ivf_commit (self, 5.0, 0.0);
+}
+
+template <class S> double ivf_listen_notch (S& self, double leftfreq, double rightfreq, double notchfreq, double notchq)
+{
+	double i = 0;
+	leftfreq = most (leftfreq, 10.0);
+	notchfreq = least (most (notchfreq, 10.0), 30000.0);
+	rightfreq = least (rightfreq, 30000.0);
+	ivf_put (self, 1.0, 6.0, notchfreq, (0.5 / notchq), 1.0);
+	i = ivf_put_butterworth (self, 2.0, 0.0, leftfreq, 4.0);
+	ivf_put_butterworth (self, i, 1.0, rightfreq, 4.0);
+	return ivf_commit (self, 5.0, 0.0);
+}
+
+/*
+ * Band pass with 0dB at its centre
+ */
+template <class S> double ivf_band_pass (S& self, double freq, double Q)
+{
+	ivf_put (self, 1.0, 5.0, freq, (0.5 / Q), 1.0);
+	return ivf_commit (self, 1.0, 0.0);
+}
+
+template <class S> double ivf_high_cut (S& self, double freq, double Q, double slope)
+{
+	return ivf_cut (self, 1.0, freq, Q, slope);
+}
+
+/*
+ * Resonant cuts: every second order section has the band's Q
+ */
+template <class S> double ivf_cut (S& self, double t, double freq, double Q, double slope)
+{
+	double n = 0, i = 0;
+	n = shr ((slope + 1.0), 1.0);
+	i = 1.0;
+	for (int t_1143 = times (n); t_1143 > 0; --t_1143) {
+		ivf_put (self, i, t, freq, (0.5 / Q), 1.0);
+		i += 1.0;
+	}
+	if (!yes (band (slope, 1.0))) {
+		ivf_op_calc (self.op, t, freq);
+	}
+	return ivf_commit (self, n, (!yes (band (slope, 1.0)) ? 1.0 : 0.0));
+}
+
+/*
+ * Target coefficients for the first order section (t: 0 high pass, 1 low pass)
+ */
+template <class S> double ivf_op_calc (S& self, double t, double fc)
+{
+	double x = 0, r = 0, w = 0, s = 0;
+	self.aT = t;
+	self.aF = fc;
+	w = (srate / (3.141592653589793 * fc));
+	s = (2.0 / 3.141592653589793);
+	if (fc < (srate * 0.5)) {
+		x = (3.141592653589793 * (fc / srate));
+		r = (cos (x) / sin (x));
+		s = sqrt (most (((w * w) - (r * r)), 0.0));
+	}
+	self.tP = (2.0 / (1.0 + sqrt (((w * w) + (s * s)))));
+	self.tB = (self.tP * (same (t, 1.0) ? ((1.0 + s) * 0.5) : (w * 0.5)));
+	return self.tC = (same (t, 1.0) ? 1.0 : 0.0);
+}
+
+template <class S> double ivf_high_cut_bw (S& self, double freq, double slope)
+{
+	return ivf_cut_bw (self, 1.0, freq, slope);
+}
+
+/*
+ * Butterworth cuts
+ */
+template <class S> double ivf_cut_bw (S& self, double t, double freq, double slope)
+{
+	ivf_put_butterworth (self, 1.0, t, freq, (slope + 1.0));
+	if (!yes (band (slope, 1.0))) {
+		ivf_op_calc (self.op, t, freq);
+	}
+	return ivf_commit (self, shr ((slope + 1.0), 1.0), (!yes (band (slope, 1.0)) ? 1.0 : 0.0));
+}
+
+template <class S> double ivf_low_cut (S& self, double freq, double Q, double slope)
+{
+	return ivf_cut (self, 0.0, freq, Q, slope);
+}
+
+template <class S> double ivf_low_cut_bw (S& self, double freq, double slope)
+{
+	return ivf_cut_bw (self, 0.0, freq, slope);
+}
+
+/*
+ * Get eq dB from screen y
+ */
+double y_to_db (double y)
+{
+	double m_ = 0;
+	m_ = ((y - top_margin) / ((((*gfx_h) - (ui_th1 * 2.0)) - bottom_margin) - (RAISED_BOTTOM * ENABLE_RAISED_BOTTOM)));
+	m_ = (((1.0 - (m_ + 0.5)) * 2.0) * DB_EQ_RANGE);
+	return most (least (m_, DB_EQ_RANGE), (-DB_EQ_RANGE));
+}
+
+/*
+ * Draw the info panel showing frequency, note, cent and dB
+ */
+double draw_info_panel (double note_select)
+{
+	double x = 0, y = 0, xbase = 0, ybase = 0, read_freq = 0, read_amp = 0, Q = 0, band_ = 0, c0 = 0, semi = 0, octave = 0, note = 0, cent = 0, keys = 0, nn = 0, note_freq = 0, centstr = 0, width = 0, rect_height = 0, slope = 0, panel_offset_x = 0, line1 = 0, line2 = 0, t = 0, lw = 0;
+	hide = 0.0;
+	if ((yes (mouse_within_window ()) || yes (node_drag_mode)) && !yes (box_region_drag_mode)) {
+		(void) ({ double t_1144 = 0.0; double t_1145 = 0.5; double t_1146 = 1.0; double* t_1147[] = {&t_1144, &t_1145, &t_1146}; api (A_gfx_set, 3, t_1147); });
+		read_freq = (same (note_select, 0.0) ? spectrum_x_to_freq ((*mouse_x)) : note_select);
+		read_amp = y_to_db ((*mouse_y));
+		if (same (node_drag_mode, 1.0)) {
+			read_freq = m (Band_Frequency + node_drag);
+			read_amp = y_to_db (get_filter_y (node_drag));
+			Q = m (Band_Q + node_drag);
+		}
+		if (same (node_drag_mode, 0.0)) {
+			Q = (-1.0);
+			slope = (-1.0);
+			node_hover = ((yes (mouse_within_panel ()) || ((*mouse_y) >= ((*gfx_h) - bottom_margin))) ? (-1.0) : (yes (do_listen) ? get_nearest_node () : get_nearby_node ()));
+			if (same (node_hover, (-1.0))) {
+				node_hover = listen_node;
+			}
+			if (!same (node_hover, (-1.0))) {
+				band_ = node_hover;
+				Q = m (Band_Q + band_);
+				read_freq = m (Band_Frequency + band_);
+				read_amp = y_to_db (get_filter_y (band_));
+				if (((same (m (Band_Type + band_), FILTER_LOW_CUT) || same (m (Band_Type + band_), FILTER_LOW_CUT_BUTTERWORTH)) || same (m (Band_Type + band_), FILTER_HIGH_CUT)) || same (m (Band_Type + band_), FILTER_HIGH_CUT_BUTTERWORTH)) {
+					slope = (6.0 + (m (Band_Slope + band_) * 6.0));
+				}
+				band_ = NUM_BANDS;
+				y = db_to_y (read_amp);
+				if (y > ((((*gfx_h) - (*gfx_texth)) - bottom_margin) - (RAISED_BOTTOM * ENABLE_RAISED_BOTTOM))) {
+					hide = 1.0;
+				}
+			}
+		}
+		if (((yes (node_drag_mode) || !same (node_hover, (-1.0))) || yes (do_listen)) && !yes (hide)) {
+			x = freq_to_scx (read_freq);
+			y = db_to_y (read_amp);
+			c0 = (440.0 * power (2.0, (-4.75)));
+			semi = round ((12.0 * log2 ((read_freq / c0))));
+			octave = floor ((semi / 12.0));
+			note = (semi - (octave * 12.0));
+			note_freq = (c0 * power (2.0, (semi / 12.0)));
+			cent = floor (((1200.0 * log2 ((read_freq / note_freq))) + 0.5));
+			keys = lit (259);
+			(void) ({ double t_1148 = (nn = s_any9); double t_1149 = 1.0; double* t_1150[] = {&t_1148, &keys, &note, &t_1149}; api (A_strcpy_substr, 4, t_1150); });
+			if ((((same (note, 1.0) || same (note, 3.0)) || same (note, 6.0)) || same (note, 8.0)) || same (note, 10.0)) {
+				(void) ({ double t_1151 = lit (260); double* t_1152[] = {&nn, &t_1151}; api (A_strcat, 2, t_1152); });
+			}
+			(void) ({ double t_1153 = int2str (octave); double* t_1154[] = {&nn, &t_1153}; api (A_strcat, 2, t_1154); });
+			if (cent < 0.0) {
+				(void) ({ double t_1155 = (centstr = s_any10); double t_1156 = lit (261); double t_1157 = (-cent); double* t_1158[] = {&t_1155, &t_1156, &t_1157}; api (A_sprintf, 3, t_1158); });
+			} else {
+				(void) ({ double t_1159 = (centstr = s_any11); double t_1160 = lit (262); double* t_1161[] = {&t_1159, &t_1160, &cent}; api (A_sprintf, 3, t_1161); });
+			}
+			(void) ({  double* t_1162[] = {&nn, &centstr}; api (A_strcat, 2, t_1162); });
+			band_ = (!same (node_drag_mode, 0.0) ? node_drag : node_hover);
+			line1 = s_any12;
+			if (read_freq < 1000.0) {
+				(void) ({ double t_1163 = ((read_freq < 100.0) ? lit (263) : lit (89)); double* t_1164[] = {&line1, &t_1163, &read_freq}; api (A_sprintf, 3, t_1164); });
+			} else {
+				(void) ({ double t_1165 = lit (90); double t_1166 = (read_freq / 1000.0); double* t_1167[] = {&line1, &t_1165, &t_1166}; api (A_sprintf, 3, t_1167); });
+			}
+			line2 = s_any13;
+			(void) ({ double t_1168 = lit (264); double t_1169 = ui_fmt_db (s_any14, read_amp); double* t_1170[] = {&line2, &t_1168, &t_1169}; api (A_sprintf, 3, t_1170); });
+			if ((band_ >= 0.0) && (band_ < NUM_BANDS)) {
+				t = m (Band_Type + band_);
+				if (same (t, FILTER_PHASE_ROT)) {
+					(void) ({ double t_1171 = lit (265); double t_1172 = ui_fmt_deg (s_any15, rot_band_deg (band_)); double t_1173 = floor ((rot_full_hz (band_) + 0.5)); double* t_1174[] = {&line2, &t_1171, &t_1172, &t_1173}; api (A_sprintf, 4, t_1174); });
+				} else if (yes (ui_is_cut (t))) {
+					(void) ({ double t_1175 = lit (1); double* t_1176[] = {&line2, &t_1175}; api (A_strcpy, 2, t_1176); });
+					if (yes (m (Band_Brick + band_))) {
+						(void) ({ double t_1177 = lit (266); double* t_1178[] = {&line2, &t_1177}; api (A_strcpy, 2, t_1178); });
+					} else {
+						(void) ({ double t_1179 = lit (267); double t_1180 = ui_slope_db (ui_slope_index (m (Band_Slope + band_))); double* t_1181[] = {&line2, &t_1179, &t_1180}; api (A_sprintf, 3, t_1181); });
+					}
+					if ((!yes (m (Band_Brick + band_)) && (same (t, FILTER_LOW_CUT) || same (t, FILTER_HIGH_CUT))) && (m (Band_Slope + band_) > 0.0)) {
+						(void) ({ double t_1182 = ({ double t_1183 = s_any16; double t_1184 = lit (268); double* t_1185[] = {&t_1183, &t_1184, &m (Band_Q + band_)}; api (A_sprintf, 3, t_1185); }); double* t_1186[] = {&line2, &t_1182}; api (A_strcat, 2, t_1186); });
+					}
+				} else if (same (t, FILTER_PULTEC_LOW_SHELF)) {
+					(void) ({ double t_1187 = ({ double t_1188 = s_any17; double t_1189 = lit (269); double t_1190 = (m (Band_Q + band_) / 40.0); double* t_1191[] = {&t_1188, &t_1189, &t_1190}; api (A_sprintf, 3, t_1191); }); double* t_1192[] = {&line2, &t_1187}; api (A_strcat, 2, t_1192); });
+				} else if (!same (t, FILTER_LOW_CUT_ANALOG) && !same (t, FILTER_HIGH_CUT_ANALOG)) {
+					if ((same (t, FILTER_NOTCH) || same (t, FILTER_BAND_PASS)) || same (t, FILTER_ALL_PASS)) {
+						(void) ({ double t_1193 = lit (1); double* t_1194[] = {&line2, &t_1193}; api (A_strcpy, 2, t_1194); });
+					}
+					if (({  double* t_1195[] = {&line2}; api (A_strlen, 1, t_1195); }) > 0.0) {
+						(void) ({ double t_1196 = lit (270); double* t_1197[] = {&line2, &t_1196}; api (A_strcat, 2, t_1197); });
+					}
+					(void) ({ double t_1198 = ({ double t_1199 = s_any18; double t_1200 = lit (271); double* t_1201[] = {&t_1199, &t_1200, &m (Band_Q + band_)}; api (A_sprintf, 3, t_1201); }); double* t_1202[] = {&line2, &t_1198}; api (A_strcat, 2, t_1202); });
+				}
+				if ((yes (m (Band_Dyn_On + band_)) && yes (band_dyn_capable (t))) && same (m (Band_Enabled + band_), BAND_STATE_ENABLED)) {
+					(void) ({ double t_1203 = ({ double t_1204 = s_any19; double t_1205 = lit (272); double t_1206 = ui_fmt_db (s_any20, m (Band_Dyn_Gain + band_)); double* t_1207[] = {&t_1204, &t_1205, &t_1206}; api (A_sprintf, 3, t_1207); }); double* t_1208[] = {&line2, &t_1203}; api (A_strcat, 2, t_1208); });
+				}
+			}
+			(void) ({  double* t_1209[] = {&FONT_EMPH}; api (A_gfx_setfont, 1, t_1209); });
+			width = ui_text_w (line1);
+			(void) ({  double* t_1210[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_1210); });
+			width = ({ double t_1211 = ({ double t_1212 = ({ double t_1213 = ({ double t_1214 = ui_text_w (nn); (width + t_1214); }); (t_1213 + ui_pt (4.0)); }); double t_1215 = ui_text_w (line2); most (t_1212, t_1215); }); (t_1211 + ui_pt (18.0)); });
+			rect_height = ui_pt (42.0);
+			xbase = (x + ui_pt (16.0));
+			if ((xbase + width) > ((*gfx_w) - ui_pt (48.0))) {
+				xbase = ((x - ui_pt (16.0)) - width);
+			}
+			xbase = most (ui_pt (8.0), xbase);
+			ybase = ((y - rect_height) - ui_pt (12.0));
+			if (ybase < (HEADER_H + ui_pt (6.0))) {
+				ybase = (y + ui_pt (14.0));
+			}
+			ui_box (xbase, ybase, width, rect_height, ui_pt (5.0), T_POPOVER, 0.95, T_BORDER);
+			(void) ({  double* t_1216[] = {&FONT_EMPH}; api (A_gfx_setfont, 1, t_1216); });
+			ui_col (T_TEXT);
+			ui_text_l ((xbase + ui_pt (9.0)), (ybase + ui_pt (5.0)), ui_pt (16.0), line1);
+			(void) ({  double* t_1217[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_1217); });
+			ui_col (T_TEXT_DIM);
+			(void) ({  double* t_1218[] = {&FONT_EMPH}; api (A_gfx_setfont, 1, t_1218); });
+			lw = ui_text_w (line1);
+			(void) ({  double* t_1219[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_1219); });
+			ui_text_l ((((xbase + ui_pt (9.0)) + lw) + ui_pt (4.0)), (ybase + ui_pt (5.0)), ui_pt (16.0), nn);
+			ui_col (T_TEXT_SECONDARY);
+			ui_text_l ((xbase + ui_pt (9.0)), (ybase + ui_pt (22.0)), ui_pt (15.0), line2);
+			return ({  double* t_1220[] = {&FONT_BASE}; api (A_gfx_setfont, 1, t_1220); });
+		}
+		return 0;
+	}
+	return 0;
+}
+
+/*
+ * Return node nearby to mouse or -1 if none
+ */
+double get_nearby_node ()
+{
+	double band_ = 0, found = 0, founddist = 0, dist = 0, x = 0, y = 0, D = 0;
+	return get_node_in_range ((dist = rscale (70.0, 140.0)));
+}
+
+/*
+ * Round number up or down
+ */
+double round (double in)
+{
+	return floor ((in + (0.5 * signum (in))));
+}
+
+/*
+ * Standard log2
+ */
+double log2 (double x)
+{
+	return log (x) / log (2.0);
+}
+
+/*
+ * Return string of integer
+ */
+double int2str (double intIn)
+{
+	double outStr = 0;
+	(void) ({ double t_1221 = (outStr = s_any21); double t_1222 = lit (1); double* t_1223[] = {&t_1221, &t_1222}; api (A_strcpy, 2, t_1223); });
+	(void) ({ double t_1224 = lit (81); double* t_1225[] = {&outStr, &t_1224, &intIn}; api (A_sprintf, 3, t_1225); });
+	return outStr;
+}
+
+double ui_fmt_db (double s, double v)
+{
+	if (fabs (v) < 0.05) {
+		(void) ({ double t_1226 = lit (273); double* t_1227[] = {&s, &t_1226}; api (A_strcpy, 2, t_1227); });
+	} else if (v > 0.0) {
+		(void) ({ double t_1228 = lit (274); double* t_1229[] = {&s, &t_1228, &v}; api (A_sprintf, 3, t_1229); });
+	} else {
+		(void) ({ double t_1230 = lit (275); double t_1231 = (-v); double* t_1232[] = {&s, &t_1230, &t_1231}; api (A_sprintf, 3, t_1232); });
+	}
+	return s;
+}
+
+// Cincel: an angle in degrees, signed
+double ui_fmt_deg (double s, double v)
+{
+	if (fabs (v) < 0.05) {
+		(void) ({ double t_1233 = lit (276); double* t_1234[] = {&s, &t_1233}; api (A_strcpy, 2, t_1234); });
+	} else if (v > 0.0) {
+		(void) ({ double t_1235 = lit (277); double* t_1236[] = {&s, &t_1235, &v}; api (A_sprintf, 3, t_1236); });
+	} else {
+		(void) ({ double t_1237 = lit (278); double t_1238 = (-v); double* t_1239[] = {&s, &t_1237, &t_1238}; api (A_sprintf, 3, t_1239); });
+	}
+	return s;
+}
+
+// Cincel: where a Phase Rot band (or the M/S row's Mid/Side, b = -1, -2) has turned all the way, in Hz
+// (two octaves above where it starts: the ramp, centred on its corner, spans fc / 2 .. 2 fc)
+double rot_full_hz (double b)
+{
+	double D = 0, fc = 0;
+	if (b >= 0.0) {
+		D = rot_band_deg (b);
+		fc = m (Band_Frequency + b);
+	} else {
+		D = (same (b, (-1.0)) ? MSR_Mid : MSR_Side);
+		fc = MSR_Freq;
+	}
+	return 2.0 * rot_corner (fc, D);
+}
+
+double ui_is_cut (double t)
+{
+	return (((same (t, FILTER_LOW_CUT) || same (t, FILTER_LOW_CUT_BUTTERWORTH)) || same (t, FILTER_HIGH_CUT)) || same (t, FILTER_HIGH_CUT_BUTTERWORTH)) ? 1.0 : 0.0;
+}
+
+// The ten slopes the menus offer, in dB/oct
+double ui_slope_db (double i)
+{
+	if (i < 6.0) {
+		return 6.0 * (i + 1.0);
+	}
+	if (same (i, 6.0)) {
+		return 48.0;
+	}
+	if (same (i, 7.0)) {
+		return 72.0;
+	}
+	if (same (i, 8.0)) {
+		return 96.0;
+	}
+	return 120.0;
+}
+
+// Nearest of the ten slopes to a band's slope step (step k is 6 * (k + 1) dB/oct)
+double ui_slope_index (double k)
+{
+	double db = 0, i = 0, best = 0, D = 0;
+	db = (6.0 * (k + 1.0));
+	best = 0.0;
+	i = 1.0;
+	for (int t_1240 = times (9.0); t_1240 > 0; --t_1240) {
+		if (fabs ((ui_slope_db (i) - db)) < fabs ((ui_slope_db (best) - db))) {
+			best = i;
+		}
+		i += 1.0;
+	}
+	return best;
+}
+
+/*
+ * The selected dynamic band's range: a dashed line at the range limit, and the range handle on a stem
+ * from the node, with a tick at the live gain. Records the handle for the mouse code.
+ */
+double draw_dyn_range ()
+{
+	double s = 0, b = 0, t = 0, x = 0, y = 0, hy = 0, ly = 0, nr = 0, bottom = 0, hov = 0;
+	s = ui_pt (1.0);
+	ui_rh_on = 0.0;
+	b = selected_node;
+	if ((b >= 0.0) && !yes (UI_EMBED)) {
+		t = m (Band_Type + b);
+		if ((yes (m (Band_Dyn_On + b)) && yes (band_dyn_capable (t))) && same (m (Band_Enabled + b), BAND_STATE_ENABLED)) {
+			(*gfx_r) = m (Band_Red + b);
+			(*gfx_g) = m (Band_Green + b);
+			(*gfx_b) = m (Band_Blue + b);
+			(*gfx_a) = 0.7;
+			draw_dyn_curve (t, m (Band_Frequency + b), ((m (Band_Gain + b) + m (Band_Dynamic_Range + b)) * (Scale / 100.0)), m (Band_Q + b), 6.0, 4.0);
+			bottom = (((*gfx_h) - bottom_margin) - (*gfx_texth));
+			x = (floor (get_filter_x (b)) + 0.5);
+			y = get_filter_y (b);
+			hy = least (most (db_to_y ((m (Band_Gain + b) + m (Band_Dynamic_Range + b))), top_margin), (bottom - (6.0 * s)));
+			nr = ui_pt (8.0);
+			if (fabs ((hy - y)) > (nr + (3.0 * s))) {
+				(*gfx_a) = 0.5;
+				if (hy > y) {
+					(void) ({ double t_1241 = (y + nr); double t_1242 = (hy - (4.5 * s)); double t_1243 = 0.0; double* t_1244[] = {&x, &t_1241, &x, &t_1242, &t_1243}; api (A_gfx_line, 5, t_1244); });
+				} else {
+					(void) ({ double t_1245 = (hy + (4.5 * s)); double t_1246 = (y - nr); double t_1247 = 0.0; double* t_1248[] = {&x, &t_1245, &x, &t_1246, &t_1247}; api (A_gfx_line, 5, t_1248); });
+				}
+				ly = db_to_y ((m (Band_Gain + b) + m (Band_Dyn_Gain + b)));
+				if ((fabs (m (Band_Dyn_Gain + b)) > 0.05) && (ly < bottom)) {
+					ui_cola (T_HIGHLIGHT, 0.9);
+					(void) ({ double t_1249 = floor ((x - (5.0 * s))); double t_1250 = floor ((ly - (0.75 * s))); double t_1251 = floor ((10.0 * s)); double t_1252 = most (1.0, floor ((1.5 * s))); double* t_1253[] = {&t_1249, &t_1250, &t_1251, &t_1252}; api (A_gfx_rect, 4, t_1253); });
+				}
+				hov = ((yes (ui_rdrag) || (yes (ui_free ()) && ((square (((*mouse_x) - x)) + square (((*mouse_y) - hy))) < square ((7.0 * s))))) ? 1.0 : 0.0);
+				ui_col (T_TILE);
+				(void) ({ double t_1254 = ((yes (hov) ? 5.5 : 4.5) * s); double t_1255 = 1.0; double t_1256 = 1.0; double* t_1257[] = {&x, &hy, &t_1254, &t_1255, &t_1256}; api (A_gfx_circle, 5, t_1257); });
+				if (yes (hov)) {
+					ui_cola (T_HIGHLIGHT, 1.0);
+				} else {
+					(*gfx_r) = m (Band_Red + b);
+					(*gfx_g) = m (Band_Green + b);
+					(*gfx_b) = m (Band_Blue + b);
+				}
+				ui_thick_arc (x, hy, ((yes (hov) ? 5.5 : 4.5) * s), 0.0, (2.0 * 3.141592653589793), (1.5 * s));
+				ui_rh_on = 1.0;
+				ui_rh_x = x;
+				ui_rh_y = hy;
+				return ui_rh_b = b;
+			}
+			return 0;
+		}
+		return 0;
+	}
+	return 0;
+}
+
+/*
+ * Arc w pixels wide. Angles in radians, 0 is up, clockwise.
+ */
+double ui_thick_arc (double cx, double cy, double r, double a0, double a1, double w)
+{
+	double o = 0;
+	o = ((-(w - 1.0)) * 0.5);
+	for (int t_1258 = LOOPS; t_1258 > 0; --t_1258) {
+		(void) ({ double t_1259 = (r + o); double t_1260 = 1.0; double* t_1261[] = {&cx, &cy, &t_1259, &a0, &a1, &t_1260}; api (A_gfx_arc, 6, t_1261); });
+		o += 0.5;
+		if (!(o <= (((w - 1.0) * 0.5) + 0.01))) { break; }
+	}
+	return 0;
+}
+
+/*
+ * Detector nodes: a hollow ring in the band colour with a centre dot, a faint dashed link to the band's
+ * node, and "SC n" under it when it hears a sidechain. No other text.
+ */
+double draw_dyn_detectors ()
+{
+	double s = 0, b = 0, x = 0, y = 0, nx = 0, ny = 0, dx = 0, dy = 0, l = 0, k = 0, n = 0, t0 = 0, t1 = 0, hov = 0, dim = 0;
+	s = ui_pt (1.0);
+	b = 0.0;
+	for (int t_1262 = times (NUM_BANDS); t_1262 > 0; --t_1262) {
+		if (yes (dyn_det_on (b)) && !yes (UI_EMBED)) {
+			x = dyn_det_nx (b);
+			y = dyn_det_ny ();
+			dim = (!same (m (Band_Enabled + b), BAND_STATE_ENABLED) ? 1.0 : 0.0);
+			nx = get_filter_x (b);
+			ny = get_filter_y (b);
+			dx = (x - nx);
+			dy = (y - ny);
+			l = sqrt (((dx * dx) + (dy * dy)));
+			if (l > (20.0 * s)) {
+				(*gfx_r) = m (Band_Red + b);
+				(*gfx_g) = m (Band_Green + b);
+				(*gfx_b) = m (Band_Blue + b);
+				(*gfx_a) = (yes (dim) ? 0.15 : 0.35);
+				n = floor (((l - (18.0 * s)) / (6.0 * s)));
+				k = 0.0;
+				for (int t_1263 = times (n); t_1263 > 0; --t_1263) {
+					t0 = (((9.0 * s) + ((k * 6.0) * s)) / l);
+					t1 = least ((((12.0 * s) + ((k * 6.0) * s)) / l), (1.0 - (9.0 * (s / l))));
+					(void) ({ double t_1264 = (nx + (dx * t0)); double t_1265 = (ny + (dy * t0)); double t_1266 = (nx + (dx * t1)); double t_1267 = (ny + (dy * t1)); double t_1268 = 1.0; double* t_1269[] = {&t_1264, &t_1265, &t_1266, &t_1267, &t_1268}; api (A_gfx_line, 5, t_1269); });
+					k += 1.0;
+				}
+			}
+			hov = (((yes (ui_ddrag) && same (ui_ddrag_b, b)) || (yes (ui_free ()) && ((square (((*mouse_x) - x)) + square (((*mouse_y) - y))) < square ((9.0 * s))))) ? 1.0 : 0.0);
+			ui_col (T_TILE);
+			(void) ({ double t_1270 = (7.0 * s); double t_1271 = 1.0; double t_1272 = 1.0; double* t_1273[] = {&x, &y, &t_1270, &t_1271, &t_1272}; api (A_gfx_circle, 5, t_1273); });
+			(*gfx_r) = m (Band_Red + b);
+			(*gfx_g) = m (Band_Green + b);
+			(*gfx_b) = m (Band_Blue + b);
+			(*gfx_a) = (yes (dim) ? 0.4 : 1.0);
+			ui_thick_arc (x, y, ((yes (hov) ? 7.5 : 6.5) * s), 0.0, (2.0 * 3.141592653589793), (2.0 * s));
+			(void) ({ double t_1274 = (2.2 * s); double t_1275 = 1.0; double t_1276 = 1.0; double* t_1277[] = {&x, &y, &t_1274, &t_1275, &t_1276}; api (A_gfx_circle, 5, t_1277); });
+			if (m (Band_Dyn_Source + b) > 0.0) {
+				(void) ({  double* t_1278[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_1278); });
+				(void) ({ double t_1279 = x; double t_1280 = (y + (15.0 * s)); double t_1281 = ({ double t_1282 = s_any22; double t_1283 = lit (279); double* t_1284[] = {&t_1282, &t_1283, &m (Band_Dyn_Source + b)}; api (A_sprintf, 3, t_1284); }); ui_text_at (t_1279, t_1280, t_1281); });
+				(void) ({  double* t_1285[] = {&FONT_BASE}; api (A_gfx_setfont, 1, t_1285); });
+			}
+		}
+		b += 1.0;
+	}
+	return 0;
+}
+
+/*
+ * Unlinked detectors: whether a band has one, and where its node sits (at its frequency, low in the graph)
+ */
+double dyn_det_on (double b)
+{
+	return (((yes (m (Band_Dyn_On + b)) && yes (band_dyn_capable (m (Band_Type + b)))) && !same (m (Band_Enabled + b), BAND_STATE_OFF)) && !yes (m (Band_Dyn_Link + b))) ? 1.0 : 0.0;
+}
+
+double dyn_det_nx (double b)
+{
+	return floor (freq_to_scx (dyn_det_freq_u (b))) + 0.5;
+}
+
+double dyn_det_ny ()
+{
+	return floor (db_to_y (((-0.75) * DB_EQ_RANGE))) + 0.5;
+}
+
+// Centre text on a point, measured, so it sits on shapes drawn at fractional positions
+double ui_text_at (double cx, double cy, double s)
+{
+	double w = 0, h = 0;
+	(void) ({  double* t_1286[] = {&s, &w, &h}; api (A_gfx_measurestr, 3, t_1286); });
+	(*gfx_x) = floor (((cx - (w * 0.5)) + 0.5));
+	(*gfx_y) = floor (((cy - (h * 0.5)) + 0.5));
+	return ({  double* t_1287[] = {&s}; api (A_gfx_drawstr, 1, t_1287); });
+}
+
+double draw_nodes ()
+{
+	double band_ = 0;
+	band_ = 0.0;
+	for (int t_1288 = times (NUM_BANDS); t_1288 > 0; --t_1288) {
+		if (yes (m (Band_Enabled + band_))) {
+			draw_node (band_, m (Band_Frequency + band_), m (Band_Gain + band_), m (Band_Enabled + band_), 0.0);
+		}
+		band_ += 1.0;
+	}
+	return 0;
+}
+
+/*
+ * Draw the node/band
+ */
+double draw_node (double band_, double freq, double db, double enabled, double selected)
+{
+	double x = 0, y = 0, m_ = 0, scy = 0, transfer = 0, size_ = 0, alpha = 0, width = 0, height = 0, a0 = 0, a1 = 0, da = 0;
+	x = get_filter_x (band_);
+	y = get_filter_y (band_);
+	if (y > ((((*gfx_h) - (*gfx_texth)) - bottom_margin) - (RAISED_BOTTOM * ENABLE_RAISED_BOTTOM))) {
+		node_alpha = 0.5;
+	} else {
+		node_alpha = 1.0;
+	}
+	if (y > (((*gfx_h) - (*gfx_texth)) - bottom_margin)) {
+		node_alpha = 0.0;
+	}
+	draw_node_stereo (band_, x, y, node_alpha);
+	if (same (band_, node_hover) || same (selected_node, band_)) {
+		(*gfx_r) = m (Band_Red + band_);
+		(*gfx_g) = m (Band_Green + band_);
+		(*gfx_b) = m (Band_Blue + band_);
+		(*gfx_a) = (node_alpha * (same (selected_node, band_) ? 0.35 : 0.2));
+		ui_thick_arc (x, y, ui_pt (12.0), 0.0, (2.0 * 3.141592653589793), ui_pt (2.0));
+	}
+	size_ = (same (selected_node, band_) ? ui_pt (8.0) : ui_pt (7.0));
+	(*gfx_r) = m (Band_Red + band_);
+	(*gfx_g) = m (Band_Green + band_);
+	(*gfx_b) = m (Band_Blue + band_);
+	da = (same (enabled, 2.0) ? node_alpha : (node_alpha * 0.3));
+	(*gfx_a) = da;
+	(void) ({ double t_1289 = 1.0; double t_1290 = 1.0; double* t_1291[] = {&x, &y, &size_, &t_1289, &t_1290}; api (A_gfx_circle, 5, t_1291); });
+	if (same (selected_node, band_)) {
+		ui_cola (T_HIGHLIGHT, da);
+		ui_thick_arc (x, y, size_, 0.0, (2.0 * 3.141592653589793), ui_pt (1.5));
+	} else {
+		ui_cola (T_NODE_EDGE, da);
+		(void) ({ double t_1292 = 0.0; double t_1293 = 1.0; double* t_1294[] = {&x, &y, &size_, &t_1292, &t_1293}; api (A_gfx_circle, 5, t_1294); });
+	}
+	(void) ({  double* t_1295[] = {&FONT_NODE}; api (A_gfx_setfont, 1, t_1295); });
+	ui_col_a (T_BADGE_TEXT, (same (enabled, 2.0) ? node_alpha : (node_alpha * 0.6)));
+	(void) ({ double t_1296 = x; double t_1297 = y; double t_1298 = ({ double t_1299 = s_any23; double t_1300 = lit (81); double t_1301 = (band_ + 1.0); double* t_1302[] = {&t_1299, &t_1300, &t_1301}; api (A_sprintf, 3, t_1302); }); ui_text_at (t_1296, t_1297, t_1298); });
+	(void) ({  double* t_1303[] = {&FONT_BASE}; api (A_gfx_setfont, 1, t_1303); });
+	if (same (m (Band_Selected + band_), 1.0)) {
+		ui_cola (T_HIGHLIGHT, band_selected_circle_alpha);
+		(void) ({ double t_1304 = (size_ * 1.5); double t_1305 = 0.0; double t_1306 = 1.0; double* t_1307[] = {&x, &y, &t_1304, &t_1305, &t_1306}; api (A_gfx_circle, 5, t_1307); });
+		ui_cola (T_HIGHLIGHT, (band_selected_circle_alpha * 0.5));
+		(void) ({ double t_1308 = ((size_ * 1.5) + 1.0); double t_1309 = 0.0; double t_1310 = 1.0; double* t_1311[] = {&x, &y, &t_1308, &t_1309, &t_1310}; api (A_gfx_circle, 5, t_1311); });
+		ui_cola (T_HIGHLIGHT, (band_selected_circle_alpha * 0.5));
+		(void) ({ double t_1312 = ((size_ * 1.5) - 1.0); double t_1313 = 0.0; double t_1314 = 1.0; double* t_1315[] = {&x, &y, &t_1312, &t_1313, &t_1314}; api (A_gfx_circle, 5, t_1315); });
+	}
+	if (!same (m (Band_Type + band_), BAND_STATE_OFF) || !same (Scale, 100.0)) {
+		transfer = (same (band_, 0.0) ? ivf_analog_magnitude (gfx_band1.filter, freq) : (same (band_, 1.0) ? ivf_analog_magnitude (gfx_band2.filter, freq) : (same (band_, 2.0) ? ivf_analog_magnitude (gfx_band3.filter, freq) : (same (band_, 3.0) ? ivf_analog_magnitude (gfx_band4.filter, freq) : (same (band_, 4.0) ? ivf_analog_magnitude (gfx_band5.filter, freq) : (same (band_, 5.0) ? ivf_analog_magnitude (gfx_band6.filter, freq) : (same (band_, 6.0) ? ivf_analog_magnitude (gfx_band7.filter, freq) : (same (band_, 7.0) ? ivf_analog_magnitude (gfx_band8.filter, freq) : (same (band_, 8.0) ? ivf_analog_magnitude (gfx_band9.filter, freq) : (same (band_, 9.0) ? ivf_analog_magnitude (gfx_band10.filter, freq) : (same (band_, 10.0) ? ivf_analog_magnitude (gfx_band11.filter, freq) : (same (band_, 11.0) ? ivf_analog_magnitude (gfx_band12.filter, freq) : (same (band_, 12.0) ? ivf_analog_magnitude (gfx_band13.filter, freq) : (same (band_, 13.0) ? ivf_analog_magnitude (gfx_band14.filter, freq) : (same (band_, 14.0) ? ivf_analog_magnitude (gfx_band15.filter, freq) : (same (band_, 15.0) ? ivf_analog_magnitude (gfx_band16.filter, freq) : 0.0))))))))))))))));
+		if (transfer < 0.001) {
+			transfer = 0.001;
+		}
+		m_ = (20.0 * log10 (transfer));
+		scy = db_to_y (m_);
+		if (same (m (Band_Enabled + band_), 2.0) && same (m (Band_Type + band_), 7.0)) {
+			scy = (((*gfx_h) - bottom_margin) - (*gfx_texth));
+		}
+		scy = least ((((*gfx_h) - bottom_margin) - (*gfx_texth)), scy);
+		if (scy > y) {
+			y = least ((y + size_), scy);
+		} else {
+			y = most ((y - size_), scy);
+		}
+		height = fabs ((scy - y));
+		if (height >= 1.0) {
+			width = most (1.0, floor ((ui_pt (1.25) + 0.5)));
+			a1 = (same (enabled, 2.0) ? node_alpha : (node_alpha * 0.3));
+			a0 = (a1 * 0.2);
+			if (scy > y) {
+				return ({ double t_1316 = floor ((x - (width * 0.5))); double t_1317 = 0.0; double t_1318 = 0.0; double t_1319 = 0.0; double t_1320 = 0.0; double t_1321 = 0.0; double t_1322 = 0.0; double t_1323 = 0.0; double t_1324 = ((a1 - a0) / height); double* t_1325[] = {&t_1316, &y, &width, &height, &m (Band_Red + band_), &m (Band_Green + band_), &m (Band_Blue + band_), &a0, &t_1317, &t_1318, &t_1319, &t_1320, &t_1321, &t_1322, &t_1323, &t_1324}; api (A_gfx_gradrect, 16, t_1325); });
+			}
+			return ({ double t_1326 = floor ((x - (width * 0.5))); double t_1327 = 0.0; double t_1328 = 0.0; double t_1329 = 0.0; double t_1330 = 0.0; double t_1331 = 0.0; double t_1332 = 0.0; double t_1333 = 0.0; double t_1334 = ((a0 - a1) / height); double* t_1335[] = {&t_1326, &scy, &width, &height, &m (Band_Red + band_), &m (Band_Green + band_), &m (Band_Blue + band_), &a1, &t_1327, &t_1328, &t_1329, &t_1330, &t_1331, &t_1332, &t_1333, &t_1334}; api (A_gfx_gradrect, 16, t_1335); });
+		}
+		return 0;
+	}
+	return 0;
+}
+
+/*
+ * Draw the node indicators for a band/node
+ * Used for mid/side and left/right indicators
+ */
+double draw_node_stereo (double band_, double x, double y, double alpha)
+{
+	double size_ = 0, nx = 0, ny = 0, x1 = 0, x2 = 0, x3 = 0, y1_ = 0, y2 = 0, y3 = 0;
+	size_ = ui_pt (7.5);
+	ui_cola (T_HIGHLIGHT, alpha);
+	if (same (m (Band_Group + band_), 1.0)) {
+		start = (14.0 * (2.0 * (3.141592653589793 / 16.0)));
+		end = (18.0 * (2.0 * (3.141592653589793 / 16.0)));
+		(void) ({ double t_1336 = (size_ * 2.0); double t_1337 = 1.0; double* t_1338[] = {&x, &y, &t_1336, &start, &end, &t_1337}; api (A_gfx_arc, 6, t_1338); });
+		(void) ({ double t_1339 = ((size_ * 2.0) - 0.5); double t_1340 = 1.0; double* t_1341[] = {&x, &y, &t_1339, &start, &end, &t_1340}; api (A_gfx_arc, 6, t_1341); });
+		if (yes (HIDPI)) {
+			(void) ({ double t_1342 = ((size_ * 2.0) - 1.0); double t_1343 = 1.0; double* t_1344[] = {&x, &y, &t_1342, &start, &end, &t_1343}; api (A_gfx_arc, 6, t_1344); });
+		}
+		start = (22.0 * (2.0 * (3.141592653589793 / 16.0)));
+		end = (26.0 * (2.0 * (3.141592653589793 / 16.0)));
+		(void) ({ double t_1345 = (size_ * 2.0); double t_1346 = 1.0; double* t_1347[] = {&x, &y, &t_1345, &start, &end, &t_1346}; api (A_gfx_arc, 6, t_1347); });
+		(void) ({ double t_1348 = ((size_ * 2.0) - 0.5); double t_1349 = 1.0; double* t_1350[] = {&x, &y, &t_1348, &start, &end, &t_1349}; api (A_gfx_arc, 6, t_1350); });
+		if (yes (HIDPI)) {
+			(void) ({ double t_1351 = ((size_ * 2.0) - 1.0); double t_1352 = 1.0; double* t_1353[] = {&x, &y, &t_1351, &start, &end, &t_1352}; api (A_gfx_arc, 6, t_1353); });
+		}
+	}
+	if (same (m (Band_Group + band_), 2.0) || same (m (Band_Group + band_), 3.0)) {
+		start = (26.0 * (2.0 * (3.141592653589793 / 16.0)));
+		end = (30.0 * (2.0 * (3.141592653589793 / 16.0)));
+		(void) ({ double t_1354 = (size_ * 2.0); double t_1355 = 1.0; double* t_1356[] = {&x, &y, &t_1354, &start, &end, &t_1355}; api (A_gfx_arc, 6, t_1356); });
+		(void) ({ double t_1357 = ((size_ * 2.0) - 0.5); double t_1358 = 1.0; double* t_1359[] = {&x, &y, &t_1357, &start, &end, &t_1358}; api (A_gfx_arc, 6, t_1359); });
+		if (yes (HIDPI)) {
+			(void) ({ double t_1360 = ((size_ * 2.0) - 1.0); double t_1361 = 1.0; double* t_1362[] = {&x, &y, &t_1360, &start, &end, &t_1361}; api (A_gfx_arc, 6, t_1362); });
+		}
+	}
+	if (same (m (Band_Group + band_), 2.0) || same (m (Band_Group + band_), 4.0)) {
+		start = (18.0 * (2.0 * (3.141592653589793 / 16.0)));
+		end = (22.0 * (2.0 * (3.141592653589793 / 16.0)));
+		(void) ({ double t_1363 = (size_ * 2.0); double t_1364 = 1.0; double* t_1365[] = {&x, &y, &t_1363, &start, &end, &t_1364}; api (A_gfx_arc, 6, t_1365); });
+		(void) ({ double t_1366 = ((size_ * 2.0) - 0.5); double t_1367 = 1.0; double* t_1368[] = {&x, &y, &t_1366, &start, &end, &t_1367}; api (A_gfx_arc, 6, t_1368); });
+		if (yes (HIDPI)) {
+			return ({ double t_1369 = ((size_ * 2.0) - 1.0); double t_1370 = 1.0; double* t_1371[] = {&x, &y, &t_1369, &start, &end, &t_1370}; api (A_gfx_arc, 6, t_1371); });
+		}
+		return 0;
+	}
+	return 0;
+}
+
+// Token t's colour at alpha a times its own
+double ui_col_a (double t, double a)
+{
+	ui_col (t);
+	return (*gfx_a) = (a * m (Pal + ((t * 4.0) + 3.0)));
+}
+
+// The value under each enabled node: a small bar from 0 (left to -1, right to +1) and the number
+double draw_corr ()
+{
+	double b = 0, s = 0, x = 0, y = 0, w = 0, h = 0, v = 0, ux = 0, cx = 0;
+	corr_update ();
+	s = ui_pt (1.0);
+	w = (38.0 * s);
+	h = (13.0 * s);
+	b = 0.0;
+	for (int t_1372 = times (NUM_BANDS); t_1372 > 0; --t_1372) {
+		v = m (CR_Band + b);
+		if (same (m (Band_Enabled + b), BAND_STATE_ENABLED) && (v > (-1.5))) {
+			x = floor ((get_filter_x (b) - (w * 0.5)));
+			y = floor ((get_filter_y (b) + (11.0 * s)));
+			if ((y + h) < (((*gfx_h) - bottom_margin) - (*gfx_texth))) {
+				ui_box (x, y, w, h, (3.0 * s), T_POPOVER, 0.85, T_BORDER_SUBTLE);
+				cx = (x + (w * 0.5));
+				ux = (cx + (v * ((w * 0.5) - (2.0 * s))));
+				ui_cola (((v < 0.0) ? T_DANGER : ((v < 0.3) ? T_METER_WARN : T_METER_OK)), 0.45);
+				if (fabs ((ux - cx)) >= 1.0) {
+					(void) ({ double t_1373 = floor (least (cx, ux)); double t_1374 = (y + (2.0 * s)); double t_1375 = most (floor (fabs ((ux - cx))), 1.0); double t_1376 = (h - (4.0 * s)); double* t_1377[] = {&t_1373, &t_1374, &t_1375, &t_1376}; api (A_gfx_rect, 4, t_1377); });
+				}
+				(void) ({  double* t_1378[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_1378); });
+				ui_col (((v < 0.0) ? T_DANGER : T_TEXT));
+				(void) ({ double t_1379 = x; double t_1380 = y; double t_1381 = w; double t_1382 = h; double t_1383 = ((fabs (v) < 0.005) ? lit (280) : ((v > 0.0) ? ({ double t_1384 = s_any24; double t_1385 = lit (281); double* t_1386[] = {&t_1384, &t_1385, &v}; api (A_sprintf, 3, t_1386); }) : ({ double t_1387 = s_any25; double t_1388 = lit (282); double t_1389 = (-v); double* t_1390[] = {&t_1387, &t_1388, &t_1389}; api (A_sprintf, 3, t_1390); }))); ui_text_c (t_1379, t_1380, t_1381, t_1382, t_1383); });
+			}
+		}
+		b += 1.0;
+	}
+	return (*gfx_a) = 1.0;
+}
+
+double corr_update ()
+{
+	double n = 0, i = 0, P = 0, k = 0, j = 0, zr = 0, zi = 0, wr = 0, wi = 0, lr = 0, li = 0, rr = 0, ri = 0, a = 0, b = 0, k0 = 0, k1 = 0, sl = 0, sr = 0, sx = 0;
+	n = ((srate > 64000.0) ? 16384.0 : 8192.0);
+	if ((({ double t_1391 = time_precise (); (t_1391 - CR_T); }) >= 0.05) || !same (n, CR_F)) {
+		CR_T = time_precise ();
+		if (!same (n, CR_F)) {
+			CR_F = n;
+			i = 0.0;
+			for (int t_1392 = times (n); t_1392 > 0; --t_1392) {
+				m (CR_WIN + i) = (0.5 - (0.5 * cos (((2.0 * 3.141592653589793) * (i / n)))));
+				i += 1.0;
+			}
+			memset (CR_SLL, 0.0, ((n / 2.0) + 1.0));
+			memset (CR_SRR, 0.0, ((n / 2.0) + 1.0));
+			memset (CR_SLR, 0.0, ((n / 2.0) + 1.0));
+		}
+		P = band ((CR_POS - n), (CR_N - 1.0));
+		i = 0.0;
+		for (int t_1393 = times (n); t_1393 > 0; --t_1393) {
+			m (CR_FB + (2.0 * i)) = (m (CR_L + P) * m (CR_WIN + i));
+			m (CR_FB + ((2.0 * i) + 1.0)) = (m (CR_R + P) * m (CR_WIN + i));
+			P = band ((P + 1.0), (CR_N - 1.0));
+			i += 1.0;
+		}
+		fft (CR_FB, n);
+		fft_permute (CR_FB, n);
+		a = 0.2;
+		k = 0.0;
+		for (int t_1394 = times (((n / 2.0) + 1.0)); t_1394 > 0; --t_1394) {
+			j = (same (k, 0.0) ? 0.0 : (n - k));
+			zr = m (CR_FB + (2.0 * k));
+			zi = m (CR_FB + ((2.0 * k) + 1.0));
+			wr = m (CR_FB + (2.0 * j));
+			wi = m (CR_FB + ((2.0 * j) + 1.0));
+			lr = ((zr + wr) * 0.5);
+			li = ((zi - wi) * 0.5);
+			rr = ((zi + wi) * 0.5);
+			ri = ((wr - zr) * 0.5);
+			m (CR_SLL + k) += (a * ((lr * lr) + ((li * li) - m (CR_SLL + k))));
+			m (CR_SRR + k) += (a * ((rr * rr) + ((ri * ri) - m (CR_SRR + k))));
+			m (CR_SLR + k) += (a * ((lr * rr) + ((li * ri) - m (CR_SLR + k))));
+			k += 1.0;
+		}
+		b = 0.0;
+		for (int t_1395 = times (NUM_BANDS); t_1395 > 0; --t_1395) {
+			if (same (m (Band_Enabled + b), BAND_STATE_ENABLED)) {
+				corr_range (b);
+				k0 = most (floor (((CR_LO * (n / srate)) + 0.5)), 1.0);
+				k1 = least (most (floor (((CR_HI * (n / srate)) + 0.5)), k0), ((n / 2.0) - 1.0));
+				sl = (sr = (sx = 0.0));
+				k = k0;
+				for (int t_1396 = times (((k1 - k0) + 1.0)); t_1396 > 0; --t_1396) {
+					sl += m (CR_SLL + k);
+					sr += m (CR_SRR + k);
+					sx += m (CR_SLR + k);
+					k += 1.0;
+				}
+				m (CR_Band + b) = (((sl + sr) > ((n * n) * 1e-10)) ? least (most ((sx / sqrt (((sl * sr) + 1e-22))), (-1.0)), 1.0) : (-2.0));
+			} else {
+				m (CR_Band + b) = (-2.0);
+			}
+			b += 1.0;
+		}
+		return 0;
+	}
+	return 0;
+}
+
+/*
+ * Draw all node/bands
+ */
+/*
+ * Cincel: the band correlation meter. About 20 times a second the output's last 8192 samples (16384
+ * above 64 kHz) are windowed (Hann) and transformed, left and right in one complex FFT; the left, right
+ * and cross spectra are averaged over about a quarter of a second; and for each band
+ *   r = sum Re(L conj R) / sqrt(sum |L|^2 sum |R|^2)
+ * over the bins of its range: a bell's (or a notch's, band pass's, all pass's) width around its
+ * frequency (a third of an octave to two), below a low shelf's or low cut's frequency, above a high
+ * shelf's or high cut's, an octave either side of a tilt's, and where a Phase Rot band turns. +1 is the
+ * same in both channels, 0 unrelated, below 0 that range loses level in mono. Silence shows nothing.
+ * All of it runs here, in the drawing, on a copy of the output: the audio is untouched.
+ */
+double corr_range (double b)
+{
+	double t = 0, f = 0, Q = 0, bw = 0;
+	t = m (Band_Type + b);
+	f = m (Band_Frequency + b);
+	Q = most (m (Band_Q + b), 0.01);
+	if (same (t, FILTER_PHASE_ROT)) {
+		CR_LO = (rot_full_hz (b) / 4.0);
+		CR_HI = 20000.0;
+	} else if ((((same (t, FILTER_LOW_SHELF) || same (t, FILTER_LOW_CUT)) || same (t, FILTER_LOW_CUT_BUTTERWORTH)) || same (t, FILTER_LOW_CUT_ANALOG)) || same (t, FILTER_PULTEC_LOW_SHELF)) {
+		CR_LO = 20.0;
+		CR_HI = f;
+	} else if (((same (t, FILTER_HIGH_SHELF) || same (t, FILTER_HIGH_CUT)) || same (t, FILTER_HIGH_CUT_BUTTERWORTH)) || same (t, FILTER_HIGH_CUT_ANALOG)) {
+		CR_LO = f;
+		CR_HI = 20000.0;
+	} else if (same (t, FILTER_TILT_SHELF) || same (t, FILTER_FLAT_TILT)) {
+		CR_LO = (f / 2.0);
+		CR_HI = (f * 2.0);
+	} else {
+		bw = least (most (((2.0 / log (2.0)) * log (((1.0 / (2.0 * Q)) + sqrt (((1.0 / ((4.0 * Q) * Q)) + 1.0))))), (1.0 / 3.0)), 2.0);
+		CR_LO = (f * power (2.0, ((-bw) / 2.0)));
+		CR_HI = (f * power (2.0, (bw / 2.0)));
+	}
+	CR_LO = most (CR_LO, 20.0);
+	return CR_HI = least (most (CR_HI, (CR_LO * 1.06)), least (20000.0, (srate * 0.45)));
+}
+
+/*
+ * Set whether spectrum peaks are shown
+ */
+double spectrum_set_show_peaks (double show)
+{
+	spectrum.Show_Peaks = show;
+	memset (spectrum.bin_peakmag0, spectrum.small_mag, spectrum.max_buffer);
+	memset (spectrum.bin_peakfreq0, 0.0, spectrum.max_buffer);
+	memset (spectrum.bin_peakmag1, spectrum.small_mag, spectrum.max_buffer);
+	memset (spectrum.bin_peakfreq1, 0.0, spectrum.max_buffer);
+	memset (spectrum.bin_peakmag2, spectrum.small_mag, spectrum.max_buffer);
+	memset (spectrum.bin_peakfreq2, 0.0, spectrum.max_buffer);
+	memset (spectrum.bin_peakmag3, spectrum.small_mag, spectrum.max_buffer);
+	memset (spectrum.bin_peakfreq3, 0.0, spectrum.max_buffer);
+	memset (spectrum.bin_peakmag4, spectrum.small_mag, spectrum.max_buffer);
+	memset (spectrum.bin_peakfreq4, 0.0, spectrum.max_buffer);
+	memset (spectrum.bin_peakmag5, spectrum.small_mag, spectrum.max_buffer);
+	return memset (spectrum.bin_peakfreq5, 0.0, spectrum.max_buffer);
+}
+
+/*
+ * Animated apha glow effect for node selection halos
+ */
+double glow_node_selection_halo ()
+{
+	double amount = 0, curr_time = 0, diff_time = 0, tstart = 0, tend = 0;
+	amount = (0.5 + (sin (((band_selected_circle_phase * 2.0) * 3.141592653589793)) * 0.5));
+	curr_time = time_precise ();
+	diff_time = (curr_time - band_selected_circle_last_time);
+	band_selected_circle_last_time = curr_time;
+	band_selected_circle_phase += (1.0 * diff_time);
+	if (band_selected_circle_phase > 1.0) {
+		band_selected_circle_phase -= 1.0;
+	}
+	tstart = 0.4;
+	tend = 0.8;
+	return band_selected_circle_alpha = (tstart + ((tend - tstart) * amount));
+}
+
+/*
+ * The band whose detector node is under the mouse, or -1. Callers check for a band node first.
+ */
+double dyn_det_hit ()
+{
+	double b = 0, r = 0, hit = 0;
+	hit = (-1.0);
+	r = square (ui_pt (9.0));
+	if (!yes (UI_EMBED)) {
+		b = 0.0;
+		for (int t_1397 = times (NUM_BANDS); t_1397 > 0; --t_1397) {
+			if (yes (dyn_det_on (b)) && ((square (((*mouse_x) - dyn_det_nx (b))) + square (((*mouse_y) - dyn_det_ny ()))) < r)) {
+				hit = b;
+			}
+			b += 1.0;
+		}
+	}
+	return hit;
+}
+
+/*
+ * Node panel for the selected band
+ */
+// The panel moved the selection: the node selection follows it
+double ui_select_only (double b)
+{
+	select_node_clear ();
+	if (b >= 0.0) {
+		select_node (b);
+		return selected_node_group = m (Band_Group + b);
+	}
+	return 0;
+}
+
+/*
+ * Node selection functions
+ */
+double select_node_clear ()
+{
+	double i = 0;
+	i = 0.0;
+	for (int t_1398 = LOOPS; t_1398 > 0; --t_1398) {
+		if (!(i < NUM_BANDS)) { break; }
+		m (Band_Selected + i) = 0.0;
+		i += 1.0;
+	}
+	return 0;
+}
+
+double select_node (double band_)
+{
+	double i = 0;
+	return m (Band_Selected + band_) = 1.0;
+}
+
+/*
+ * Write a control's value as it is and tell REAPER (undo, automation). The panel's dials, the dynamics
+ * knobs and range handle, the toolbar's fields and the stepper all set their values through here (node
+ * drags and the wheel on the graph have their own paths). A band's sliders are brought up to date
+ * before REAPER is told, so it records the new value.
+ */
+double sv_put (double id, double b, double v)
+{
+	if (id <= SV_RELEASE) {
+		if (same (id, SV_FREQ)) {
+			m (Band_Frequency + b) = v;
+		} else if (same (id, SV_GAIN)) {
+			m (Band_Gain + b) = (same (m (Band_Type + b), FILTER_PHASE_ROT) ? (v / PR_DEG) : v);
+		} else if (same (id, SV_Q)) {
+			m (Band_Q + b) = v;
+		} else if (same (id, SV_THRESH)) {
+			m (Band_Dyn_Thresh + b) = v;
+		} else if (same (id, SV_RATIO)) {
+			m (Band_Dyn_Ratio + b) = v;
+		} else if (same (id, SV_RANGE)) {
+			m (Band_Dynamic_Range + b) = v;
+		} else if (same (id, SV_ATTACK)) {
+			m (Band_Dyn_Attack + b) = v;
+		} else {
+			m (Band_Dyn_Release + b) = v;
+		}
+		if (id <= SV_Q) {
+			flag_filter_update (b);
+		}
+		filters_to_sliders ();
+		if (same (id, SV_FREQ)) {
+			return notify_touched_frequency (b);
+		}
+		if (same (id, SV_GAIN)) {
+			return notify_touched_gain (b);
+		}
+		if (same (id, SV_Q)) {
+			return notify_touched_Q (b);
+		}
+		return notify_touched_dyn (b, ((id - SV_THRESH) + 1.0));
+	}
+	if (same (id, SV_IN)) {
+		InGain = v;
+		return 0.0 /* slider_automate */;
+	}
+	if (same (id, SV_SCALE)) {
+		Scale = v;
+		flag_filter_update_all ();
+		return 0.0 /* slider_automate */;
+	}
+	if (same (id, SV_MID)) {
+		MLGain = v;
+		return 0.0 /* slider_automate */;
+	}
+	if (same (id, SV_SIDE)) {
+		SRGain = v;
+		return 0.0 /* slider_automate */;
+	}
+	if (same (id, SV_PAN)) {
+		Out_Pan = v;
+		return 0.0 /* slider_automate */;
+	}
+	if (same (id, SV_TX)) {
+		Tx_Drive = v;
+		return 0.0 /* slider_automate */;
+	}
+	if (same (id, SV_MIX)) {
+		Mix_Value = v;
+		return 0.0 /* slider_automate */;
+	}
+	if (same (id, SV_MSD)) {
+		MSD_Time = v;
+		return 0.0 /* slider_automate */;
+	}
+	if (same (id, SV_MSRM)) {
+		MSR_Mid = v;
+		0.0 /* slider_automate */;
+		return Gfx_PV += 1.0;
+	}
+	if (same (id, SV_MSRS)) {
+		MSR_Side = v;
+		0.0 /* slider_automate */;
+		return Gfx_PV += 1.0;
+	}
+	if (same (id, SV_MSRF)) {
+		MSR_Freq = v;
+		0.0 /* slider_automate */;
+		return Gfx_PV += 1.0;
+	}
+	Gain = v;
+	return 0.0 /* slider_automate */;
+}
+
+/*
+ * Notify Reaper that frequency has been touched
+ */
+double notify_touched_frequency (double node)
+{
+	if (same (node, 0.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 1.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 2.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 3.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 4.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 5.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 6.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 7.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 8.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 9.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 10.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 11.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 12.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 13.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 14.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 15.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	return 0;
+}
+
+/*
+ * Notify Reaper that Q has been touched
+ */
+double notify_touched_Q (double node)
+{
+	if (same (node, 0.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 1.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 2.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 3.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 4.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 5.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 6.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 7.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 8.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 9.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 10.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 11.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 12.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 13.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 14.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	if (same (node, 15.0)) {
+		return 0.0 /* slider_automate */;
+	}
+	return 0;
+}
+
+/*
+ * Notify REAPER that a dynamics setting changed: p is 0 on, 1 threshold, 2 ratio, 3 range, 4 attack,
+ * 5 release
+ */
+double notify_touched_dyn (double node, double P)
+{
+	if (same (P, 0.0)) {
+		if (same (node, 0.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 1.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 2.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 3.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 4.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 5.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 6.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 7.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 8.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 9.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 10.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 11.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 12.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 13.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 14.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		return 0.0 /* slider_automate */;
+	}
+	if (same (P, 1.0)) {
+		if (same (node, 0.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 1.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 2.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 3.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 4.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 5.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 6.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 7.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 8.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 9.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 10.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 11.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 12.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 13.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 14.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		return 0.0 /* slider_automate */;
+	}
+	if (same (P, 2.0)) {
+		if (same (node, 0.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 1.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 2.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 3.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 4.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 5.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 6.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 7.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 8.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 9.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 10.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 11.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 12.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 13.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 14.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		return 0.0 /* slider_automate */;
+	}
+	if (same (P, 3.0)) {
+		if (same (node, 0.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 1.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 2.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 3.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 4.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 5.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 6.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 7.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 8.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 9.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 10.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 11.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 12.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 13.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 14.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		return 0.0 /* slider_automate */;
+	}
+	if (same (P, 4.0)) {
+		if (same (node, 0.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 1.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 2.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 3.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 4.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 5.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 6.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 7.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 8.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 9.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 10.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 11.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 12.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 13.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 14.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		return 0.0 /* slider_automate */;
+	}
+	if (same (P, 5.0)) {
+		if (same (node, 0.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 1.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 2.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 3.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 4.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 5.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 6.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 7.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 8.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 9.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 10.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 11.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 12.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 13.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		if (same (node, 14.0)) {
+			return 0.0 /* slider_automate */;
+		}
+		return 0.0 /* slider_automate */;
+	}
+	return 0;
+}
+
+/*
+ * The stepper id of the control under the mouse, or -1. Uses the positions drawn last frame: the
+ * panel's dials, the dynamics grid (ui_draw_dyn_block) and the toolbar's fields.
+ */
+double sv_hit ()
+{
+	double b = 0, c = 0, r = 0, id = 0;
+	id = (-1.0);
+	b = selected_node;
+	if ((b >= 0.0) && yes (mouse_within_panel ())) {
+		if (yes (is_mouse_number_dial (dial_freq))) {
+			id = SV_FREQ;
+		} else if (yes (is_mouse_number_dial (dial_gain))) {
+			id = SV_GAIN;
+		} else if (yes (is_mouse_number_dial (dial_q))) {
+			id = SV_Q;
+		} else if (yes (ui_dyn_shown)) {
+			c = floor ((((*mouse_x) - ui_dyn_gx) / ui_dyn_cw));
+			r = ((fabs (((*mouse_y) - ui_dyn_r1)) < ui_pt (16.0)) ? 0.0 : ((fabs (((*mouse_y) - ui_dyn_r2)) < ui_pt (16.0)) ? 1.0 : (-1.0)));
+			if ((((c >= 0.0) && (c < 3.0)) && (r >= 0.0)) && (((r * 3.0) + c) < 5.0)) {
+				id = ((SV_THRESH + (r * 3.0)) + c);
+			}
+		}
+	} else if ((bottom_margin > 0.0) && ((*mouse_y) >= ((*gfx_h) - bottom_margin))) {
+		if (yes (is_mouse_number_button (button_in_gain))) {
+			id = SV_IN;
+		} else if (yes (is_mouse_number_button (button_scale))) {
+			id = SV_SCALE;
+		} else if (yes (is_mouse_number_button (button_mid_gain))) {
+			id = SV_MID;
+		} else if (yes (is_mouse_number_button (button_side_gain))) {
+			id = SV_SIDE;
+		} else if (yes (is_mouse_number_button (button_pan))) {
+			id = SV_PAN;
+		} else if (yes (is_mouse_number_button (button_tx))) {
+			id = SV_TX;
+		} else if (yes (is_mouse_number_button (button_mix))) {
+			id = SV_MIX;
+		} else if (yes (is_mouse_number_button (button_gain))) {
+			id = SV_OUT;
+		}
+	}
+	if ((id >= 0.0) && !yes (sv_live (id, b))) {
+		return -1.0;
+	}
+	return id;
+}
+
+/*
+ * Return 1 if mouse is over number button
+ */
+template <class S> double is_mouse_number_dial (S& self)
+{
+	double rad = 0;
+	rad = (self.r + ((*gfx_texth) * 2.0));
+	return (((((*mouse_x) >= (self.x - least (rad, ui_dial_hx))) && ((*mouse_x) <= (self.x + least (rad, ui_dial_hx)))) && ((*mouse_y) >= (self.y - rad))) && ((*mouse_y) <= (self.y + rad))) ? 1.0 : 0.0;
+}
+
+/*
+ * Return 1 if mouse is over number button
+ */
+template <class S> double is_mouse_number_button (S& self)
+{
+	return (((((*mouse_x) >= self.x) && ((*mouse_x) <= (self.x + self.width))) && ((*mouse_y) >= self.y)) && ((*mouse_y) <= (self.y + self.height))) ? 1.0 : 0.0;
+}
+
+/*
+ * The control is there and active: a panel control needs its band selected, enabled and in the panel,
+ * and not inert (a dynamics knob needs the band's dynamics shown, Attack and Release need Manual
+ * timing); a toolbar field needs the toolbar
+ */
+double sv_live (double id, double b)
+{
+	double t = 0;
+	if (id <= SV_RELEASE) {
+		t = m (Band_Type + b);
+		return (((((b >= 0.0) && same (b, selected_node)) && yes (ShowPanel)) && !same (m (Band_Enabled + b), BAND_STATE_OFF)) && yes ((same (id, SV_FREQ) ? 1.0 : (same (id, SV_GAIN) ? ((!yes (ui_is_cut (t)) && !yes (ui_gain_inert (t))) ? 1.0 : 0.0) : (same (id, SV_Q) ? (!yes (ui_q_inert (b)) ? 1.0 : 0.0) : ((yes (ui_dyn_panel) && yes (((same (id, SV_ATTACK) || same (id, SV_RELEASE)) ? (!yes (m (Band_Dyn_Auto + b)) ? 1.0 : 0.0) : 1.0))) ? 1.0 : 0.0)))))) ? 1.0 : 0.0;
+	}
+	return (!yes (compact_width) && !yes (compact_height)) ? 1.0 : 0.0;
+}
+
+// Gain does nothing for a notch, band pass or all pass; Q nothing for the fixed-shape cuts
+double ui_gain_inert (double t)
+{
+	return ((same (t, FILTER_NOTCH) || same (t, FILTER_BAND_PASS)) || same (t, FILTER_ALL_PASS)) ? 1.0 : 0.0;
+}
+
+double ui_q_inert (double b)
+{
+	double t = 0;
+	t = m (Band_Type + b);
+	return (((((same (t, FILTER_LOW_CUT_BUTTERWORTH) || same (t, FILTER_HIGH_CUT_BUTTERWORTH)) || same (t, FILTER_LOW_CUT_ANALOG)) || same (t, FILTER_HIGH_CUT_ANALOG)) || ((same (t, FILTER_LOW_CUT) || same (t, FILTER_HIGH_CUT)) && same (m (Band_Slope + b), 0.0))) || same (t, FILTER_PHASE_ROT)) ? 1.0 : 0.0;
+}
+
+double sv_open (double id)
+{
+	double k = 0;
+	ui_sv_id = id;
+	ui_sv_b = ((id <= SV_RELEASE) ? selected_node : (-1.0));
+	ui_sv_v0 = sv_get (id, ui_sv_b);
+	if (same (id, SV_FREQ)) {
+		ui_pop_x = (dial_freq.x - dial_freq.r);
+		ui_pop_y = (dial_freq.y - dial_freq.r);
+		ui_pop_w = (2.0 * dial_freq.r);
+	} else if (same (id, SV_GAIN)) {
+		ui_pop_x = (dial_gain.x - dial_gain.r);
+		ui_pop_y = (dial_gain.y - dial_gain.r);
+		ui_pop_w = (2.0 * dial_gain.r);
+	} else if (same (id, SV_Q)) {
+		ui_pop_x = (dial_q.x - dial_q.r);
+		ui_pop_y = (dial_q.y - dial_q.r);
+		ui_pop_w = (2.0 * dial_q.r);
+	} else if (id <= SV_RELEASE) {
+		k = (id - SV_THRESH);
+		ui_pop_x = (ui_dyn_gx + (mod (k, 3.0) * ui_dyn_cw));
+		ui_pop_w = ui_pt (26.0);
+		ui_pop_y = (((k < 3.0) ? ui_dyn_r1 : ui_dyn_r2) - ui_pt (13.0));
+	} else if (same (id, SV_IN)) {
+		ui_pop_x = button_in_gain.x;
+		ui_pop_y = button_in_gain.y;
+		ui_pop_w = button_in_gain.width;
+	} else if (same (id, SV_SCALE)) {
+		ui_pop_x = button_scale.x;
+		ui_pop_y = button_scale.y;
+		ui_pop_w = button_scale.width;
+	} else if (same (id, SV_MID)) {
+		ui_pop_x = button_mid_gain.x;
+		ui_pop_y = button_mid_gain.y;
+		ui_pop_w = button_mid_gain.width;
+	} else if (same (id, SV_SIDE)) {
+		ui_pop_x = button_side_gain.x;
+		ui_pop_y = button_side_gain.y;
+		ui_pop_w = button_side_gain.width;
+	} else if (same (id, SV_PAN)) {
+		ui_pop_x = button_pan.x;
+		ui_pop_y = button_pan.y;
+		ui_pop_w = button_pan.width;
+	} else if (same (id, SV_TX)) {
+		ui_pop_x = button_tx.x;
+		ui_pop_y = button_tx.y;
+		ui_pop_w = button_tx.width;
+	} else if (same (id, SV_MIX)) {
+		ui_pop_x = button_mix.x;
+		ui_pop_y = button_mix.y;
+		ui_pop_w = button_mix.width;
+	} else if (same (id, SV_MSD)) {
+		ui_pop_x = ui_msd_rx;
+		ui_pop_y = ui_msd_ry;
+		ui_pop_w = ui_msd_rw;
+	} else if (same (id, SV_MSRM)) {
+		ui_pop_x = ui_msrm_x;
+		ui_pop_y = ui_msr_fy;
+		ui_pop_w = ui_msr_fw;
+	} else if (same (id, SV_MSRS)) {
+		ui_pop_x = ui_msrs_x;
+		ui_pop_y = ui_msr_fy;
+		ui_pop_w = ui_msr_fw;
+	} else if (same (id, SV_MSRF)) {
+		ui_pop_x = ui_msrf_x;
+		ui_pop_y = ui_msrf_y;
+		ui_pop_w = ui_msrf_w;
+	} else {
+		ui_pop_x = button_gain.x;
+		ui_pop_y = button_gain.y;
+		ui_pop_w = button_gain.width;
+	}
+	ui_popup = 9.0;
+	ui_pop_skip = 1.0;
+	ui_block = 1.0;
+	{ double t_1399 = s_sv_text; double t_1400 = lit (1); double* t_1401[] = {&t_1399, &t_1400}; api (A_strcpy, 2, t_1401); };
+	ui_sv_bad = 0.0;
+	ui_sv_wheel = (*mouse_wheel);
+	ui_sv_wacc = 0.0;
+	ui_sv_wcol = (-1.0);
+	return ui_sv_hold = (-1.0);
+}
+
+double sv_get (double id, double b)
+{
+	if (same (id, SV_FREQ)) {
+		return m (Band_Frequency + b);
+	}
+	if (same (id, SV_GAIN)) {
+		return m (Band_Gain + b) * (same (m (Band_Type + b), FILTER_PHASE_ROT) ? PR_DEG : 1.0);
+	}
+	if (same (id, SV_Q)) {
+		return m (Band_Q + b);
+	}
+	if (same (id, SV_THRESH)) {
+		return m (Band_Dyn_Thresh + b);
+	}
+	if (same (id, SV_RATIO)) {
+		return m (Band_Dyn_Ratio + b);
+	}
+	if (same (id, SV_RANGE)) {
+		return m (Band_Dynamic_Range + b);
+	}
+	if (same (id, SV_ATTACK)) {
+		return m (Band_Dyn_Attack + b);
+	}
+	if (same (id, SV_RELEASE)) {
+		return m (Band_Dyn_Release + b);
+	}
+	if (same (id, SV_IN)) {
+		return InGain;
+	}
+	if (same (id, SV_SCALE)) {
+		return Scale;
+	}
+	if (same (id, SV_MID)) {
+		return MLGain;
+	}
+	if (same (id, SV_SIDE)) {
+		return SRGain;
+	}
+	if (same (id, SV_PAN)) {
+		return Out_Pan;
+	}
+	if (same (id, SV_TX)) {
+		return Tx_Drive;
+	}
+	if (same (id, SV_MIX)) {
+		return Mix_Value;
+	}
+	if (same (id, SV_MSD)) {
+		return MSD_Time;
+	}
+	if (same (id, SV_MSRM)) {
+		return MSR_Mid;
+	}
+	if (same (id, SV_MSRS)) {
+		return MSR_Side;
+	}
+	if (same (id, SV_MSRF)) {
+		return MSR_Freq;
+	}
+	return Gain;
+}
+
+// The mouse on the graph while drawing; returns 1 while it has it
+double sk_mouse ()
+{
+	double i = 0, D = 0, j = 0, n = 0, k = 0, st = 0;
+	if ((((*mouse_y) < SK_BarB) || ((*mouse_y) > ((*gfx_h) - bottom_margin))) || yes (mouse_within_panel ())) {
+		if (!yes (band ((*mouse_cap), 3.0)) && (yes (SK_Drawing) || yes (SK_Erasing))) {
+			SK_Drawing = (SK_Erasing = 0.0);
+			sk_fit ();
+		}
+		return 0.0;
+	}
+	if (yes (ui_press) || yes (ui_rpress)) {
+		SK_Last = (-1.0);
+	}
+	if (yes (band ((*mouse_cap), 1.0))) {
+		i = sk_index ((*mouse_x));
+		D = least (most (y_to_db ((*mouse_y)), (-18.0)), 18.0);
+		if ((SK_Last >= 0.0) && !same (SK_Last, i)) {
+			n = fabs ((i - SK_Last));
+			st = ((i > SK_Last) ? 1.0 : (-1.0));
+			j = 1.0;
+			for (int t_1402 = times ((n - 1.0)); t_1402 > 0; --t_1402) {
+				k = (SK_Last + (st * j));
+				m (SK_D + k) = (SK_LastD + ((D - SK_LastD) * (j / n)));
+				m (SK_SET + k) = 1.0;
+				j += 1.0;
+			}
+		}
+		m (SK_D + i) = D;
+		m (SK_SET + i) = 1.0;
+		SK_Last = i;
+		SK_LastD = D;
+		SK_Drawing = 1.0;
+		SK_Fitted = 0.0;
+	} else if (yes (band ((*mouse_cap), 2.0))) {
+		i = sk_index ((*mouse_x));
+		j = most ((i - 3.0), 0.0);
+		for (int t_1403 = times (((least ((i + 3.0), (PUB_PTS - 1.0)) - j) + 1.0)); t_1403 > 0; --t_1403) {
+			m (SK_SET + j) = 0.0;
+			m (SK_D + j) = 0.0;
+			j += 1.0;
+		}
+		SK_Erasing = 1.0;
+		SK_Fitted = 0.0;
+	} else if (yes (SK_Drawing) || yes (SK_Erasing)) {
+		SK_Drawing = (SK_Erasing = 0.0);
+		sk_fit ();
+	}
+	return 1.0;
+}
+
+double sk_index (double x)
+{
+	return least (most (floor ((((log ((most (scx_to_freq (x), 20.0) / 20.0)) / log (1000.0)) * (PUB_PTS - 1.0)) + 0.5)), 0.0), (PUB_PTS - 1.0));
+}
+
+/*
+ * Return true if the mouse is over the freq and dB
+ */
+double is_node_selected (double band_)
+{
+	double x = 0, y = 0, D = 0;
+	x = get_filter_x (band_);
+	y = get_filter_y (band_);
+	D = sqrt ((power ((x - (*mouse_x)), 2.0) + power ((y - (*mouse_y)), 2.0)));
+	return (D < ui_pt (12.0)) ? 1.0 : 0.0;
+}
+
+double toggle_nodes_enabled (double band_)
+{
+	double i = 0, toggle = 0;
+	toggle = m (Band_Enabled + band_);
+	i = 0.0;
+	for (int t_1404 = LOOPS; t_1404 > 0; --t_1404) {
+		if (!(i < NUM_BANDS)) { break; }
+		if (yes (m (Band_Selected + i))) {
+			m (Band_Enabled + i) = (same (toggle, BAND_STATE_ENABLED) ? BAND_STATE_DISABLED : BAND_STATE_ENABLED);
+			flag_filter_update (i);
+		}
+		i += 1.0;
+	}
+	return filters_to_sliders ();
+}
+
+double invert_nodes_gain ()
+{
+	double i = 0;
+	i = 0.0;
+	for (int t_1405 = LOOPS; t_1405 > 0; --t_1405) {
+		if (!(i < NUM_BANDS)) { break; }
+		if (yes (m (Band_Selected + i))) {
+			m (Band_Gain + i) = (-m (Band_Gain + i));
+			flag_filter_update (i);
+		}
+		i += 1.0;
+	}
+	return filters_to_sliders ();
+}
+
+double zero_nodes_gain ()
+{
+	double i = 0, x = 0, y = 0;
+	i = 0.0;
+	for (int t_1406 = LOOPS; t_1406 > 0; --t_1406) {
+		if (!(i < NUM_BANDS)) { break; }
+		if (yes (m (Band_Selected + i))) {
+			x = get_filter_x (i);
+			y = db_to_y (0.0);
+			set_filter_from_xy (i, x, y);
+			flag_filter_update (i);
+		}
+		i += 1.0;
+	}
+	return filters_to_sliders ();
+}
+
+double set_filter_from_xy (double band_, double x, double y)
+{
+	double Gain = 0, s = 0;
+	m (Band_Frequency + band_) = scx_to_freq (x);
+	if (yes (Show_Piano) && !yes (band ((*mouse_cap), 16.0))) {
+		m (Band_Frequency + band_) = least (most (note_quantize (m (Band_Frequency + band_)), min_freq), max_freq);
+	}
+	if (same (band_, Grab_Band) && yes (band ((*mouse_cap), 1.0))) {
+		m (Band_Frequency + band_) = ui_grab_f_held;
+	}
+	if (same (m (Band_Type + band_), FILTER_HIGH_CUT) || same (m (Band_Type + band_), FILTER_LOW_CUT)) {
+		if (same (m (Band_Slope + band_), 0.0)) {
+			m (Band_Q + band_) = 0.707;
+		} else {
+			Gain = y_to_db (y);
+			s = floor ((((m (Band_Slope + band_) + 1.0) * 6.0) / 12.0));
+			m (Band_Q + band_) = power (2.0, (((Gain / s) - 3.0) / 6.0));
+		}
+		notify_touched_Q (band_);
+	} else {
+		if ((((same (m (Band_Type + band_), FILTER_NOTCH) || same (m (Band_Type + band_), FILTER_BAND_PASS)) || same (m (Band_Type + band_), FILTER_ALL_PASS)) || same (m (Band_Type + band_), FILTER_LOW_CUT_BUTTERWORTH)) || same (m (Band_Type + band_), FILTER_HIGH_CUT_BUTTERWORTH)) {
+			m (Band_Gain + band_) = 0.0;
+		} else if (same (m (Band_Type + band_), FILTER_PHASE_ROT)) {
+			m (Band_Gain + band_) = ((y_to_db (y) / DB_EQ_RANGE) * BAND_GAIN_MAX);
+		} else {
+			m (Band_Gain + band_) = y_to_db (y);
+		}
+		notify_touched_gain (band_);
+	}
+	notify_touched_frequency (band_);
+	return flag_filter_update (band_);
+}
+
+// ReEQ3: with the piano shown, a node's frequency sits on the nearest note (Alt, the fine drag, moves it freely)
+double note_quantize (double f)
+{
+	return 440.0 * power (2.0, (floor (((12.0 * (log ((most (f, 1.0) / 440.0)) / log (2.0))) + 0.5)) / 12.0));
+}
+
+double set_shape_selected_nodes (double shape, double has_slope)
+{
+	double i = 0, newshape = 0;
+	newshape = m (FilterMappingTo + shape);
+	i = 0.0;
+	for (int t_1407 = LOOPS; t_1407 > 0; --t_1407) {
+		if (!(i < NUM_BANDS)) { break; }
+		if (yes (m (Band_Selected + i))) {
+			if ((!same (ui_is_cut (newshape), ui_is_cut (m (Band_Type + i))) || !yes (ui_has_slope (newshape))) || !yes (ui_has_slope (m (Band_Type + i)))) {
+				m (Band_Slope + i) = 1.0;
+			}
+			if (same (newshape, FILTER_PEAK)) {
+				m (Band_Slope + i) = most (m (Band_Slope + i), 1.0);
+			}
+			if (!((same (newshape, FILTER_LOW_CUT) || same (newshape, FILTER_HIGH_CUT)) && (same (m (Band_Type + i), FILTER_LOW_CUT) || same (m (Band_Type + i), FILTER_HIGH_CUT)))) {
+				m (Band_Q + i) = 0.7071;
+			}
+			if (!same (newshape, m (Band_Type + i)) && (same (newshape, FILTER_PHASE_ROT) || same (m (Band_Type + i), FILTER_PHASE_ROT))) {
+				m (Band_Gain + i) = 0.0;
+			}
+			m (Band_Type + i) = newshape;
+			if (same (m (Band_Type + i), FILTER_PULTEC_LOW_SHELF)) {
+				m (Band_Q + i) = 20.0;
+				m (Band_Slope + i) = 1.0;
+			}
+			if ((((((same (m (Band_Type + i), FILTER_BAND_PASS) || same (m (Band_Type + i), FILTER_NOTCH)) || same (m (Band_Type + i), FILTER_ALL_PASS)) || same (m (Band_Type + i), FILTER_LOW_CUT)) || same (m (Band_Type + i), FILTER_LOW_CUT_BUTTERWORTH)) || same (m (Band_Type + i), FILTER_HIGH_CUT)) || same (m (Band_Type + i), FILTER_HIGH_CUT_BUTTERWORTH)) {
+				m (Band_Gain + i) = 0.0;
+			}
+			notify_touched_Q (i);
+			notify_touched_gain (i);
+			flag_filter_update (i);
+		}
+		i += 1.0;
+	}
+	return filters_to_sliders ();
+}
+
+/*
+ * ReEQ3 slopes by shape family: cuts (6..120), shelves and the tilt shelf (6..96), bells (12..96). The
+ * chips the pickers offer, and any value between them with Shift (a band's slope step k is
+ * 6 * (k + 1) dB/oct and may be fractional).
+ */
+double ui_has_slope (double t)
+{
+	return ((((yes (ui_is_cut (t)) || same (t, FILTER_PEAK)) || same (t, FILTER_LOW_SHELF)) || same (t, FILTER_HIGH_SHELF)) || same (t, FILTER_TILT_SHELF)) ? 1.0 : 0.0;
+}
+
+double set_slopes_selected_nodes (double slope)
+{
+	double i = 0, x = 0, y = 0;
+	i = 0.0;
+	for (int t_1408 = LOOPS; t_1408 > 0; --t_1408) {
+		if (!(i < NUM_BANDS)) { break; }
+		if (yes (m (Band_Selected + i)) && yes (ui_has_slope (m (Band_Type + i)))) {
+			set_node_slope (i, least (most (slope, ui_slope_kmin (m (Band_Type + i))), ui_slope_kmax (m (Band_Type + i))));
+		}
+		i += 1.0;
+	}
+	return filters_to_sliders ();
+}
+
+double set_node_slope (double band_, double slope)
+{
+	x = get_filter_x (band_);
+	y = get_filter_y (band_);
+	m (Band_Slope + band_) = slope;
+	set_filter_from_xy (band_, x, y);
+	return flag_filter_update (band_);
+}
+
+// The slope step range of a shape
+double ui_slope_kmin (double t)
+{
+	if (same (t, FILTER_PEAK)) {
+		return 1.0;
+	}
+	return 0.0;
+}
+
+double ui_slope_kmax (double t)
+{
+	if (yes (ui_is_cut (t))) {
+		return 19.0;
+	}
+	return 15.0;
+}
+
+double stereo_selected_nodes (double stereo)
+{
+	double i = 0;
+	i = 0.0;
+	for (int t_1409 = LOOPS; t_1409 > 0; --t_1409) {
+		if (!(i < NUM_BANDS)) { break; }
+		if (yes (m (Band_Selected + i))) {
+			m (Band_Group + i) = stereo;
+			flag_filter_update (i);
+		}
+		i += 1.0;
+	}
+	return filters_to_sliders ();
+}
+
+double split_selected_nodes ()
+{
+	double i = 0, fband = 0;
+	i = 0.0;
+	for (int t_1410 = LOOPS; t_1410 > 0; --t_1410) {
+		if (!(i < NUM_BANDS)) { break; }
+		if (yes (m (Band_Selected + i))) {
+			fband = 0.0;
+			for (int t_1411 = LOOPS; t_1411 > 0; --t_1411) {
+				if (same (m (Band_Enabled + fband), BAND_STATE_OFF)) {
+					split_band (fband, i);
+					fband = NUM_BANDS;
+				}
+				fband += 1.0;
+				if (!(fband < NUM_BANDS)) { break; }
+			}
+		}
+		i += 1.0;
+	}
+	return filters_to_sliders ();
+}
+
+/*
+ * Split the band
+ */
+double split_band (double band_, double other)
+{
+	m (Band_Enabled + band_) = m (Band_Enabled + other);
+	m (Band_Group + band_) = 1.0;
+	m (Band_Type + band_) = m (Band_Type + other);
+	m (Band_Frequency + band_) = m (Band_Frequency + other);
+	m (Band_Gain + band_) = m (Band_Gain + other);
+	m (Band_Q + band_) = m (Band_Q + other);
+	m (Band_Slope + band_) = m (Band_Slope + other);
+	band_dyn_copy (band_, other);
+	m (Band_Group + other) = 2.0;
+	m (Band_Update + band_) = 1.0;
+	m (Band_GfxUpdate + band_) = 1.0;
+	m (Band_Update + other) = 1.0;
+	m (Band_GfxUpdate + other) = 1.0;
+	flag_filter_update (band_);
+	flag_filter_update (other);
+	return filters_to_sliders ();
+}
+
+/*
+ * Copy a band's dynamics settings (duplicate and split)
+ */
+double band_dyn_copy (double b, double other)
+{
+	m (Band_Dyn_On + b) = m (Band_Dyn_On + other);
+	m (Band_Dyn_Thresh + b) = m (Band_Dyn_Thresh + other);
+	m (Band_Dyn_Ratio + b) = m (Band_Dyn_Ratio + other);
+	m (Band_Dynamic_Range + b) = m (Band_Dynamic_Range + other);
+	m (Band_Dyn_Attack + b) = m (Band_Dyn_Attack + other);
+	m (Band_Dyn_Release + b) = m (Band_Dyn_Release + other);
+	m (Band_Dyn_Auto + b) = m (Band_Dyn_Auto + other);
+	m (Band_Dyn_Source + b) = m (Band_Dyn_Source + other);
+	m (Band_Dyn_Link + b) = m (Band_Dyn_Link + other);
+	m (Band_Dyn_DetFreq + b) = m (Band_Dyn_DetFreq + other);
+	m (Band_Dyn_DetWidth + b) = m (Band_Dyn_DetWidth + other);
+	m (Band_GainQ + b) = m (Band_GainQ + other);
+	m (Band_Dyn_AutoThr + b) = m (Band_Dyn_AutoThr + other);
+	m (Band_Spectral + b) = m (Band_Spectral + other);
+	m (Band_SpecDensity + b) = m (Band_SpecDensity + other);
+	m (Band_SpecTilt + b) = m (Band_SpecTilt + other);
+	m (Band_SpecSkew + b) = m (Band_SpecSkew + other);
+	m (Band_Char + b) = m (Band_Char + other);
+	m (Band_Ofs + b) = m (Band_Ofs + other);
+	m (Band_SpecMode + b) = m (Band_SpecMode + other);
+	m (Band_Lin + b) = m (Band_Lin + other);
+	return m (Band_Brick + b) = m (Band_Brick + other);
+}
+
+double duplicate_selected_nodes ()
+{
+	double i = 0, fband = 0;
+	i = 0.0;
+	for (int t_1412 = LOOPS; t_1412 > 0; --t_1412) {
+		if (!(i < NUM_BANDS)) { break; }
+		if (yes (m (Band_Selected + i))) {
+			fband = 0.0;
+			for (int t_1413 = LOOPS; t_1413 > 0; --t_1413) {
+				if (same (m (Band_Enabled + fband), BAND_STATE_OFF)) {
+					duplicate_band (fband, i);
+					fband = NUM_BANDS;
+				}
+				fband += 1.0;
+				if (!(fband < NUM_BANDS)) { break; }
+			}
+		}
+		i += 1.0;
+	}
+	return filters_to_sliders ();
+}
+
+/*
+ * Split the band
+ */
+double duplicate_band (double band_, double other)
+{
+	m (Band_Enabled + band_) = m (Band_Enabled + other);
+	m (Band_Group + band_) = m (Band_Group + other);
+	m (Band_Type + band_) = m (Band_Type + other);
+	m (Band_Frequency + band_) = m (Band_Frequency + other);
+	m (Band_Gain + band_) = m (Band_Gain + other);
+	m (Band_Q + band_) = m (Band_Q + other);
+	m (Band_Slope + band_) = m (Band_Slope + other);
+	band_dyn_copy (band_, other);
+	m (Band_Update + band_) = 1.0;
+	m (Band_GfxUpdate + band_) = 1.0;
+	m (Band_Update + other) = 1.0;
+	m (Band_GfxUpdate + other) = 1.0;
+	flag_filter_update (band_);
+	flag_filter_update (other);
+	return filters_to_sliders ();
+}
+
+double delete_selected_nodes ()
+{
+	double i = 0;
+	selected_node = (-1.0);
+	listen_node = (-1.0);
+	i = 0.0;
+	for (int t_1414 = LOOPS; t_1414 > 0; --t_1414) {
+		if (!(i < NUM_BANDS)) { break; }
+		if (yes (m (Band_Selected + i))) {
+			m (Band_Enabled + i) = BAND_STATE_OFF;
+			if (same (i, 0.0)) {
+				ri_visual_off (gfx_band1.filter);
+			} else if (same (i, 1.0)) {
+				ri_visual_off (gfx_band2.filter);
+			} else if (same (i, 2.0)) {
+				ri_visual_off (gfx_band3.filter);
+			} else if (same (i, 3.0)) {
+				ri_visual_off (gfx_band4.filter);
+			} else if (same (i, 4.0)) {
+				ri_visual_off (gfx_band5.filter);
+			} else if (same (i, 5.0)) {
+				ri_visual_off (gfx_band6.filter);
+			} else if (same (i, 6.0)) {
+				ri_visual_off (gfx_band7.filter);
+			} else if (same (i, 7.0)) {
+				ri_visual_off (gfx_band8.filter);
+			}
+			if (same (i, 8.0)) {
+				ri_visual_off (gfx_band9.filter);
+			} else if (same (i, 9.0)) {
+				ri_visual_off (gfx_band10.filter);
+			} else if (same (i, 10.0)) {
+				ri_visual_off (gfx_band11.filter);
+			} else if (same (i, 11.0)) {
+				ri_visual_off (gfx_band12.filter);
+			} else if (same (i, 12.0)) {
+				ri_visual_off (gfx_band13.filter);
+			} else if (same (i, 13.0)) {
+				ri_visual_off (gfx_band14.filter);
+			} else if (same (i, 14.0)) {
+				ri_visual_off (gfx_band15.filter);
+			} else if (same (i, 15.0)) {
+				ri_visual_off (gfx_band16.filter);
+			}
+			flag_filter_update (i);
+		}
+		i += 1.0;
+	}
+	return filters_to_sliders ();
+}
+
+template <class S> double ri_visual_off (S& self)
+{
+	return ({ double& t_1415 = m (self.plan + 0.0); t_1415 = ({ double& t_1416 = m (self.plan + 1.0); t_1416 = (self.n_run = (self.op_run = 0.0)); }); });
+}
+
+double deselect_node (double band_)
+{
+	double i = 0;
+	return m (Band_Selected + band_) = 0.0;
+}
+
+/*
+ * A control's range, digits (integer and decimal), default, title and unit, into sv_min, sv_max,
+ * sv_int, sv_dec, sv_def, #sv_lab and #sv_unit
+ */
+double sv_spec (double id, double b)
+{
+	(void) ({ double t_1417 = s_sv_unit; double t_1418 = lit (283); double* t_1419[] = {&t_1417, &t_1418}; api (A_strcpy, 2, t_1419); });
+	sv_def = 0.0;
+	if (same (id, SV_FREQ)) {
+		sv_min = min_freq;
+		sv_max = max_freq;
+		sv_int = 5.0;
+		sv_dec = 1.0;
+		sv_def = 500.0;
+		(void) ({ double t_1420 = s_sv_lab; double t_1421 = lit (284); double* t_1422[] = {&t_1420, &t_1421}; api (A_strcpy, 2, t_1422); });
+		return ({ double t_1423 = s_sv_unit; double t_1424 = lit (285); double* t_1425[] = {&t_1423, &t_1424}; api (A_strcpy, 2, t_1425); });
+	}
+	if (same (id, SV_GAIN)) {
+		if (same (m (Band_Type + b), FILTER_PHASE_ROT)) {
+			sv_min = (-180.0);
+			sv_max = 180.0;
+			sv_int = 3.0;
+			sv_dec = 1.0;
+			(void) ({ double t_1426 = s_sv_lab; double t_1427 = lit (286); double* t_1428[] = {&t_1426, &t_1427}; api (A_strcpy, 2, t_1428); });
+			return ({ double t_1429 = s_sv_unit; double t_1430 = lit (287); double* t_1431[] = {&t_1429, &t_1430}; api (A_strcpy, 2, t_1431); });
+		}
+		sv_min = (-BAND_GAIN_MAX);
+		sv_max = BAND_GAIN_MAX;
+		sv_int = 2.0;
+		sv_dec = 1.0;
+		return ({ double t_1432 = s_sv_lab; double t_1433 = lit (288); double* t_1434[] = {&t_1432, &t_1433}; api (A_strcpy, 2, t_1434); });
+	}
+	if (same (id, SV_Q)) {
+		sv_min = MIN_Q;
+		sv_max = MAX_Q;
+		sv_int = 2.0;
+		sv_dec = 2.0;
+		sv_def = 0.7071;
+		(void) ({ double t_1435 = s_sv_lab; double t_1436 = (yes (ui_is_cut (m (Band_Type + b))) ? lit (289) : lit (170)); double* t_1437[] = {&t_1435, &t_1436}; api (A_strcpy, 2, t_1437); });
+		return ({ double t_1438 = s_sv_unit; double t_1439 = lit (1); double* t_1440[] = {&t_1438, &t_1439}; api (A_strcpy, 2, t_1440); });
+	}
+	if (same (id, SV_THRESH)) {
+		sv_min = DYN_THRESH_MIN;
+		sv_max = 0.0;
+		sv_int = 2.0;
+		sv_dec = 1.0;
+		sv_def = (-24.0);
+		return ({ double t_1441 = s_sv_lab; double t_1442 = lit (290); double* t_1443[] = {&t_1441, &t_1442}; api (A_strcpy, 2, t_1443); });
+	}
+	if (same (id, SV_RATIO)) {
+		sv_min = 1.0;
+		sv_max = DYN_RATIO_MAX;
+		sv_int = 2.0;
+		sv_dec = 1.0;
+		sv_def = 4.0;
+		(void) ({ double t_1444 = s_sv_lab; double t_1445 = lit (291); double* t_1446[] = {&t_1444, &t_1445}; api (A_strcpy, 2, t_1446); });
+		return ({ double t_1447 = s_sv_unit; double t_1448 = lit (292); double* t_1449[] = {&t_1447, &t_1448}; api (A_strcpy, 2, t_1449); });
+	}
+	if (same (id, SV_RANGE)) {
+		sv_min = (-DYN_RANGE_MAX);
+		sv_max = DYN_RANGE_MAX;
+		sv_int = 2.0;
+		sv_dec = 1.0;
+		sv_def = (-6.0);
+		return ({ double t_1450 = s_sv_lab; double t_1451 = lit (293); double* t_1452[] = {&t_1450, &t_1451}; api (A_strcpy, 2, t_1452); });
+	}
+	if (same (id, SV_ATTACK)) {
+		sv_min = DYN_ATK_MIN;
+		sv_max = DYN_ATK_MAX;
+		sv_int = 3.0;
+		sv_dec = 1.0;
+		sv_def = 5.0;
+		(void) ({ double t_1453 = s_sv_lab; double t_1454 = lit (294); double* t_1455[] = {&t_1453, &t_1454}; api (A_strcpy, 2, t_1455); });
+		return ({ double t_1456 = s_sv_unit; double t_1457 = lit (295); double* t_1458[] = {&t_1456, &t_1457}; api (A_strcpy, 2, t_1458); });
+	}
+	if (same (id, SV_RELEASE)) {
+		sv_min = DYN_REL_MIN;
+		sv_max = DYN_REL_MAX;
+		sv_int = 4.0;
+		sv_dec = 0.0;
+		sv_def = 80.0;
+		(void) ({ double t_1459 = s_sv_lab; double t_1460 = lit (296); double* t_1461[] = {&t_1459, &t_1460}; api (A_strcpy, 2, t_1461); });
+		return ({ double t_1462 = s_sv_unit; double t_1463 = lit (295); double* t_1464[] = {&t_1462, &t_1463}; api (A_strcpy, 2, t_1464); });
+	}
+	if (same (id, SV_SCALE)) {
+		sv_min = 0.0;
+		sv_max = SCALE_MAX;
+		sv_int = 3.0;
+		sv_dec = 0.0;
+		sv_def = 100.0;
+		(void) ({ double t_1465 = s_sv_lab; double t_1466 = lit (297); double* t_1467[] = {&t_1465, &t_1466}; api (A_strcpy, 2, t_1467); });
+		return ({ double t_1468 = s_sv_unit; double t_1469 = lit (298); double* t_1470[] = {&t_1468, &t_1469}; api (A_strcpy, 2, t_1470); });
+	}
+	if (same (id, SV_TX)) {
+		sv_min = 0.0;
+		sv_max = 36.0;
+		sv_int = 2.0;
+		sv_dec = 1.0;
+		sv_def = 0.0;
+		(void) ({ double t_1471 = s_sv_lab; double t_1472 = lit (299); double* t_1473[] = {&t_1471, &t_1472}; api (A_strcpy, 2, t_1473); });
+		return ({ double t_1474 = s_sv_unit; double t_1475 = lit (283); double* t_1476[] = {&t_1474, &t_1475}; api (A_strcpy, 2, t_1476); });
+	}
+	if (same (id, SV_MIX)) {
+		sv_min = 0.0;
+		sv_max = 100.0;
+		sv_int = 3.0;
+		sv_dec = 0.0;
+		sv_def = 100.0;
+		(void) ({ double t_1477 = s_sv_lab; double t_1478 = lit (300); double* t_1479[] = {&t_1477, &t_1478}; api (A_strcpy, 2, t_1479); });
+		return ({ double t_1480 = s_sv_unit; double t_1481 = lit (298); double* t_1482[] = {&t_1480, &t_1481}; api (A_strcpy, 2, t_1482); });
+	}
+	if (same (id, SV_MSD)) {
+		sv_min = (-50.0);
+		sv_max = 50.0;
+		sv_int = 2.0;
+		sv_dec = 6.0;
+		sv_def = 0.0;
+		(void) ({ double t_1483 = s_sv_lab; double t_1484 = lit (301); double* t_1485[] = {&t_1483, &t_1484}; api (A_strcpy, 2, t_1485); });
+		return ({ double t_1486 = s_sv_unit; double t_1487 = lit (295); double* t_1488[] = {&t_1486, &t_1487}; api (A_strcpy, 2, t_1488); });
+	}
+	if (same (id, SV_MSRM) || same (id, SV_MSRS)) {
+		sv_min = (-180.0);
+		sv_max = 180.0;
+		sv_int = 3.0;
+		sv_dec = 2.0;
+		sv_def = 0.0;
+		(void) ({ double t_1489 = s_sv_lab; double t_1490 = (same (id, SV_MSRM) ? lit (302) : lit (303)); double* t_1491[] = {&t_1489, &t_1490}; api (A_strcpy, 2, t_1491); });
+		return ({ double t_1492 = s_sv_unit; double t_1493 = lit (287); double* t_1494[] = {&t_1492, &t_1493}; api (A_strcpy, 2, t_1494); });
+	}
+	if (same (id, SV_MSRF)) {
+		sv_min = 10.0;
+		sv_max = 2000.0;
+		sv_int = 4.0;
+		sv_dec = 1.0;
+		sv_def = 20.0;
+		(void) ({ double t_1495 = s_sv_lab; double t_1496 = lit (304); double* t_1497[] = {&t_1495, &t_1496}; api (A_strcpy, 2, t_1497); });
+		return ({ double t_1498 = s_sv_unit; double t_1499 = lit (285); double* t_1500[] = {&t_1498, &t_1499}; api (A_strcpy, 2, t_1500); });
+	}
+	if (same (id, SV_PAN)) {
+		sv_min = (-100.0);
+		sv_max = 100.0;
+		sv_int = 3.0;
+		sv_dec = 1.0;
+		sv_def = 0.0;
+		(void) ({ double t_1501 = s_sv_lab; double t_1502 = (yes (Out_PanMode) ? lit (305) : lit (306)); double* t_1503[] = {&t_1501, &t_1502}; api (A_strcpy, 2, t_1503); });
+		return ({ double t_1504 = s_sv_unit; double t_1505 = lit (298); double* t_1506[] = {&t_1504, &t_1505}; api (A_strcpy, 2, t_1506); });
+	}
+	sv_min = FIELD_DB_MIN;
+	sv_max = FIELD_DB_MAX;
+	sv_int = 3.0;
+	sv_dec = 1.0;
+	return ({ double t_1507 = s_sv_lab; double t_1508 = (same (id, SV_IN) ? lit (307) : (same (id, SV_OUT) ? lit (308) : (same (id, SV_MID) ? (yes (Stereo_Mode) ? lit (309) : lit (310)) : (yes (Stereo_Mode) ? lit (311) : lit (312))))); double* t_1509[] = {&t_1507, &t_1508}; api (A_strcpy, 2, t_1509); });
+}
+
+// Set a control, kept to its range
+double sv_set (double id, double b, double v)
+{
+	sv_spec (id, b);
+	return sv_put (id, b, least (most (v, sv_min), sv_max));
+}
+
+/*
+ * Create a band
+ */
+double create_band (double band_, double x, double y)
+{
+	double m_ = 0, g = 0, f = 0, i = 0, enabledBands = 0;
+	f = scx_to_freq (x);
+	g = y_to_db (y);
+	enabledBands = 0.0;
+	i = 0.0;
+	for (int t_1510 = LOOPS; t_1510 > 0; --t_1510) {
+		if (same (m (Band_Enabled + i), BAND_STATE_ENABLED)) {
+			enabledBands += 1.0;
+		}
+		i += 1.0;
+		if (!(i < NUM_BANDS)) { break; }
+	}
+	if (same (enabledBands, 0.0)) {
+		selected_node_group = 0.0;
+	}
+	m (Band_Enabled + band_) = BAND_STATE_ENABLED;
+	m (Band_Group + band_) = selected_node_group;
+	m (Band_Frequency + band_) = f;
+	m (Band_Gain + band_) = g;
+	m (Band_Q + band_) = 0.7071;
+	m (Band_Slope + band_) = 1.0;
+	band_dyn_defaults (band_);
+	if (f < 20.0) {
+		m (Band_Type + band_) = FILTER_LOW_CUT;
+		m (Band_Gain + band_) = 0.0;
+	} else if (f < 30.0) {
+		m (Band_Type + band_) = FILTER_LOW_SHELF;
+		m (Band_Q + band_) = 0.36;
+	} else if (f < 10000.0) {
+		m (Band_Type + band_) = FILTER_PEAK;
+	} else if (f < 15000.0) {
+		m (Band_Type + band_) = FILTER_HIGH_SHELF;
+		m (Band_Q + band_) = 0.36;
+	} else {
+		m (Band_Type + band_) = FILTER_HIGH_CUT;
+		m (Band_Gain + band_) = 0.0;
+	}
+	set_filter_from_xy (band_, x, y);
+	flag_filter_update (band_);
+	return filters_to_sliders ();
+}
+
+double is_node_group_selected (double band_)
+{
+	return m (Band_Selected + band_);
+}
+
+double set_node_drag_offsets (double band_, double x, double y)
+{
+	double i = 0, by = 0, iy = 0;
+	by = y_to_db (get_filter_y (band_));
+	i = 0.0;
+	for (int t_1511 = LOOPS; t_1511 > 0; --t_1511) {
+		if (!(i < NUM_BANDS)) { break; }
+		m (Band_Drag_OffsetX + i) = (x - get_filter_x (i));
+		m (Band_Drag_OffsetY + i) = (y - get_filter_y (i));
+		m (Band_Invert_dB + i) = 0.0;
+		if (!same (i, band_)) {
+			iy = y_to_db (get_filter_y (i));
+			if (by > 0.0) {
+				if (iy < 0.0) {
+					m (Band_Invert_dB + i) = 1.0;
+				}
+			} else if (iy > 0.0) {
+				m (Band_Invert_dB + i) = 1.0;
+			}
+		}
+		i += 1.0;
+	}
+	return 0;
+}
+
+// A press on a lit peak: a bell there at 0dB, selected and dragging (so pulling down cuts it)
+double grab_press ()
+{
+	double b = 0;
+	b = 0.0;
+	for (int t_1512 = LOOPS; t_1512 > 0; --t_1512) {
+		if (!((b < NUM_BANDS) && !same (m (Band_Enabled + b), BAND_STATE_OFF))) { break; }
+		b += 1.0;
+	}
+	if (b < NUM_BANDS) {
+		m (Band_Enabled + b) = BAND_STATE_ENABLED;
+		m (Band_Group + b) = 0.0;
+		m (Band_Type + b) = FILTER_PEAK;
+		m (Band_Frequency + b) = ui_grab_f;
+		m (Band_Gain + b) = 0.0;
+		m (Band_Q + b) = ui_grab_q;
+		m (Band_Slope + b) = 1.0;
+		band_dyn_defaults (b);
+		flag_filter_update (b);
+		filters_to_sliders ();
+		select_node_clear ();
+		select_node (b);
+		selected_node = b;
+		node_drag = b;
+		node_drag_mode = 1.0;
+		node_drag_origy = (*mouse_y);
+		node_drag_stablex = (*mouse_x);
+		node_drag_stabley = (*mouse_y);
+		set_node_drag_offsets (b, (*mouse_x), (*mouse_y));
+		node_drag_lock = 0.0;
+		dont_deselect_node = 1.0;
+		Grab_Band = b;
+		Grab_X = (*mouse_x);
+		Grab_Y = (*mouse_y);
+		Grab_Moved = 0.0;
+		Grab_Kind = ui_grab;
+	}
+	return b;
+}
+
+double preserve_node_selected_states ()
+{
+	double i = 0;
+	i = 0.0;
+	for (int t_1513 = LOOPS; t_1513 > 0; --t_1513) {
+		if (!(i < NUM_BANDS)) { break; }
+		m (Band_Selected_States + i) = m (Band_Selected + i);
+		i += 1.0;
+	}
+	return 0;
+}
+
+double update_drag_nodes_position (double x, double y, double diffx, double diffy)
+{
+	double i = 0, mmx = 0, mmy = 0, posx = 0, posy = 0;
+	i = 0.0;
+	for (int t_1514 = LOOPS; t_1514 > 0; --t_1514) {
+		if (!(i < NUM_BANDS)) { break; }
+		if (yes (m (Band_Selected + i))) {
+			posx = (x + diffx);
+			posy = (y - diffy);
+			if (same (m (Band_Invert_dB + i), 1.0)) {
+				posy = (y - (-diffy));
+			}
+			mmx = (posx - m (Band_Drag_OffsetX + i));
+			mmy = (posy - m (Band_Drag_OffsetY + i));
+			set_filter_from_xy (i, mmx, mmy);
+		}
+		i += 1.0;
+	}
+	return filters_to_sliders ();
+}
+
+double update_drag_nodes_Q (double x, double y, double diffx, double diffy, double md)
+{
+	double i = 0, mmx = 0, mmy = 0, posx = 0, posy = 0, scalar = 0;
+	i = 0.0;
+	for (int t_1515 = LOOPS; t_1515 > 0; --t_1515) {
+		if (!(i < NUM_BANDS)) { break; }
+		if (yes (m (Band_Selected + i))) {
+			posx = (x + diffx);
+			posy = (y - diffy);
+			mmx = (posx - m (Band_Drag_OffsetX + i));
+			mmy = (posy - m (Band_Drag_OffsetY + i));
+			m (Band_Frequency + i) = scx_to_freq (mmx);
+			if (((((!same (m (Band_Type + i), FILTER_LOW_CUT) && !same (m (Band_Type + i), FILTER_LOW_CUT_BUTTERWORTH)) && !same (m (Band_Type + i), FILTER_HIGH_CUT)) && !same (m (Band_Type + i), FILTER_HIGH_CUT_BUTTERWORTH)) && !same (m (Band_Type + i), FILTER_LOW_CUT_ANALOG)) && !same (m (Band_Type + i), FILTER_HIGH_CUT_ANALOG)) {
+				scalar = (0.5 / most ((*gfx_ext_retina), 1.0));
+				m (Band_Q + i) = most (0.1, least (40.0, per_to_q ((q_to_per (m (Band_Q + i), 100.0) + (md * scalar)), 100.0)));
+				notify_touched_Q (i);
+			}
+			notify_touched_frequency (i);
+			flag_filter_update (i);
+		}
+		i += 1.0;
+	}
+	return filters_to_sliders ();
+}
+
+double update_selected_nodes_scroll_slope (double md)
+{
+	double i = 0;
+	i = 0.0;
+	for (int t_1516 = LOOPS; t_1516 > 0; --t_1516) {
+		if (!(i < NUM_BANDS)) { break; }
+		if (yes (m (Band_Selected + i))) {
+			update_node_scroll_slope (i, md);
+		}
+		i += 1.0;
+	}
+	return filters_to_sliders ();
+}
+
+double update_node_scroll_slope (double band_, double md)
+{
+	double t = 0, i = 0, k = 0, qx = 0, qy = 0;
+	t = m (Band_Type + band_);
+	if (yes (ui_has_slope (t))) {
+		k = m (Band_Slope + band_);
+		if (yes (band ((*mouse_cap), 8.0))) {
+			k = (k - (md / 6.0));
+		} else {
+			i = ui_slope_index_t (t, k);
+			if (!yes (ui_slope_on_chip (t, k)) && (((((ui_slope_chip (t, i) / 6.0) - 1.0) - k) * (-md)) > 0.0)) {
+				md = 0.0;
+			}
+			i = most (least ((i - md), (ui_slope_n (t) - 1.0)), 0.0);
+			k = ((ui_slope_chip (t, i) / 6.0) - 1.0);
+		}
+		k = least (most (k, ui_slope_kmin (t)), ui_slope_kmax (t));
+		qx = get_filter_x (band_);
+		qy = get_filter_y (band_);
+		m (Band_Slope + band_) = k;
+		set_filter_from_xy (band_, qx, qy);
+		flag_filter_update (band_);
+		return filters_to_sliders ();
+	}
+	return 0;
+}
+
+// The chip nearest a slope step, for a shape
+double ui_slope_index_t (double t, double k)
+{
+	double db = 0, i = 0, best = 0;
+	db = (6.0 * (k + 1.0));
+	best = 0.0;
+	i = 1.0;
+	for (int t_1517 = times ((ui_slope_n (t) - 1.0)); t_1517 > 0; --t_1517) {
+		if (fabs ((ui_slope_chip (t, i) - db)) < fabs ((ui_slope_chip (t, best) - db))) {
+			best = i;
+		}
+		i += 1.0;
+	}
+	return best;
+}
+
+double ui_slope_n (double t)
+{
+	if (yes (ui_is_cut (t))) {
+		return 10.0;
+	}
+	if (same (t, FILTER_PEAK)) {
+		return 7.0;
+	}
+	return 8.0;
+}
+
+double ui_slope_chip (double t, double i)
+{
+	if (yes (ui_is_cut (t))) {
+		return ui_slope_db (i);
+	}
+	if (same (t, FILTER_PEAK)) {
+		if (same (i, 0.0)) {
+			return 12.0;
+		}
+		if (same (i, 1.0)) {
+			return 18.0;
+		}
+		if (same (i, 2.0)) {
+			return 24.0;
+		}
+		if (same (i, 3.0)) {
+			return 36.0;
+		}
+		if (same (i, 4.0)) {
+			return 48.0;
+		}
+		if (same (i, 5.0)) {
+			return 72.0;
+		}
+		return 96.0;
+	}
+	if (same (i, 0.0)) {
+		return 6.0;
+	}
+	if (same (i, 1.0)) {
+		return 12.0;
+	}
+	if (same (i, 2.0)) {
+		return 18.0;
+	}
+	if (same (i, 3.0)) {
+		return 24.0;
+	}
+	if (same (i, 4.0)) {
+		return 36.0;
+	}
+	if (same (i, 5.0)) {
+		return 48.0;
+	}
+	if (same (i, 6.0)) {
+		return 72.0;
+	}
+	return 96.0;
+}
+
+// Whether a slope step sits on a chip (else it is a fractional slope in between)
+double ui_slope_on_chip (double t, double k)
+{
+	return (fabs ((ui_slope_chip (t, ui_slope_index_t (t, k)) - (6.0 * (k + 1.0)))) < 0.05) ? 1.0 : 0.0;
+}
+
+double update_selected_nodes_scroll_Q (double md)
+{
+	double i = 0;
+	i = 0.0;
+	for (int t_1518 = LOOPS; t_1518 > 0; --t_1518) {
+		if (!(i < NUM_BANDS)) { break; }
+		if (yes (m (Band_Selected + i))) {
+			update_node_scroll_Q (i, md);
+		}
+		i += 1.0;
+	}
+	return filters_to_sliders ();
+}
+
+double update_node_scroll_Q (double band_, double md)
+{
+	double i = 0;
+	if (((((!same (m (Band_Type + band_), FILTER_LOW_CUT) && !same (m (Band_Type + band_), FILTER_LOW_CUT_BUTTERWORTH)) && !same (m (Band_Type + band_), FILTER_HIGH_CUT)) && !same (m (Band_Type + band_), FILTER_HIGH_CUT_BUTTERWORTH)) && !same (m (Band_Type + band_), FILTER_LOW_CUT_ANALOG)) && !same (m (Band_Type + band_), FILTER_HIGH_CUT_ANALOG)) {
+		m (Band_Q + band_) = most (0.1, least (40.0, per_to_q ((q_to_per (m (Band_Q + band_), 1.0) + (md * 0.008)), 1.0)));
+		notify_touched_Q (band_);
+		flag_filter_update (band_);
+		return filters_to_sliders ();
+	}
+	return 0;
+}
+
+double select_nodes_in_box (double x1, double y1_, double x2, double y2, double mode)
+{
+	double i = 0, x = 0, y = 0;
+	i = 0.0;
+	for (int t_1519 = LOOPS; t_1519 > 0; --t_1519) {
+		if (!(i < NUM_BANDS)) { break; }
+		x = get_filter_x (i);
+		y = get_filter_y (i);
+		if (same (mode, 1.0)) {
+			if ((((x >= x1) && (x <= x2)) && (y >= y1_)) && (y <= y2)) {
+				select_node (i);
+			} else {
+				deselect_node (i);
+			}
+		} else if ((((x >= x1) && (x <= x2)) && (y >= y1_)) && (y <= y2)) {
+			if (yes (m (Band_Selected_States + i))) {
+				deselect_node (i);
+			} else {
+				select_node (i);
+			}
+		} else if (yes (m (Band_Selected_States + i))) {
+			select_node (i);
+		} else {
+			deselect_node (i);
+		}
+		i += 1.0;
+	}
+	band_ = get_nearby_node ();
+	if (!same (band_, (-1.0))) {
+		return selected_node = band_;
+	}
+	return 0;
+}
+
+double ui_draw_bar ()
+{
+	double s = 0, y0_ = 0, bh = 0, h = 0, y = 0, D = 0, labels = 0, units = 0, gap = 0, mw = 0, pol = 0, w_in = 0, w_lr = 0, w_ms = 0, w_sc = 0, w_mid = 0, w_side = 0, w_lim = 0, w_auto = 0, w_pan = 0, w_out = 0, wl = 0, wc = 0, wr = 0, gg = 0, pad = 0, xl = 0, xc = 0, xr = 0, x = 0, nv = 0, sC = 0, inv = 0, midv = 0, sidev = 0, outv = 0, aG = 0, can = 0, k = 0, w_proc = 0, w_pn = 0, prl = 0, panv = 0, w_tx = 0, tv = 0, kx = 0, no_scale = 0, tx_pol = 0, tx_pol_keep = 0, w_by = 0, w_mx = 0, w_dl = 0;
+	s = ui_pt (1.0);
+	bh = ui_pt (40.0);
+	y0_ = ((*gfx_h) - bh);
+	h = ui_pt (24.0);
+	y = floor ((y0_ + ((bh - h) * 0.5)));
+	pol = ui_pt (22.0);
+	gg = ui_pt (16.0);
+	pad = ui_pt (14.0);
+	can = ((same (ui_popup, 0.0) && !yes (ui_block)) ? 1.0 : 0.0);
+	ui_cola (T_BAR, 1.0);
+	(void) ({ double t_1520 = 0.0; double* t_1521[] = {&t_1520, &y0_, &(*gfx_w), &bh}; api (A_gfx_rect, 4, t_1521); });
+	ui_cola (T_BORDER_SUBTLE, 1.0);
+	(void) ({ double t_1522 = 0.0; double t_1523 = 0.0; double* t_1524[] = {&t_1522, &y0_, &(*gfx_w), &y0_, &t_1523}; api (A_gfx_line, 5, t_1524); });
+	sC = ({ double t_1525 = s_any26; double t_1526 = lit (313); double* t_1527[] = {&t_1525, &t_1526, &Scale}; api (A_sprintf, 3, t_1527); });
+	inv = ui_fmt_db (s_any27, InGain);
+	midv = ui_fmt_db (s_any28, MLGain);
+	sidev = ui_fmt_db (s_any29, SRGain);
+	outv = ui_fmt_db (s_any30, Gain);
+	aG = s_any31;
+	if (yes (AutoGainEnabled)) {
+		(void) ({ double t_1528 = (yes (AG_Mode) ? (yes (AG_Held) ? lit (314) : lit (315)) : lit (316)); double t_1529 = ui_fmt_db (s_any32, (yes (AG_Mode) ? AG_LdB : (20.0 * log10 (AG_Target)))); double* t_1530[] = {&aG, &t_1528, &t_1529}; api (A_sprintf, 3, t_1530); });
+	} else {
+		(void) ({ double t_1531 = lit (317); double* t_1532[] = {&aG, &t_1531}; api (A_strcpy, 2, t_1532); });
+	}
+	prl = s_any33;
+	panv = ui_fmt_pan (s_any34, Out_Pan);
+	D = 0.0;
+	for (int t_1533 = LOOPS; t_1533 > 0; --t_1533) {
+		labels = ((D < 2.0) ? 1.0 : 0.0);
+		units = (same (D, 0.0) ? 1.0 : 0.0);
+		gap = (same (D, 0.0) ? ui_pt (8.0) : (same (D, 1.0) ? ui_pt (6.0) : (same (D, 2.0) ? ui_pt (4.0) : ui_pt (3.0))));
+		mw = (same (D, 0.0) ? ui_pt (34.0) : (same (D, 1.0) ? ui_pt (24.0) : (same (D, 2.0) ? ui_pt (18.0) : ui_pt (12.0))));
+		if (D >= 3.0) {
+			(void) ({ double t_1534 = lit (317); double* t_1535[] = {&aG, &t_1534}; api (A_strcpy, 2, t_1535); });
+			gg = ui_pt (8.0);
+			pad = ui_pt (8.0);
+		}
+		if (D >= 4.0) {
+			mw = 0.0;
+		}
+		no_scale = ((D >= 4.0) ? 1.0 : 0.0);
+		(void) ({  double* t_1536[] = {&FONT_BODY_B}; api (A_gfx_setfont, 1, t_1536); });
+		w_lr = ({ double t_1537 = ui_text_w (lit (143)); (t_1537 + ui_pt (18.0)); });
+		w_ms = ({ double t_1538 = ui_text_w (lit (318)); (t_1538 + ui_pt (18.0)); });
+		k = ({ double t_1539 = ui_text_w (lit (319)); double t_1540 = ui_text_w (lit (320)); most (t_1539, t_1540); });
+		w_sc = ({ double t_1541 = ui_text_w (lit (321)); double t_1542 = ui_text_w (sC); most (t_1541, t_1542); });
+		w_mid = ({ double t_1543 = k; double t_1544 = ui_text_w (midv); most (t_1543, t_1544); });
+		w_side = ({ double t_1545 = k; double t_1546 = ui_text_w (sidev); most (t_1545, t_1546); });
+		w_out = ({ double t_1547 = k; double t_1548 = ui_text_w (outv); most (t_1547, t_1548); });
+		w_in = ({ double t_1549 = k; double t_1550 = ui_text_w (inv); most (t_1549, t_1550); });
+		w_auto = ({ double t_1551 = ((yes (AutoGainEnabled) && (D < 3.0)) ? ({ double t_1552 = ui_text_w (lit (322)); double t_1553 = ui_text_w (aG); most (t_1552, t_1553); }) : ui_text_w (aG)); (t_1551 + ui_pt (18.0)); });
+		(void) ({  double* t_1554[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_1554); });
+		w_lim = ({ double t_1555 = ui_text_w (lit (135)); (t_1555 + ui_pt (18.0)); });
+		w_pan = ({ double t_1556 = ui_text_w (lit (137)); (t_1556 + ui_pt (18.0)); });
+		w_dl = ({ double t_1557 = ui_text_w (lit (323)); (t_1557 + ui_pt (18.0)); });
+		w_by = ({ double t_1558 = ui_text_w (lit (324)); (t_1558 + ui_pt (18.0)); });
+		(void) ({  double* t_1559[] = {&FONT_BODY_B}; api (A_gfx_setfont, 1, t_1559); });
+		w_mx = ({ double t_1560 = ui_text_w (lit (325)); (t_1560 + ui_pt (18.0)); });
+		(void) ({  double* t_1561[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_1561); });
+		(void) ({ double t_1563 = ({ double t_1562 = ui_text_w (lit (326)); (t_1562 + ui_pt (7.0)); }); w_mx += t_1563; });
+		(void) ({  double* t_1564[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_1564); });
+		(void) ({  double* t_1565[] = {&FONT_BODY_B}; api (A_gfx_setfont, 1, t_1565); });
+		w_pn = ({ double t_1566 = ({ double t_1567 = ({ double t_1568 = ui_text_w (lit (327)); double t_1569 = ui_text_w (panv); most (t_1568, t_1569); }); (t_1567 + ui_pt (18.0)); }); (t_1566 + pol); });
+		(void) ({  double* t_1570[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_1570); });
+		if (yes (labels)) {
+			(void) ({ double t_1572 = ({ double t_1571 = ui_text_w (lit (151)); (t_1571 + ui_pt (7.0)); }); w_pn += t_1572; });
+		}
+		(void) ({  double* t_1573[] = {&FONT_BODY_B}; api (A_gfx_setfont, 1, t_1573); });
+		w_tx = ({ double t_1574 = ({ double t_1575 = ui_pt (26.0); double t_1576 = ({ double t_1577 = ui_text_w (lit (328)); double t_1578 = ui_text_w (lit (329)); most (t_1577, t_1578); }); (t_1575 + t_1576); }); (t_1574 + ui_pt (14.0)); });
+		(void) ({  double* t_1579[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_1579); });
+		tx_pol = ({ double t_1580 = pol; double t_1581 = ({ double t_1582 = ui_text_w (lit (330)); (t_1582 + ui_pt (12.0)); }); most (t_1580, t_1581); });
+		w_tx += tx_pol;
+		if (yes (labels)) {
+			(void) ({ double t_1586 = ({ double t_1583 = ({ double t_1584 = ui_text_w (lit (331)); double t_1585 = ui_text_w (lit (332)); most (t_1584, t_1585); }); (t_1583 + ui_pt (6.0)); }); w_tx += t_1586; });
+		}
+		if (yes (units)) {
+			k = ({ double t_1587 = ui_text_w (lit (283)); (t_1587 + ui_pt (3.0)); });
+			w_mid += k;
+			w_side += k;
+			w_out += k;
+			w_in += k;
+		}
+		(void) ({  double* t_1588[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_1588); });
+		if (yes (labels)) {
+			(void) ({ double t_1590 = ({ double t_1589 = ui_text_w (lit (141)); (t_1589 + ui_pt (7.0)); }); w_sc += t_1590; });
+			(void) ({ double t_1592 = ({ double t_1591 = ui_text_w ((yes (Stereo_Mode) ? lit (146) : lit (145))); (t_1591 + ui_pt (7.0)); }); w_mid += t_1592; });
+			(void) ({ double t_1594 = ({ double t_1593 = ui_text_w ((yes (Stereo_Mode) ? lit (149) : lit (148))); (t_1593 + ui_pt (7.0)); }); w_side += t_1594; });
+			(void) ({ double t_1596 = ({ double t_1595 = ui_text_w (lit (153)); (t_1595 + ui_pt (7.0)); }); w_out += t_1596; });
+			(void) ({ double t_1598 = ({ double t_1597 = ui_text_w (lit (139)); (t_1597 + ui_pt (7.0)); }); w_in += t_1598; });
+		}
+		w_sc += ui_pt (18.0);
+		w_mid += (ui_pt (16.0) + pol);
+		w_side += (ui_pt (16.0) + pol);
+		w_out += (ui_pt (23.0) + mw);
+		w_in += (ui_pt (23.0) + mw);
+		wl = w_in;
+		if (yes (no_scale)) {
+			w_sc = (-gap);
+		}
+		wc = (((((((((w_sc + gap) + w_mx) + gap) + w_lr) + w_ms) + gap) + w_mid) + gap) + w_side);
+		wr = ((((((((((((((w_by + gap) + w_dl) + gap) + w_lim) + gap) + w_auto) + gap) + w_pan) + gap) + w_pn) + gap) + w_tx) + gap) + w_out);
+		D += 1.0;
+		if (!((D < 5.0) && (((((wl + wc) + wr) + (2.0 * gg)) + (2.0 * pad)) > (*gfx_w)))) { break; }
+	}
+	xl = pad;
+	xr = (((*gfx_w) - pad) - wr);
+	xc = floor ((((*gfx_w) * 0.5) - (wc * 0.5)));
+	xc = most (((xl + wl) + gg), least (xc, ((xr - gg) - wc)));
+	x = xl;
+	button_in_gain.type = 0.0;
+	button_in_gain.x = x;
+	button_in_gain.y = y;
+	button_in_gain.width = w_in;
+	button_in_gain.height = h;
+	button_in_gain.db = InGain;
+	if (yes (can)) {
+		nv = handle_number_button (button_in_gain);
+		if (!same (nv, InGain)) {
+			sv_put (SV_IN, (-1.0), nv);
+		}
+	}
+	ui_field (x, y, w_in, h, (yes (labels) ? lit (139) : lit (1)), inv, (yes (units) ? lit (283) : lit (1)), ((yes (button_in_gain.drag) || yes (ui_hover (x, y, w_in, h))) ? 1.0 : 0.0));
+	ui_clip_glow (x, y, w_in, h, ui_clip_in);
+	if (mw > 0.0) {
+		ui_meter (x, y, w_in, h, mw, ui_ipk0, ui_ipk1);
+	}
+	x = xc;
+	button_scale.type = 1.0;
+	button_scale.x = x;
+	button_scale.y = y;
+	button_scale.width = w_sc;
+	button_scale.height = h;
+	button_scale.db = Scale;
+	if (yes (no_scale)) {
+		button_scale.x = (-100000.0);
+	} else {
+		if (yes (can)) {
+			nv = handle_number_button (button_scale);
+			if (!same (nv, Scale)) {
+				sv_put (SV_SCALE, (-1.0), nv);
+			}
+		}
+		ui_field (x, y, w_sc, h, (yes (labels) ? lit (141) : lit (1)), sC, lit (1), ((yes (button_scale.drag) || yes (ui_hover (x, y, w_sc, h))) ? 1.0 : 0.0));
+	}
+	x += (w_sc + gap);
+	button_mix.type = 4.0;
+	button_mix.x = x;
+	button_mix.y = y;
+	button_mix.width = w_mx;
+	button_mix.height = h;
+	button_mix.db = Mix_Value;
+	if (yes (can)) {
+		nv = handle_number_button (button_mix);
+		if (!same (nv, Mix_Value)) {
+			sv_put (SV_MIX, (-1.0), nv);
+		}
+	}
+	ui_help (x, y, w_mx, h, lit (333));
+	(void) ({ double t_1599 = x; double t_1600 = y; double t_1601 = w_mx; double t_1602 = h; double t_1603 = lit (326); double t_1604 = ({ double t_1605 = s_any35; double t_1606 = lit (313); double* t_1607[] = {&t_1605, &t_1606, &Mix_Value}; api (A_sprintf, 3, t_1607); }); double t_1608 = lit (1); double t_1609 = ((yes (button_mix.drag) || yes (ui_hover (x, y, w_mx, h))) ? 1.0 : 0.0); ui_field (t_1599, t_1600, t_1601, t_1602, t_1603, t_1604, t_1608, t_1609); });
+	x += (w_mx + gap);
+	nv = ui_seg2 (x, y, h, w_lr, w_ms, lit (143), lit (318), (yes (Stereo_Mode) ? 0.0 : 1.0));
+	if (!same (nv, (yes (Stereo_Mode) ? 0.0 : 1.0))) {
+		Stereo_Mode = (same (nv, 0.0) ? 1.0 : 0.0);
+		0.0 /* slider_automate */;
+	}
+	x += ((w_lr + w_ms) + gap);
+	button_mid_gain.type = 0.0;
+	button_mid_gain.x = x;
+	button_mid_gain.y = y;
+	button_mid_gain.width = (w_mid - pol);
+	button_mid_gain.height = h;
+	button_mid_gain.db = MLGain;
+	if (yes (can)) {
+		nv = handle_number_button (button_mid_gain);
+		if (!same (nv, MLGain)) {
+			sv_put (SV_MID, (-1.0), nv);
+		}
+	}
+	ui_field (x, y, w_mid, h, (yes (labels) ? (yes (Stereo_Mode) ? lit (146) : lit (145)) : lit (1)), midv, (yes (units) ? lit (283) : lit (1)), ((yes (button_mid_gain.drag) || yes (ui_hover (x, y, (w_mid - pol), h))) ? 1.0 : 0.0));
+	ui_col (T_BORDER);
+	(void) ({ double t_1610 = (x + (w_mid - pol)); double t_1611 = (y + 1.0); double t_1612 = (x + (w_mid - pol)); double t_1613 = (y + (h - 2.0)); double t_1614 = 0.0; double* t_1615[] = {&t_1610, &t_1611, &t_1612, &t_1613, &t_1614}; api (A_gfx_line, 5, t_1615); });
+	ui_col (((yes (ui_hover ((x + (w_mid - pol)), y, pol, h)) || yes (MidPolarity)) ? (yes (MidPolarity) ? T_ACCENT : T_TEXT) : T_TEXT_DIM));
+	(void) ({  double* t_1616[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_1616); });
+	ui_text_c ((x + (w_mid - pol)), y, pol, h, lit (334));
+	if (yes (ui_clicked ((x + (w_mid - pol)), y, pol, h))) {
+		MidPolarity = (!yes (MidPolarity) ? 1.0 : 0.0);
+		0.0 /* slider_automate */;
+	}
+	x += (w_mid + gap);
+	button_side_gain.type = 0.0;
+	button_side_gain.x = x;
+	button_side_gain.y = y;
+	button_side_gain.width = (w_side - pol);
+	button_side_gain.height = h;
+	button_side_gain.db = SRGain;
+	if (yes (can)) {
+		nv = handle_number_button (button_side_gain);
+		if (!same (nv, SRGain)) {
+			sv_put (SV_SIDE, (-1.0), nv);
+		}
+	}
+	ui_field (x, y, w_side, h, (yes (labels) ? (yes (Stereo_Mode) ? lit (149) : lit (148)) : lit (1)), sidev, (yes (units) ? lit (283) : lit (1)), ((yes (button_side_gain.drag) || yes (ui_hover (x, y, (w_side - pol), h))) ? 1.0 : 0.0));
+	ui_col (T_BORDER);
+	(void) ({ double t_1617 = (x + (w_side - pol)); double t_1618 = (y + 1.0); double t_1619 = (x + (w_side - pol)); double t_1620 = (y + (h - 2.0)); double t_1621 = 0.0; double* t_1622[] = {&t_1617, &t_1618, &t_1619, &t_1620, &t_1621}; api (A_gfx_line, 5, t_1622); });
+	ui_col (((yes (ui_hover ((x + (w_side - pol)), y, pol, h)) || yes (SidePolarity)) ? (yes (SidePolarity) ? T_ACCENT : T_TEXT) : T_TEXT_DIM));
+	(void) ({  double* t_1623[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_1623); });
+	ui_text_c ((x + (w_side - pol)), y, pol, h, lit (334));
+	if (yes (ui_clicked ((x + (w_side - pol)), y, pol, h))) {
+		SidePolarity = (!yes (SidePolarity) ? 1.0 : 0.0);
+		0.0 /* slider_automate */;
+	}
+	x = xr;
+	ui_help (x, y, w_by, h, lit (335));
+	if (yes (ui_button (x, y, w_by, h, lit (324), (yes (Bypass_Value) ? 2.0 : 0.0)))) {
+		Bypass_Value = (!yes (Bypass_Value) ? 1.0 : 0.0);
+		0.0 /* slider_automate */;
+	}
+	if (yes (Bypass_Value)) {
+		ui_box (x, y, w_by, h, ui_pt (5.0), T_DANGER_FILL, 1.0, T_DANGER_BORDER);
+		(void) ({  double* t_1624[] = {&FONT_BODY_B}; api (A_gfx_setfont, 1, t_1624); });
+		ui_col (T_DANGER);
+		ui_text_c (x, y, w_by, h, lit (324));
+	}
+	x += (w_by + gap);
+	ui_help (x, y, w_dl, h, lit (336));
+	if (yes (ui_button (x, y, w_dl, h, lit (323), (yes (Delta_On) ? 1.0 : 0.0)))) {
+		Delta_On = (!yes (Delta_On) ? 1.0 : 0.0);
+	}
+	x += (w_dl + gap);
+	if (yes (ui_button (x, y, w_lim, h, lit (135), (yes (LimitOutput) ? 1.0 : 0.0)))) {
+		LimitOutput = (!yes (LimitOutput) ? 1.0 : 0.0);
+		0.0 /* slider_automate */;
+	}
+	x += (w_lim + gap);
+	ui_help (x, y, w_auto, h, lit (337));
+	if (yes (ui_button (x, y, w_auto, h, aG, (yes (AutoGainEnabled) ? 1.0 : 0.0)))) {
+		AutoGainEnabled = (!yes (AutoGainEnabled) ? 1.0 : 0.0);
+		if (yes (AutoGainEnabled)) {
+			AG_Req = 1.0;
+		}
+		0.0 /* slider_automate */;
+	}
+	if ((yes (ui_rpress) && yes (ui_free ())) && yes (ui_in (x, y, w_auto, h))) {
+		(*gfx_x) = x;
+		(*gfx_y) = (y - ui_pt (4.0));
+		nv = ({ double t_1625 = ({ double t_1626 = s_any36; double t_1627 = lit (338); double t_1628 = (yes (AG_Mode) ? lit (1) : lit (339)); double t_1629 = (yes (AG_Mode) ? lit (339) : lit (1)); double t_1630 = ((yes (AutoGainEnabled) && yes (AG_Mode)) ? lit (1) : lit (260)); double t_1631 = (yes (AutoGainEnabled) ? lit (1) : lit (260)); double* t_1632[] = {&t_1626, &t_1627, &t_1628, &t_1629, &t_1630, &t_1631}; api (A_sprintf, 6, t_1632); }); double* t_1633[] = {&t_1625}; api (A_gfx_showmenu, 1, t_1633); });
+		if (same (nv, 1.0)) {
+			AG_Mode = 0.0;
+		} else if (same (nv, 2.0)) {
+			AG_Mode = 1.0;
+			AG_Req = 1.0;
+		} else if (same (nv, 3.0)) {
+			AG_Req = 1.0;
+		} else if (same (nv, 4.0)) {
+			AutoGainEnabled = 0.0;
+			Gain = least (most ((Gain + (6.0 * (yes (AG_Mode) ? (AG_LdB / 6.0206) : (log (AG_Target) / log (2.0))))), (-136.0)), 30.0);
+			ag_lgain = (ag_ltarget = 1.0);
+			AG_LdB = (AG_Held = 0.0);
+			gainDb = power (2.0, (Gain / 6.0));
+			ag_gain = 1.0;
+			0.0 /* slider_automate */;
+			0.0 /* slider_automate */;
+		}
+	}
+	x += (w_auto + gap);
+	if (yes (ui_button (x, y, w_pan, h, lit (137), (yes (PanelEnabled) ? 1.0 : 0.0)))) {
+		PanelEnabled = (!yes (PanelEnabled) ? 1.0 : 0.0);
+		0.0 /* slider_automate */;
+	}
+	x += (w_pan + gap);
+	button_pan.type = 2.0;
+	button_pan.x = x;
+	button_pan.y = y;
+	button_pan.width = (w_pn - pol);
+	button_pan.height = h;
+	button_pan.db = Out_Pan;
+	if (yes (can)) {
+		nv = handle_number_button (button_pan);
+		if (!same (nv, Out_Pan)) {
+			sv_put (SV_PAN, (-1.0), nv);
+		}
+	}
+	ui_field (x, y, w_pn, h, (yes (labels) ? lit (151) : lit (1)), panv, lit (1), ((yes (button_pan.drag) || yes (ui_hover (x, y, (w_pn - pol), h))) ? 1.0 : 0.0));
+	ui_col (T_BORDER);
+	(void) ({ double t_1634 = (x + (w_pn - pol)); double t_1635 = (y + 1.0); double t_1636 = (x + (w_pn - pol)); double t_1637 = (y + (h - 2.0)); double t_1638 = 0.0; double* t_1639[] = {&t_1634, &t_1635, &t_1636, &t_1637, &t_1638}; api (A_gfx_line, 5, t_1639); });
+	ui_col ((yes (ui_hover ((x + (w_pn - pol)), y, pol, h)) ? T_TEXT : (yes (Out_PanMode) ? T_ACCENT : T_TEXT_DIM)));
+	(void) ({  double* t_1640[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_1640); });
+	ui_text_c ((x + (w_pn - pol)), y, pol, h, (yes (Out_PanMode) ? lit (340) : lit (341)));
+	if (yes (ui_clicked ((x + (w_pn - pol)), y, pol, h))) {
+		Out_PanMode = (!yes (Out_PanMode) ? 1.0 : 0.0);
+		0.0 /* slider_automate */;
+	}
+	x += (w_pn + gap);
+	tx_pol_keep = pol;
+	pol = tx_pol;
+	button_tx.type = 3.0;
+	button_tx.x = x;
+	button_tx.y = y;
+	button_tx.width = (w_tx - pol);
+	button_tx.height = h;
+	button_tx.db = Tx_Drive;
+	if (yes (can)) {
+		nv = handle_number_button (button_tx);
+		if (!same (nv, Tx_Drive)) {
+			sv_put (SV_TX, (-1.0), nv);
+		}
+	}
+	tv = ((yes (button_tx.drag) || yes (ui_hover (x, y, (w_tx - pol), h))) ? 1.0 : 0.0);
+	ui_box (x, y, w_tx, h, ui_pt (5.0), T_CONTROL, 1.0, (yes (tv) ? T_BORDER_HOVER : T_BORDER));
+	kx = (x + ui_pt (14.0));
+	ui_mix = (yes (Tx_On) ? 0.0 : 0.65);
+	ui_col (T_DIAL_TRACK);
+	ui_thick_arc (kx, (y + (h * 0.5)), ui_pt (8.5), (1.25 * 3.141592653589793), (2.75 * 3.141592653589793), ui_pt (1.6));
+	if (Tx_Drive > 0.05) {
+		ui_col (T_ACCENT);
+		ui_thick_arc (kx, (y + (h * 0.5)), ui_pt (8.5), (1.25 * 3.141592653589793), ((1.25 * 3.141592653589793) + ((1.5 * 3.141592653589793) * (Tx_Drive / 36.0))), ui_pt (1.6));
+	}
+	ui_col (T_DIAL_FACE);
+	(void) ({ double t_1641 = (y + (h * 0.5)); double t_1642 = ui_pt (6.0); double t_1643 = 1.0; double t_1644 = 1.0; double* t_1645[] = {&kx, &t_1641, &t_1642, &t_1643, &t_1644}; api (A_gfx_circle, 5, t_1645); });
+	ui_col (T_DIAL_POINTER);
+	k = ((0.75 * 3.141592653589793) + ((1.5 * 3.141592653589793) * (Tx_Drive / 36.0)));
+	ui_thick_line ((kx + (ui_pt (1.5) * cos (k))), ((y + (h * 0.5)) + (ui_pt (1.5) * sin (k))), (kx + (ui_pt (5.0) * cos (k))), ((y + (h * 0.5)) + (ui_pt (5.0) * sin (k))), ui_pt (1.3));
+	ui_mix = 0.0;
+	k = (x + ui_pt (27.0));
+	if (yes (labels)) {
+		(void) ({  double* t_1646[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_1646); });
+		ui_col ((yes (Tx_On) ? T_ACCENT : T_TEXT_FAINT));
+		ui_text_l (k, y, h, ((Tx_Type >= 0.5) ? lit (332) : lit (331)));
+		(void) ({ double t_1650 = ({ double t_1647 = ({ double t_1648 = ui_text_w (lit (331)); double t_1649 = ui_text_w (lit (332)); most (t_1648, t_1649); }); (t_1647 + ui_pt (6.0)); }); k += t_1650; });
+	}
+	(void) ({  double* t_1651[] = {&FONT_BODY_B}; api (A_gfx_setfont, 1, t_1651); });
+	ui_col ((yes (Tx_On) ? T_TEXT : T_TEXT_DIM));
+	(void) ({ double t_1652 = k; double t_1653 = y; double t_1654 = h; double t_1655 = (yes (Tx_On) ? ({ double t_1656 = s_any37; double t_1657 = ((Tx_Drive < 0.05) ? lit (273) : lit (274)); double* t_1658[] = {&t_1656, &t_1657, &Tx_Drive}; api (A_sprintf, 3, t_1658); }) : lit (329)); ui_text_l (t_1652, t_1653, t_1654, t_1655); });
+	ui_col (T_BORDER);
+	(void) ({ double t_1659 = (x + (w_tx - pol)); double t_1660 = (y + 1.0); double t_1661 = (x + (w_tx - pol)); double t_1662 = (y + (h - 2.0)); double t_1663 = 0.0; double* t_1664[] = {&t_1659, &t_1660, &t_1661, &t_1662, &t_1663}; api (A_gfx_line, 5, t_1664); });
+	ui_col ((yes (ui_hover ((x + (w_tx - pol)), y, pol, h)) ? T_TEXT : (yes (Tx_On) ? T_ACCENT : T_TEXT_DIM)));
+	(void) ({  double* t_1665[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_1665); });
+	ui_text_c ((x + (w_tx - pol)), y, pol, h, (yes (Tx_On) ? ((Tx_Type >= 0.5) ? lit (330) : lit (342)) : lit (343)));
+	if (yes (ui_clicked ((x + (w_tx - pol)), y, pol, h))) {
+		(*gfx_x) = (x + (w_tx - pol));
+		(*gfx_y) = (y + h);
+		k = ({ double t_1666 = ({ double t_1667 = s_any38; double t_1668 = lit (344); double t_1669 = (yes (Tx_On) ? lit (1) : lit (339)); double t_1670 = ((yes (Tx_On) && (Tx_Type < 0.5)) ? lit (339) : lit (1)); double t_1671 = ((yes (Tx_On) && (Tx_Type >= 0.5)) ? lit (339) : lit (1)); double* t_1672[] = {&t_1667, &t_1668, &t_1669, &t_1670, &t_1671}; api (A_sprintf, 5, t_1672); }); double* t_1673[] = {&t_1666}; api (A_gfx_showmenu, 1, t_1673); });
+		if (same (k, 1.0)) {
+			Tx_On = 0.0;
+			0.0 /* slider_automate */;
+		}
+		if (k >= 2.0) {
+			Tx_On = 1.0;
+			Tx_Type = (k - 2.0);
+			0.0 /* slider_automate */;
+			0.0 /* slider_automate */;
+		}
+	}
+	pol = tx_pol_keep;
+	x += (w_tx + gap);
+	button_gain.type = 0.0;
+	button_gain.x = x;
+	button_gain.y = y;
+	button_gain.width = w_out;
+	button_gain.height = h;
+	button_gain.db = Gain;
+	if (yes (can)) {
+		nv = handle_number_button (button_gain);
+		if (!same (nv, Gain)) {
+			sv_put (SV_OUT, (-1.0), nv);
+		}
+	}
+	ui_field (x, y, w_out, h, (yes (labels) ? lit (153) : lit (1)), outv, (yes (units) ? lit (283) : lit (1)), ((yes (button_gain.drag) || yes (ui_hover (x, y, w_out, h))) ? 1.0 : 0.0));
+	ui_clip_glow (x, y, w_out, h, ui_clip_out);
+	if (mw > 0.0) {
+		ui_meter (x, y, w_out, h, mw, ui_pk0, ui_pk1);
+	}
+	if (yes (ui_clicked (ui_dbb_x, ui_dbb_y, ui_dbb_w, ui_dbb_h))) {
+		ui_popup = 6.0;
+		ui_pop_skip = 1.0;
+		ui_block = 1.0;
+		ui_pop_x = ui_dbb_x;
+		ui_pop_y = ui_dbb_y;
+		ui_pop_w = ui_dbb_w;
+	}
+	return ({  double* t_1674[] = {&FONT_BASE}; api (A_gfx_setfont, 1, t_1674); });
+}
+
+double ui_fmt_pan (double str_, double v)
+{
+	if (fabs (v) < 0.05) {
+		return ({ double t_1675 = lit (92); double* t_1676[] = {&str_, &t_1675}; api (A_strcpy, 2, t_1676); });
+	}
+	return ({ double t_1677 = ((v < 0.0) ? (yes (Out_PanMode) ? lit (345) : lit (346)) : (yes (Out_PanMode) ? lit (347) : lit (348))); double t_1678 = fabs (v); double* t_1679[] = {&str_, &t_1677, &t_1678}; api (A_sprintf, 3, t_1679); });
+}
+
+/*
+ * Handle the number style button
+ */
+template <class S> double handle_number_button (S& self)
+{
+	double md = 0;
+	if (((same (button_focus, (-1.0)) || same (button_focus, self.x)) && same (node_drag_mode, 0.0)) && same (box_region_drag_mode, 0.0)) {
+		if (yes (band ((*mouse_cap), 1.0)) && !yes (self.drag)) {
+			if (yes (is_mouse_number_button (self))) {
+				self.drag = 1.0;
+				handle_number_button_oldy = (*mouse_y);
+				(*gfx_x) = (self.x / 2.0);
+				(*gfx_y) = (self.y / 2.0);
+				button_focus = self.x;
+			}
+		} else if (!yes (band ((*mouse_cap), 1.0))) {
+			self.drag = 0.0;
+			button_focus = (-1.0);
+		}
+		if (yes (self.drag)) {
+			md = ((*mouse_y) - handle_number_button_oldy);
+			if (same (self.type, 0.0)) {
+				if (md > 0.0) {
+					self.db -= (0.1 * fabs ((md * 0.5)));
+				}
+				if (md < 0.0) {
+					self.db += (0.1 * fabs ((md * 0.5)));
+				}
+				if (fabs (self.db) < 0.005) {
+					self.db = 0.0;
+				}
+				self.db = least (FIELD_DB_MAX, self.db);
+				self.db = most (FIELD_DB_MIN, self.db);
+			} else if (same (self.type, 4.0)) {
+				self.db -= (md * 0.5);
+				self.db = least (most ((floor (((self.db * 2.0) + 0.5)) / 2.0), 0.0), 100.0);
+			} else if (same (self.type, 3.0)) {
+				self.db -= (md * 0.075);
+				self.db = least (most (self.db, 0.0), 36.0);
+			} else if (same (self.type, 2.0)) {
+				self.db -= (md * 0.5);
+				if (fabs (self.db) < 0.25) {
+					self.db = 0.0;
+				}
+				self.db = least (most (self.db, (-100.0)), 100.0);
+			} else {
+				if (md > 0.0) {
+					self.db -= fabs ((md * 0.5));
+				}
+				if (md < 0.0) {
+					self.db += fabs ((md * 0.5));
+				}
+				self.db = least (SCALE_MAX, self.db);
+				self.db = most (0.0, self.db);
+			}
+			handle_number_button_oldy = (*mouse_y);
+		}
+	}
+	return self.db;
+}
+
+/*
+ * Recessed value field: LABEL value unit. Drawing only; the caller handles the mouse.
+ * Returns the x just after the drawn text.
+ */
+double ui_field (double x, double y, double w, double h, double label, double val, double unit, double hot)
+{
+	double tx = 0;
+	if (({  double* t_1680[] = {&label}; api (A_strlen, 1, t_1680); }) > 0.0) {
+		ui_help_label (x, y, w, h, label);
+	}
+	ui_box (x, y, w, h, ui_pt (5.0), T_CONTROL, 1.0, (yes (hot) ? T_BORDER_HOVER : T_BORDER));
+	tx = (x + ui_pt (9.0));
+	if (({  double* t_1681[] = {&label}; api (A_strlen, 1, t_1681); }) > 0.0) {
+		(void) ({  double* t_1682[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_1682); });
+		ui_col (T_TEXT_FAINT);
+		ui_text_l (tx, y, h, label);
+		(void) ({ double t_1684 = ({ double t_1683 = ui_text_w (label); (t_1683 + ui_pt (7.0)); }); tx += t_1684; });
+	}
+	(void) ({  double* t_1685[] = {&FONT_BODY_B}; api (A_gfx_setfont, 1, t_1685); });
+	ui_col (T_TEXT);
+	ui_text_l (tx, y, h, val);
+	(void) ({ double t_1686 = ui_text_w (val); tx += t_1686; });
+	if (({  double* t_1687[] = {&unit}; api (A_strlen, 1, t_1687); }) > 0.0) {
+		(void) ({  double* t_1688[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_1688); });
+		ui_col (T_TEXT_DIM);
+		tx += ui_pt (3.0);
+		ui_text_l (tx, y, h, unit);
+		(void) ({ double t_1689 = ui_text_w (unit); tx += t_1689; });
+	}
+	return tx;
+}
+
+/*
+ * Clip alert over a bar field: its frame and a faint fill fade in red by glow (0..1)
+ */
+double ui_clip_glow (double x, double y, double w, double h, double glow)
+{
+	if (glow > 0.001) {
+		ui_cola (T_CLIP, (0.1 * glow));
+		ui_fill_rrect (x, y, w, h, ui_pt (5.0));
+		ui_cola (T_CLIP, glow);
+		(void) ({ double t_1690 = floor (x); double t_1691 = floor (y); double t_1692 = (floor (w) - 1.0); double t_1693 = (floor (h) - 1.0); double t_1694 = ui_pt (5.0); double t_1695 = 1.0; double* t_1696[] = {&t_1690, &t_1691, &t_1692, &t_1693, &t_1694, &t_1695}; api (A_gfx_roundrect, 6, t_1696); });
+		return (*gfx_a) = 1.0;
+	}
+	return 0;
+}
+
+/*
+ * Stereo peak meter at the right of a bar field: two bars from -60 to +3 dBFS. The colour follows the
+ * scale: green for most of it, easing to amber from -12 dB and red at 0 dB, so anything over 0 dBFS
+ * shows a red tip.
+ */
+double ui_meter (double x, double y, double w, double h, double mw, double p0, double p1)
+{
+	double k = 0, lv = 0, fr = 0, bx = 0, by = 0, bh = 0, fw = 0, q12 = 0, q3 = 0, Q0 = 0;
+	bx = floor ((x + ((w - ui_pt (7.0)) - mw)));
+	bh = most (1.0, floor (ui_pt (3.0)));
+	q12 = (48.0 / 63.0);
+	q3 = (57.0 / 63.0);
+	Q0 = (60.0 / 63.0);
+	k = 0.0;
+	for (int t_1697 = times (2.0); t_1697 > 0; --t_1697) {
+		by = floor (((y + ((h * 0.5) - ui_pt (4.0))) + (k * ui_pt (5.0))));
+		ui_col (T_DIAL_TRACK);
+		(void) ({  double* t_1698[] = {&bx, &by, &mw, &bh}; api (A_gfx_rect, 4, t_1698); });
+		lv = (20.0 * log10 (most ((same (k, 0.0) ? p0 : p1), 1e-06)));
+		fr = least (most (((lv + 60.0) / 63.0), 0.0), 1.0);
+		fw = floor ((mw * fr));
+		if (fw > 0.0) {
+			ui_meter_seg (bx, by, mw, bh, fw, 0.0, q12, T_METER_OK, T_METER_OK);
+			ui_meter_seg (bx, by, mw, bh, fw, q12, q3, T_METER_OK, T_METER_WARN);
+			ui_meter_seg (bx, by, mw, bh, fw, q3, Q0, T_METER_WARN, T_CLIP);
+			ui_meter_seg (bx, by, mw, bh, fw, Q0, 1.0, T_CLIP, T_CLIP);
+		}
+		k += 1.0;
+	}
+	return 0;
+}
+
+/*
+ * One gradient segment of a meter bar, from fraction f0 to f1 of the bar in tokens t0 to t1, cut off at
+ * the bar's fill width fw
+ */
+double ui_meter_seg (double bx, double by, double bw, double bh, double fw, double f0, double f1, double t0, double t1)
+{
+	double x0 = 0, x1 = 0, xc = 0, span = 0, i = 0, j = 0;
+	x0 = (bx + (f0 * bw));
+	x1 = (bx + (f1 * bw));
+	xc = least (x1, (bx + fw));
+	span = most ((x1 - x0), 1.0);
+	i = (t0 * 4.0);
+	j = (t1 * 4.0);
+	if (xc > x0) {
+		return ({ double t_1699 = floor (x0); double t_1700 = most (1.0, ceil ((xc - x0))); double t_1701 = (m (Pal + i) / 255.0); double t_1702 = (m (Pal + (i + 1.0)) / 255.0); double t_1703 = (m (Pal + (i + 2.0)) / 255.0); double t_1704 = (((m (Pal + j) - m (Pal + i)) / 255.0) / span); double t_1705 = (((m (Pal + (j + 1.0)) - m (Pal + (i + 1.0))) / 255.0) / span); double t_1706 = (((m (Pal + (j + 2.0)) - m (Pal + (i + 2.0))) / 255.0) / span); double t_1707 = 0.0; double t_1708 = 0.0; double t_1709 = 0.0; double t_1710 = 0.0; double t_1711 = 0.0; double* t_1712[] = {&t_1699, &by, &t_1700, &bh, &t_1701, &t_1702, &t_1703, &m (Pal + (i + 3.0)), &t_1704, &t_1705, &t_1706, &t_1707, &t_1708, &t_1709, &t_1710, &t_1711}; api (A_gfx_gradrect, 16, t_1712); });
+	}
+	return 0;
+}
+
+/*
+ * Two segment control. sel is the active segment (0 or 1). Returns the segment clicked, or sel.
+ */
+double ui_seg2 (double x, double y, double h, double w0, double w1, double l0, double l1, double sel)
+{
+	double r = 0, hov0 = 0, hov1 = 0;
+	ui_help_label (x, y, (w0 + w1), h, l0);
+	r = ui_pt (5.0);
+	hov0 = ui_hover (x, y, w0, h);
+	hov1 = ui_hover ((x + w0), y, w1, h);
+	ui_cola (T_CONTROL, 1.0);
+	ui_fill_rrect (x, y, (w0 + w1), h, r);
+	ui_cola (T_ACCENT_FILL, 1.0);
+	if (same (sel, 0.0)) {
+		ui_fill_rrect (x, y, (w0 + r), h, r);
+		ui_col (T_CONTROL);
+		(void) ({ double t_1713 = (x + w0); double* t_1714[] = {&t_1713, &y, &r, &h}; api (A_gfx_rect, 4, t_1714); });
+	} else {
+		ui_fill_rrect ((x + (w0 - r)), y, (w1 + r), h, r);
+		ui_col (T_CONTROL);
+		(void) ({ double t_1715 = (x + (w0 - r)); double* t_1716[] = {&t_1715, &y, &r, &h}; api (A_gfx_rect, 4, t_1716); });
+	}
+	ui_cola (T_BORDER, 1.0);
+	(void) ({ double t_1717 = (w0 + (w1 - 1.0)); double t_1718 = (h - 1.0); double t_1719 = 1.0; double* t_1720[] = {&x, &y, &t_1717, &t_1718, &r, &t_1719}; api (A_gfx_roundrect, 6, t_1720); });
+	(void) ({ double t_1721 = (x + w0); double t_1722 = (x + w0); double t_1723 = (y + (h - 1.0)); double t_1724 = 0.0; double* t_1725[] = {&t_1721, &y, &t_1722, &t_1723, &t_1724}; api (A_gfx_line, 5, t_1725); });
+	(void) ({ double t_1726 = (same (sel, 0.0) ? FONT_BODY_B : FONT_BODY); double* t_1727[] = {&t_1726}; api (A_gfx_setfont, 1, t_1727); });
+	ui_col ((same (sel, 0.0) ? T_ACCENT : (yes (hov0) ? T_TEXT : T_TEXT_DIM)));
+	ui_text_c (x, y, w0, h, l0);
+	(void) ({ double t_1728 = (same (sel, 1.0) ? FONT_BODY_B : FONT_BODY); double* t_1729[] = {&t_1728}; api (A_gfx_setfont, 1, t_1729); });
+	ui_col ((same (sel, 1.0) ? T_ACCENT : (yes (hov1) ? T_TEXT : T_TEXT_DIM)));
+	ui_text_c ((x + w0), y, w1, h, l1);
+	if (yes (ui_clicked (x, y, w0, h))) {
+		return 0.0;
+	}
+	if (yes (ui_clicked ((x + w0), y, w1, h))) {
+		return 1.0;
+	}
+	return sel;
+}
+
+double ui_draw_top ()
+{
+	double s = 0, h = 0, y = 0, gw = 0, gx = 0, aw = 0, ax = 0, lab = 0, bw = 0, cw = 0, mw = 0, x = 0, full = 0, D = 0;
+	s = ui_pt (1.0);
+	h = ui_pt (22.0);
+	y = ui_pt (6.0);
+	gw = ui_pt (24.0);
+	gx = (((*gfx_w) - ui_pt (12.0)) - gw);
+	lab = (same (Display_Mode, 2.0) ? lit (349) : (yes (Show_PreEQ) ? lit (350) : lit (351)));
+	(void) ({  double* t_1730[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_1730); });
+	aw = ({ double t_1731 = ui_text_w (lab); (t_1731 + ui_pt (16.0)); });
+	ax = ((((gx - ui_pt (8.0)) - gw) - ui_pt (8.0)) - aw);
+	ui_top_ax = ax;
+	ui_top_aw = aw;
+	ui_top_gx = gx;
+	ui_top_gw = gw;
+	ui_top_y = y;
+	ui_top_h = h;
+	if (yes (ui_button (ax, y, aw, h, lab, (same (ui_popup, 4.0) ? 1.0 : 0.0)))) {
+		ui_popup = 4.0;
+		ui_pop_skip = 1.0;
+		ui_block = 1.0;
+		ui_pop_x = ax;
+		ui_pop_y = y;
+		ui_pop_w = aw;
+	}
+	ui_proc_label (s_ui_prl, (((*gfx_w) < ui_pt (860.0)) ? 1.0 : 0.0));
+	ui_bar_pw = ({ double t_1732 = ui_text_w (s_ui_prl); (t_1732 + ui_pt (30.0)); });
+	ui_bar_px = ((ax - ui_pt (8.0)) - ui_bar_pw);
+	ui_bar_py = y;
+	ui_bar_ph = h;
+	ui_help (ui_bar_px, y, ui_bar_pw, h, lit (352));
+	if (yes (ui_dropdown (ui_bar_px, y, ui_bar_pw, h, s_ui_prl, (same (ui_popup, 11.0) ? 1.0 : 0.0)))) {
+		ui_popup = 11.0;
+		ui_pop_skip = 1.0;
+		ui_block = 1.0;
+		ui_pop_x = ui_bar_px;
+		ui_pop_y = y;
+		ui_pop_w = ui_bar_pw;
+	}
+	ui_top_iw = ({ double t_1733 = ui_text_w (lit (133)); (t_1733 + ui_pt (16.0)); });
+	ui_top_ix = ((ui_bar_px - ui_pt (8.0)) - ui_top_iw);
+	if (yes (ui_button (ui_top_ix, y, ui_top_iw, h, lit (133), (same (ui_popup, 10.0) ? 1.0 : 0.0)))) {
+		ui_popup = 10.0;
+		ui_pop_skip = 1.0;
+		ui_block = 1.0;
+		ui_pop_x = ui_top_ix;
+		ui_pop_y = y;
+		ui_pop_w = ui_top_iw;
+	}
+	ui_msd_label (s_ui_mdl);
+	ui_top_dw = ({ double t_1734 = ui_text_w (s_ui_mdl); (t_1734 + ui_pt (16.0)); });
+	ui_top_dx = ((ui_top_ix - ui_pt (8.0)) - ui_top_dw);
+	if (ui_top_dx > ui_pt (150.0)) {
+		ui_help (ui_top_dx, y, ui_top_dw, h, lit (353));
+		if (yes (ui_button (ui_top_dx, y, ui_top_dw, h, s_ui_mdl, (yes (MSD_On) ? 1.0 : 0.0)))) {
+			ui_popup = 20.0;
+			ui_pop_skip = 1.0;
+			ui_block = 1.0;
+			ui_pop_x = ui_top_dx;
+			ui_pop_y = y;
+			ui_pop_w = ui_top_dw;
+		}
+		if (same (ui_popup, 20.0) && !yes (MSD_On)) {
+			ui_col (T_ACCENT_BORDER);
+			(void) ({ double t_1735 = (ui_top_dw - 1.0); double t_1736 = (h - 1.0); double t_1737 = ui_pt (5.0); double t_1738 = 1.0; double* t_1739[] = {&ui_top_dx, &y, &t_1735, &t_1736, &t_1737, &t_1738}; api (A_gfx_roundrect, 6, t_1739); });
+		}
+	}
+	ui_msr_label (s_ui_mrl);
+	ui_top_rw = ({ double t_1740 = ui_text_w (s_ui_mrl); (t_1740 + ui_pt (16.0)); });
+	ui_top_rx = ((ui_top_dx - ui_pt (8.0)) - ui_top_rw);
+	if ((ui_top_dx > ui_pt (150.0)) && (ui_top_rx > ui_pt (150.0))) {
+		ui_help (ui_top_rx, y, ui_top_rw, h, lit (354));
+		if (yes (ui_button (ui_top_rx, y, ui_top_rw, h, s_ui_mrl, (yes (MSR_On) ? 1.0 : 0.0)))) {
+			ui_popup = 21.0;
+			ui_pop_skip = 1.0;
+			ui_block = 1.0;
+			ui_pop_x = ui_top_rx;
+			ui_pop_y = y;
+			ui_pop_w = ui_top_rw;
+		}
+		if (same (ui_popup, 21.0) && !yes (MSR_On)) {
+			ui_col (T_ACCENT_BORDER);
+			(void) ({ double t_1741 = (ui_top_rw - 1.0); double t_1742 = (h - 1.0); double t_1743 = ui_pt (5.0); double t_1744 = 1.0; double* t_1745[] = {&ui_top_rx, &y, &t_1741, &t_1742, &t_1743, &t_1744}; api (A_gfx_roundrect, 6, t_1745); });
+		}
+	} else {
+		ui_top_rx = (-100000.0);
+	}
+	bw = ui_pt (24.0);
+	cw = ({ double t_1746 = ui_text_w (lit (355)); (t_1746 + ui_pt (14.0)); });
+	mw = ({ double t_1747 = ({ double t_1748 = ({ double t_1749 = ui_text_w (lit (231)); double t_1750 = ui_text_w (lit (356)); most (t_1749, t_1750); }); double t_1751 = ui_text_w (lit (357)); most (t_1748, t_1751); }); (t_1747 + ui_pt (14.0)); });
+	x = (((ui_top_rx > ui_pt (150.0)) ? ui_top_rx : ((ui_top_dx > ui_pt (150.0)) ? ui_top_dx : ui_top_ix)) - ui_pt (14.0));
+	ui_hdr_left = (x + ui_pt (14.0));
+	full = ((((((((x - mw) - ui_pt (4.0)) - cw) - ui_pt (4.0)) - (2.0 * bw)) - ui_pt (2.0)) > (most (ui_hdr_end, ui_pt (60.0)) + ui_pt (10.0))) ? 1.0 : 0.0);
+	if (yes (full) || (((x - (2.0 * bw)) - ui_pt (2.0)) > (most (ui_hdr_end, ui_pt (60.0)) + ui_pt (10.0)))) {
+		if (yes (full)) {
+			x -= mw;
+			ui_help (x, y, mw, h, lit (358));
+			if (yes (({ double t_1752 = x; double t_1753 = y; double t_1754 = mw; double t_1755 = h; double t_1756 = (({ double t_1757 = time_precise (); (t_1757 < ui_ab_mt); }) ? s_ui_ab_ml : lit (231)); ui_button (t_1752, t_1753, t_1754, t_1755, t_1756, 0.0); }))) {
+				D = ab_match ();
+				if (same (D, 1000.0)) {
+					(void) ({ double t_1758 = s_ui_ab_ml; double t_1759 = lit (356); double* t_1760[] = {&t_1758, &t_1759}; api (A_strcpy, 2, t_1760); });
+				} else {
+					(void) ({ double t_1761 = s_ui_ab_ml; double t_1762 = lit (264); double t_1763 = ui_fmt_db (s_any39, D); double* t_1764[] = {&t_1761, &t_1762, &t_1763}; api (A_sprintf, 3, t_1764); });
+				}
+				ui_ab_mt = (time_precise () + 2.0);
+			}
+			x -= (ui_pt (4.0) + cw);
+			ui_help (x, y, cw, h, lit (359));
+			if (yes (ui_button (x, y, cw, h, lit (355), 0.0))) {
+				ab_copy ();
+			}
+			x -= ui_pt (4.0);
+		}
+		x -= bw;
+		ui_help (x, y, bw, h, lit (360));
+		if (yes (ui_button (x, y, bw, h, lit (103), (same (AB_Cur, 1.0) ? 1.0 : 0.0)))) {
+			ab_switch (1.0);
+		}
+		x -= (ui_pt (2.0) + bw);
+		ui_help (x, y, bw, h, lit (361));
+		if (yes (ui_button (x, y, bw, h, lit (101), (same (AB_Cur, 0.0) ? 1.0 : 0.0)))) {
+			ab_switch (0.0);
+		}
+	}
+	if (yes (ui_icon_button (gx, y, gw, h, 5.0, (same (ui_popup, 5.0) ? 1.0 : 0.0)))) {
+		ui_popup = 5.0;
+		ui_pop_skip = 1.0;
+		ui_block = 1.0;
+		ui_pop_x = gx;
+		ui_pop_y = y;
+		ui_pop_w = gw;
+	}
+	if (yes (ui_button (((gx - ui_pt (8.0)) - gw), y, gw, h, lit (129), (yes (ui_help_on) ? 1.0 : 0.0)))) {
+		ui_help_on = (!yes (ui_help_on) ? 1.0 : 0.0);
+	}
+	return ({  double* t_1765[] = {&FONT_BASE}; api (A_gfx_setfont, 1, t_1765); });
+}
+
+/*
+ * Bottom toolbar
+ */
+// ReEQ3: the Processing button's text, and the pan field's value
+double ui_proc_label (double lab, double short_)
+{
+	if (same (Proc_Mode, 3.0)) {
+		(void) ({ double t_1766 = (yes (short_) ? lit (362) : lit (363)); double* t_1767[] = {&lab, &t_1766}; api (A_strcpy, 2, t_1767); });
+	} else if (same (Proc_Mode, 2.0)) {
+		(void) ({ double t_1768 = (yes (short_) ? lit (364) : lit (365)); double t_1769 = (same (LP_Res, 0.0) ? lit (366) : (same (LP_Res, 1.0) ? lit (367) : (same (LP_Res, 2.0) ? lit (368) : lit (369)))); double* t_1770[] = {&lab, &t_1768, &t_1769}; api (A_sprintf, 3, t_1770); });
+	} else if (yes (Proc_Mode)) {
+		(void) ({ double t_1771 = (yes (short_) ? lit (370) : lit (371)); double t_1772 = (same (LP_Res, 0.0) ? lit (366) : (same (LP_Res, 1.0) ? lit (367) : (same (LP_Res, 2.0) ? lit (368) : lit (369)))); double* t_1773[] = {&lab, &t_1771, &t_1772}; api (A_sprintf, 3, t_1773); });
+	} else {
+		(void) ({ double t_1774 = (yes (short_) ? lit (372) : lit (373)); double* t_1775[] = {&lab, &t_1774}; api (A_strcpy, 2, t_1775); });
+	}
+	if (Character > 0.0) {
+		(void) ({ double t_1776 = (same (Character, 1.0) ? lit (374) : lit (375)); double* t_1777[] = {&lab, &t_1776}; api (A_strcat, 2, t_1777); });
+	}
+	return lab;
+}
+
+/*
+ * Dropdown style button showing label and a chevron. Returns 1 when clicked.
+ */
+double ui_dropdown (double x, double y, double w, double h, double label, double open)
+{
+	double hov = 0;
+	hov = ui_hover (x, y, w, h);
+	if (yes (open)) {
+		ui_box (x, y, w, h, ui_pt (5.0), T_ACCENT_FILL, 1.0, T_ACCENT_BORDER);
+	} else {
+		ui_box (x, y, w, h, ui_pt (5.0), (yes (hov) ? T_CONTROL_HOVER : T_CONTROL), 1.0, T_BORDER);
+	}
+	(void) ({  double* t_1778[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_1778); });
+	ui_col (T_TEXT);
+	ui_text_l ((x + ui_pt (9.0)), y, h, label);
+	ui_col ((yes (open) ? T_ACCENT : T_TEXT_FAINT));
+	ui_chevron ((x + (w - ui_pt (11.0))), (y + (h * 0.5)), ui_pt (3.0), (yes (open) ? (-1.0) : 1.0));
+	return ui_clicked (x, y, w, h);
+}
+
+// Cincel: the M/S delay's header label, and setting its time (its popover is further down)
+double ui_msd_label (double dst)
+{
+	double a = 0;
+	a = fabs (MSD_Time);
+	if (!yes (MSD_On)) {
+		return ({ double t_1779 = lit (376); double* t_1780[] = {&dst, &t_1779}; api (A_strcpy, 2, t_1780); });
+	}
+	if (same (a, 0.0)) {
+		return ({ double t_1781 = lit (377); double* t_1782[] = {&dst, &t_1781}; api (A_strcpy, 2, t_1782); });
+	}
+	return ({ double t_1783 = ((a < 1.0) ? lit (378) : lit (379)); double t_1784 = ((MSD_Time > 0.0) ? lit (312) : lit (310)); double* t_1785[] = {&dst, &t_1783, &t_1784, &a}; api (A_sprintf, 4, t_1785); });
+}
+
+// Cincel: the M/S rotation's button: its name, or both angles while it is on
+double ui_msr_label (double dst)
+{
+	if (!yes (MSR_On)) {
+		return ({ double t_1786 = lit (380); double* t_1787[] = {&dst, &t_1786}; api (A_strcpy, 2, t_1787); });
+	}
+	return ({ double t_1788 = lit (381); double t_1789 = ui_fmt_deg (s_any40, MSR_Mid); double t_1790 = ui_fmt_deg (s_any41, MSR_Side); double* t_1791[] = {&dst, &t_1788, &t_1789, &t_1790}; api (A_sprintf, 4, t_1791); });
+}
+
+// Level match: Out moves so this set changes the level as much as the other does. Needs both measured.
+// Returns the change in dB, or 1000 when one of them hasn't been heard yet.
+double ab_match ()
+{
+	double Q = 0, D = 0;
+	if ((m (AB_R + 0.0) > 0.0) && (m (AB_R + 1.0) > 0.0)) {
+		Q = least (most ((m (AB_R + (1.0 - AB_Cur)) / m (AB_R + AB_Cur)), 0.004), 250.0);
+		D = (least (most ((Gain + (3.0 * (log (Q) / log (2.0)))), (-136.0)), 30.0) - Gain);
+		Gain += D;
+		gainDb = power (2.0, (Gain / 6.0));
+		Q = power (2.0, (D / 3.0));
+		ab_so *= Q;
+		m (AB_R + AB_Cur) *= Q;
+		0.0 /* slider_automate */;
+		return (D * 20.0) * (log10 (2.0) / 6.0);
+	}
+	return 1000.0;
+}
+
+// This set's settings into the other
+double ab_copy ()
+{
+	ab_xfer (AB_Cur, 1.0);
+	ab_xfer ((1.0 - AB_Cur), 1.0);
+	m (AB_R + (1.0 - AB_Cur)) = m (AB_R + AB_Cur);
+	return 0.0 /* sliderchange */;
+}
+
+double ab_xfer (double slot, double wr)
+{
+	double P = 0;
+	P = (AB_MEM + (slot * AB_SZ));
+	P = ab_arr (P, Band_Enabled, wr);
+	P = ab_arr (P, Band_Group, wr);
+	P = ab_arr (P, Band_Type, wr);
+	P = ab_arr (P, Band_Frequency, wr);
+	P = ab_arr (P, Band_Gain, wr);
+	P = ab_arr (P, Band_Q, wr);
+	P = ab_arr (P, Band_Slope, wr);
+	P = ab_arr (P, Band_Dynamic_Range, wr);
+	P = ab_arr (P, Band_Dyn_On, wr);
+	P = ab_arr (P, Band_Dyn_Thresh, wr);
+	P = ab_arr (P, Band_Dyn_Ratio, wr);
+	P = ab_arr (P, Band_Dyn_Attack, wr);
+	P = ab_arr (P, Band_Dyn_Release, wr);
+	P = ab_arr (P, Band_Dyn_Auto, wr);
+	P = ab_arr (P, Band_Dyn_Source, wr);
+	P = ab_arr (P, Band_Dyn_Link, wr);
+	P = ab_arr (P, Band_Dyn_DetFreq, wr);
+	P = ab_arr (P, Band_Dyn_DetWidth, wr);
+	P = ab_arr (P, Band_GainQ, wr);
+	P = ab_arr (P, Band_Dyn_AutoThr, wr);
+	P = ab_arr (P, Band_Spectral, wr);
+	P = ab_arr (P, Band_SpecDensity, wr);
+	P = ab_arr (P, Band_SpecTilt, wr);
+	if (yes (wr)) {
+		m (P + 0.0) = Gain;
+		m (P + 1.0) = Scale;
+		m (P + 2.0) = MLGain;
+		m (P + 3.0) = SRGain;
+		return m (AB_HAS + slot) = 1.0;
+	}
+	Gain = m (P + 0.0);
+	Scale = m (P + 1.0);
+	MLGain = m (P + 2.0);
+	SRGain = m (P + 3.0);
+	gainDb = power (2.0, (Gain / 6.0));
+	gainML = power (2.0, (MLGain / 6.0));
+	gainSR = power (2.0, (SRGain / 6.0));
+	slider_last_scale = Scale;
+	flag_filter_update_all ();
+	filters_to_sliders ();
+	select_node_clear ();
+	selected_node = (-1.0);
+	return EQM_ApN = 0.0;
+}
+
+/*
+ * Top right: analyzer menu and the settings menu
+ */
+/*
+ * ReEQ3 A/B. ab_xfer copies the bands' settings and the four gains between the plugin's variables and
+ * a set in AB_MEM (wr: into the set).
+ */
+double ab_arr (double P, double a, double wr)
+{
+	if (yes (wr)) {
+		memcpy (P, a, NUM_BANDS);
+	} else {
+		memcpy (a, P, NUM_BANDS);
+	}
+	return P + NUM_BANDS;
+}
+
+// To the other set: this one is kept; the other's settings come in, or, the first time, it starts as
+// a copy of this one. The level measurement starts again.
+double ab_switch (double slot)
+{
+	if (!same (slot, AB_Cur)) {
+		ab_xfer (AB_Cur, 1.0);
+		if (yes (m (AB_HAS + slot))) {
+			ab_xfer (slot, 0.0);
+		} else {
+			ab_xfer (slot, 1.0);
+			m (AB_R + slot) = m (AB_R + AB_Cur);
+		}
+		AB_Cur = slot;
+		ab_t = 0.0;
+		return 0.0 /* sliderchange */;
+	}
+	return 0;
+}
+
+double ui_icon_button (double x, double y, double w, double h, double kind, double style)
+{
+	ui_help_icon (x, y, w, h, kind);
+	ui_icon_button_draw (x, y, w, h, kind, style, ui_hover (x, y, w, h));
+	return ui_clicked (x, y, w, h);
+}
+
+// Icon buttons, by their icon
+double ui_help_icon (double x, double y, double w, double h, double kind)
+{
+	if (yes (ui_help_on) && yes (ui_in (x, y, w, h))) {
+		return ui_help (x, y, w, h, (same (kind, 1.0) ? lit (382) : (same (kind, 2.0) ? lit (383) : (same (kind, 3.0) ? lit (384) : (same (kind, 4.0) ? lit (385) : (same (kind, 5.0) ? lit (386) : (same (kind, 6.0) ? lit (387) : ((same (kind, 7.0) || same (kind, 8.0)) ? lit (388) : (same (kind, 10.0) ? lit (389) : lit (1))))))))));
+	}
+	return 0;
+}
+
+/*
+ * Icon button. style as ui_button. Returns 1 when clicked.
+ */
+double ui_icon_button_draw (double x, double y, double w, double h, double kind, double style, double hov)
+{
+	ui_button_draw (x, y, w, h, lit (1), style, hov);
+	ui_col ((same (style, 1.0) ? T_ACCENT : ((same (style, 2.0) && yes (hov)) ? T_DANGER : (yes (hov) ? T_TEXT : T_TEXT_SECONDARY))));
+	return ui_icon (kind, (x + (w * 0.5)), (y + (h * 0.5)));
+}
+
+/*
+ * Icons in a 14pt box centred on cx, cy, in the current colour.
+ * 1 solo, 2 bypass, 3 duplicate, 4 delete, 5 settings, 6 ear (the dynamics detector's Listen),
+ * 7 linked and 8 unlinked (the detector's link to its band)
+ */
+double ui_icon (double kind, double cx, double cy)
+{
+	double s = 0, w = 0, k = 0, a = 0, ex = 0, ey = 0, x1 = 0, y1_ = 0;
+	s = ui_pt (1.0);
+	w = (1.4 * s);
+	if (same (kind, 1.0)) {
+		ui_thick_arc (cx, (cy + (1.0 * s)), (5.0 * s), ((-0.5) * 3.141592653589793), (0.5 * 3.141592653589793), w);
+		ui_thick_line ((cx - (5.0 * s)), (cy + (1.0 * s)), (cx - (5.0 * s)), (cy + (2.5 * s)), w);
+		ui_thick_line ((cx + (5.0 * s)), (cy + (1.0 * s)), (cx + (5.0 * s)), (cy + (2.5 * s)), w);
+		(void) ({ double t_1792 = (cx - (5.5 * s)); double t_1793 = (cy + (1.5 * s)); double t_1794 = (2.5 * s); double t_1795 = (4.0 * s); double t_1796 = 1.0; double* t_1797[] = {&t_1792, &t_1793, &t_1794, &t_1795, &s, &t_1796}; api (A_gfx_roundrect, 6, t_1797); });
+		return ({ double t_1798 = (cx + (3.0 * s)); double t_1799 = (cy + (1.5 * s)); double t_1800 = (2.5 * s); double t_1801 = (4.0 * s); double t_1802 = 1.0; double* t_1803[] = {&t_1798, &t_1799, &t_1800, &t_1801, &s, &t_1802}; api (A_gfx_roundrect, 6, t_1803); });
+	}
+	if (same (kind, 2.0)) {
+		ui_thick_arc (cx, (cy + (0.8 * s)), (4.5 * s), (0.22 * 3.141592653589793), (1.78 * 3.141592653589793), w);
+		return ui_thick_line (cx, (cy - (5.2 * s)), cx, (cy - (0.3 * s)), w);
+	}
+	if (same (kind, 3.0)) {
+		(void) ({ double t_1804 = (cx - (2.5 * s)); double t_1805 = (cy - (2.5 * s)); double t_1806 = (8.0 * s); double t_1807 = (8.0 * s); double t_1808 = (1.5 * s); double t_1809 = 1.0; double* t_1810[] = {&t_1804, &t_1805, &t_1806, &t_1807, &t_1808, &t_1809}; api (A_gfx_roundrect, 6, t_1810); });
+		ui_thick_line ((cx + (2.5 * s)), (cy - (2.5 * s)), (cx + (2.5 * s)), (cy - (5.0 * s)), w);
+		ui_thick_line ((cx + (2.5 * s)), (cy - (5.5 * s)), (cx - (5.0 * s)), (cy - (5.5 * s)), w);
+		ui_thick_line ((cx - (5.5 * s)), (cy - (5.5 * s)), (cx - (5.5 * s)), (cy + (2.0 * s)), w);
+		return ui_thick_line ((cx - (5.5 * s)), (cy + (2.5 * s)), (cx - (3.0 * s)), (cy + (2.5 * s)), w);
+	}
+	if (same (kind, 4.0)) {
+		ui_thick_line ((cx - (5.0 * s)), (cy - (3.5 * s)), (cx + (5.0 * s)), (cy - (3.5 * s)), w);
+		ui_thick_line ((cx - (1.5 * s)), (cy - (3.5 * s)), (cx - (1.5 * s)), (cy - (5.0 * s)), w);
+		ui_thick_line ((cx - (1.5 * s)), (cy - (5.0 * s)), (cx + (1.5 * s)), (cy - (5.0 * s)), w);
+		ui_thick_line ((cx + (1.5 * s)), (cy - (5.0 * s)), (cx + (1.5 * s)), (cy - (3.5 * s)), w);
+		ui_thick_line ((cx - (3.5 * s)), (cy - (3.5 * s)), (cx - (2.9 * s)), (cy + (5.0 * s)), w);
+		ui_thick_line ((cx - (2.9 * s)), (cy + (5.0 * s)), (cx + (2.9 * s)), (cy + (5.0 * s)), w);
+		return ui_thick_line ((cx + (2.9 * s)), (cy + (5.0 * s)), (cx + (3.5 * s)), (cy - (3.5 * s)), w);
+	}
+	if (same (kind, 5.0)) {
+		ui_thick_arc (cx, cy, (2.2 * s), 0.0, (2.0 * 3.141592653589793), w);
+		k = 0.0;
+		for (int t_1811 = times (8.0); t_1811 > 0; --t_1811) {
+			a = (k * (3.141592653589793 / 4.0));
+			ui_thick_line ((cx + ((3.7 * s) * sin (a))), (cy - ((3.7 * s) * cos (a))), (cx + ((5.5 * s) * sin (a))), (cy - ((5.5 * s) * cos (a))), w);
+			k += 1.0;
+		}
+		return 0;
+	}
+	if (same (kind, 6.0)) {
+		ex = (cx + (0.5 * s));
+		ey = (cy - (1.5 * s));
+		a = (2.62 * 3.141592653589793);
+		ui_thick_arc (ex, ey, (4.5 * s), (1.5 * 3.141592653589793), a, w);
+		x1 = (ex + ((4.5 * s) * sin (a)));
+		y1_ = (ey - ((4.5 * s) * cos (a)));
+		ui_thick_line (x1, y1_, (cx + (1.8 * s)), (cy + (3.2 * s)), w);
+		ui_thick_line ((cx + (1.8 * s)), (cy + (3.2 * s)), (cx - (0.6 * s)), (cy + (5.4 * s)), w);
+		ui_thick_line ((cx - (0.6 * s)), (cy + (5.4 * s)), (cx - (2.8 * s)), (cy + (4.6 * s)), w);
+		return ui_thick_arc (ex, ey, (2.0 * s), (1.5 * 3.141592653589793), (2.4 * 3.141592653589793), w);
+	}
+	if (same (kind, 7.0) || same (kind, 8.0)) {
+		k = (same (kind, 7.0) ? 0.0 : (1.5 * s));
+		a = floor ((2.5 * s));
+		(void) ({ double t_1812 = floor (((cx - (6.5 * s)) - k)); double t_1813 = floor ((cy - (2.5 * s))); double t_1814 = floor ((8.0 * s)); double t_1815 = floor ((5.0 * s)); double t_1816 = 1.0; double* t_1817[] = {&t_1812, &t_1813, &t_1814, &t_1815, &a, &t_1816}; api (A_gfx_roundrect, 6, t_1817); });
+		(void) ({ double t_1818 = (floor (((cx - (6.5 * s)) - k)) + 1.0); double t_1819 = (floor ((cy - (2.5 * s))) + 1.0); double t_1820 = (floor ((8.0 * s)) - 2.0); double t_1821 = (floor ((5.0 * s)) - 2.0); double t_1822 = (a - 1.0); double t_1823 = 1.0; double* t_1824[] = {&t_1818, &t_1819, &t_1820, &t_1821, &t_1822, &t_1823}; api (A_gfx_roundrect, 6, t_1824); });
+		(void) ({ double t_1825 = floor (((cx - (1.5 * s)) + k)); double t_1826 = floor ((cy - (2.5 * s))); double t_1827 = floor ((8.0 * s)); double t_1828 = floor ((5.0 * s)); double t_1829 = 1.0; double* t_1830[] = {&t_1825, &t_1826, &t_1827, &t_1828, &a, &t_1829}; api (A_gfx_roundrect, 6, t_1830); });
+		return ({ double t_1831 = (floor (((cx - (1.5 * s)) + k)) + 1.0); double t_1832 = (floor ((cy - (2.5 * s))) + 1.0); double t_1833 = (floor ((8.0 * s)) - 2.0); double t_1834 = (floor ((5.0 * s)) - 2.0); double t_1835 = (a - 1.0); double t_1836 = 1.0; double* t_1837[] = {&t_1831, &t_1832, &t_1833, &t_1834, &t_1835, &t_1836}; api (A_gfx_roundrect, 6, t_1837); });
+	}
+	if (same (kind, 9.0)) {
+		ui_thick_arc ((cx + (0.5 * s)), (cy + (0.5 * s)), (4.5 * s), (1.5 * 3.141592653589793), (2.8 * 3.141592653589793), w);
+		ex = (cx - (4.0 * s));
+		ey = (cy + (0.5 * s));
+		return ({ double t_1838 = (ex - (2.6 * s)); double t_1839 = (ey - (0.6 * s)); double t_1840 = (ex + (2.6 * s)); double t_1841 = (ey - (0.6 * s)); double t_1842 = (ey + (2.8 * s)); double* t_1843[] = {&t_1838, &t_1839, &t_1840, &t_1841, &ex, &t_1842}; api (A_gfx_triangle, 6, t_1843); });
+	}
+	if (same (kind, 10.0)) {
+		ui_thick_line ((cx - (4.0 * s)), (cy - (4.0 * s)), (cx + (4.0 * s)), (cy + (4.0 * s)), w);
+		return ui_thick_line ((cx - (4.0 * s)), (cy + (4.0 * s)), (cx + (4.0 * s)), (cy - (4.0 * s)), w);
+	}
+	return 0;
+}
+
+double ui_draw_panel ()
+{
+	double s = 0, b = 0, t = 0, x = 0, y = 0, w = 0, h = 0, hy = 0, hh = 0, lab = 0, sw = 0, sx = 0, gw2 = 0, gx2 = 0, rx = 0, ib = 0, k = 0, n = 0, i = 0, cx = 0, cy = 0, sP = 0, v = 0, rv = 0, cut = 0, dimg = 0, dimq = 0, val = 0, unit = 0, done = 0, orig = 0, f = 0, dx = 0, dw = 0, hl = 0, dyn = 0, le = 0, hnarrow = 0;
+	s = ui_pt (1.0);
+	b = selected_node;
+	t = m (Band_Type + b);
+	x = panel_x;
+	y = panel_y;
+	w = panel_w;
+	h = panel_h;
+	cut = ui_is_cut (t);
+	ui_cola (T_PANEL, 1.0);
+	ui_fill_rrect (x, y, w, h, (8.0 * s));
+	ui_cola (T_BORDER, 1.0);
+	(void) ({ double t_1844 = (w - 1.0); double t_1845 = (h - 1.0); double t_1846 = (8.0 * s); double t_1847 = 1.0; double* t_1848[] = {&x, &y, &t_1844, &t_1845, &t_1846, &t_1847}; api (A_gfx_roundrect, 6, t_1848); });
+	ui_cola (T_BORDER_HOVER, 1.0);
+	(void) ({ double t_1849 = (x + (8.0 * s)); double t_1850 = (x + (w - (8.0 * s))); double t_1851 = 1.0; double* t_1852[] = {&t_1849, &y, &t_1850, &y, &t_1851}; api (A_gfx_line, 5, t_1852); });
+	hy = (y + (6.0 * s));
+	hh = (24.0 * s);
+	ui_band_col (b);
+	(void) ({ double t_1853 = (x + (21.0 * s)); double t_1854 = (y + (18.0 * s)); double t_1855 = (9.0 * s); double t_1856 = 1.0; double t_1857 = 1.0; double* t_1858[] = {&t_1853, &t_1854, &t_1855, &t_1856, &t_1857}; api (A_gfx_circle, 5, t_1858); });
+	(void) ({  double* t_1859[] = {&FONT_EMPH}; api (A_gfx_setfont, 1, t_1859); });
+	ui_col (T_BADGE_TEXT);
+	(void) ({ double t_1860 = (x + (21.0 * s)); double t_1861 = (y + (18.0 * s)); double t_1862 = ({ double t_1863 = s_any42; double t_1864 = lit (81); double t_1865 = (b + 1.0); double* t_1866[] = {&t_1863, &t_1864, &t_1865}; api (A_sprintf, 3, t_1866); }); ui_text_at (t_1860, t_1861, t_1862); });
+	lab = s_any43;
+	ui_shape_label (lab, b);
+	(void) ({  double* t_1867[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_1867); });
+	sw = ({ double t_1868 = ui_text_w (lab); (t_1868 + (33.0 * s)); });
+	sx = (x + (38.0 * s));
+	ui_help (sx, hy, sw, hh, lit (390));
+	if (yes (ui_dropdown (sx, hy, sw, hh, lab, (same (ui_popup, 1.0) ? 1.0 : 0.0)))) {
+		ui_popup = 1.0;
+		ui_pop_skip = 1.0;
+		ui_block = 1.0;
+		ui_pop_x = sx;
+		ui_pop_y = hy;
+		ui_pop_w = sw;
+	}
+	(void) ({  double* t_1869[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_1869); });
+	gw2 = ({ double t_1870 = ui_text_w (ui_group_name (m (Band_Group + b))); (t_1870 + (33.0 * s)); });
+	gx2 = ((sx + sw) + (8.0 * s));
+	ui_help (gx2, hy, gw2, hh, lit (391));
+	if (yes (ui_dropdown (gx2, hy, gw2, hh, ui_group_name (m (Band_Group + b)), (same (ui_popup, 2.0) ? 1.0 : 0.0)))) {
+		ui_popup = 2.0;
+		ui_pop_skip = 1.0;
+		ui_block = 1.0;
+		ui_pop_x = gx2;
+		ui_pop_y = hy;
+		ui_pop_w = gw2;
+	}
+	if (same (t, FILTER_PEAK)) {
+		dx = ((gx2 + gw2) + (8.0 * s));
+		(void) ({  double* t_1871[] = {&FONT_BODY_B}; api (A_gfx_setfont, 1, t_1871); });
+		dw = ({ double t_1872 = ui_text_w (lit (155)); (t_1872 + (18.0 * s)); });
+		if (yes (ui_button (dx, hy, dw, hh, lit (155), (yes (m (Band_GainQ + b)) ? 1.0 : 0.0)))) {
+			m (Band_GainQ + b) = (!yes (m (Band_GainQ + b)) ? 1.0 : 0.0);
+			flag_filter_update (b);
+			notify_dyn_state (b);
+		}
+		gx2 += (dw + (8.0 * s));
+	}
+	if (((same (t, FILTER_LOW_CUT) || same (t, FILTER_LOW_CUT_BUTTERWORTH)) || same (t, FILTER_HIGH_CUT)) || same (t, FILTER_HIGH_CUT_BUTTERWORTH)) {
+		dx = ((gx2 + gw2) + (8.0 * s));
+		(void) ({  double* t_1873[] = {&FONT_BODY_B}; api (A_gfx_setfont, 1, t_1873); });
+		dw = ({ double t_1874 = ui_text_w (lit (392)); (t_1874 + (18.0 * s)); });
+		ui_help (dx, hy, dw, hh, lit (393));
+		if (yes (ui_button (dx, hy, dw, hh, lit (392), (yes (m (Band_Brick + b)) ? 1.0 : 0.0)))) {
+			m (Band_Brick + b) = (!yes (m (Band_Brick + b)) ? 1.0 : 0.0);
+			flag_filter_update (b);
+			notify_dyn_state (b);
+		}
+		gx2 += (dw + (8.0 * s));
+	}
+	if (same (Proc_Mode, 2.0) && !same (t, FILTER_ALL_PASS)) {
+		dx = ((gx2 + gw2) + (8.0 * s));
+		(void) ({  double* t_1875[] = {&FONT_BODY_B}; api (A_gfx_setfont, 1, t_1875); });
+		dw = ({ double t_1876 = ui_text_w (lit (394)); (t_1876 + (18.0 * s)); });
+		ui_help (dx, hy, dw, hh, lit (395));
+		if (yes (ui_button (dx, hy, dw, hh, lit (394), (yes (m (Band_Lin + b)) ? 1.0 : 0.0)))) {
+			m (Band_Lin + b) = (!yes (m (Band_Lin + b)) ? 1.0 : 0.0);
+			flag_filter_update (b);
+			notify_dyn_state (b);
+		}
+		gx2 += (dw + (8.0 * s));
+	}
+	dx = ((gx2 + gw2) + (8.0 * s));
+	(void) ({  double* t_1877[] = {&FONT_BODY_B}; api (A_gfx_setfont, 1, t_1877); });
+	dw = ({ double t_1878 = ui_text_w (lit (396)); (t_1878 + (18.0 * s)); });
+	ui_help (dx, hy, dw, hh, lit (397));
+	if (yes (ui_button (dx, hy, dw, hh, lit (396), (((m (Band_Char + b) > 0.0) || !same (m (Band_Ofs + b), 0.0)) ? 1.0 : 0.0)))) {
+		ui_popup = 12.0;
+		ui_pop_skip = 1.0;
+		ui_block = 1.0;
+		ui_pop_x = dx;
+		ui_pop_y = hy;
+		ui_pop_w = dw;
+	}
+	gx2 += (dw + (8.0 * s));
+	le = (gx2 + gw2);
+	if (yes (band_dyn_capable (t))) {
+		dx = ((gx2 + gw2) + (8.0 * s));
+		ui_col (T_BORDER);
+		(void) ({ double t_1879 = (hy + (3.0 * s)); double t_1880 = (hy + (hh - (3.0 * s))); double t_1881 = 0.0; double* t_1882[] = {&dx, &t_1879, &dx, &t_1880, &t_1881}; api (A_gfx_line, 5, t_1882); });
+		dx += (8.0 * s);
+		(void) ({  double* t_1883[] = {&FONT_BODY_B}; api (A_gfx_setfont, 1, t_1883); });
+		dw = ({ double t_1884 = ui_text_w (lit (157)); (t_1884 + (18.0 * s)); });
+		if (yes (ui_button (dx, hy, dw, hh, lit (157), (yes (m (Band_Dyn_On + b)) ? 1.0 : 0.0)))) {
+			m (Band_Dyn_On + b) = (!yes (m (Band_Dyn_On + b)) ? 1.0 : 0.0);
+			flag_filter_update (b);
+			filters_to_sliders ();
+			notify_touched_dyn (b, 0.0);
+		}
+		le = (dx + dw);
+		if (yes (m (Band_Dyn_On + b))) {
+			dx += (dw + (6.0 * s));
+			(void) ({  double* t_1885[] = {&FONT_BODY_B}; api (A_gfx_setfont, 1, t_1885); });
+			dw = ({ double t_1886 = ui_text_w (lit (159)); (t_1886 + (18.0 * s)); });
+			if (yes (ui_button (dx, hy, dw, hh, lit (159), (yes (m (Band_Spectral + b)) ? 1.0 : 0.0)))) {
+				m (Band_Spectral + b) = (!yes (m (Band_Spectral + b)) ? 1.0 : 0.0);
+				flag_filter_update (b);
+				notify_dyn_state (b);
+			}
+			le = (dx + dw);
+		}
+		if (yes (m (Band_Dyn_On + b)) && yes (ui_dyn_panel)) {
+			dx += (dw + (6.0 * s));
+			(void) ({  double* t_1887[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_1887); });
+			dw = ({ double t_1888 = ui_text_w (lit (398)); (t_1888 + (33.0 * s)); });
+			ui_help (dx, hy, dw, hh, lit (399));
+			if (yes (({ double t_1889 = dx; double t_1890 = hy; double t_1891 = dw; double t_1892 = hh; double t_1893 = (same (m (Band_Dyn_Source + b), 0.0) ? lit (398) : ({ double t_1894 = s_any44; double t_1895 = lit (279); double* t_1896[] = {&t_1894, &t_1895, &m (Band_Dyn_Source + b)}; api (A_sprintf, 3, t_1896); })); double t_1897 = (same (ui_popup, 7.0) ? 1.0 : 0.0); ui_dropdown (t_1889, t_1890, t_1891, t_1892, t_1893, t_1897); }))) {
+				ui_popup = 7.0;
+				ui_pop_skip = 1.0;
+				ui_block = 1.0;
+				ui_pop_x = dx;
+				ui_pop_y = hy;
+				ui_pop_w = dw;
+			}
+			dx += (dw + (6.0 * s));
+			if (yes (ui_icon_button (dx, hy, (26.0 * s), hh, (yes (m (Band_Dyn_Link + b)) ? 7.0 : 8.0), (yes (m (Band_Dyn_Link + b)) ? 1.0 : 0.0)))) {
+				if (yes (m (Band_Dyn_Link + b))) {
+					dyn_unlink (b);
+				} else {
+					m (Band_Dyn_Link + b) = 1.0;
+				}
+				flag_filter_update (b);
+				notify_dyn_state (b);
+			}
+			dx += ((26.0 * s) + (6.0 * s));
+			if (yes (ui_icon_button (dx, hy, (26.0 * s), hh, 6.0, (same (Dyn_Listen, b) ? 1.0 : 0.0)))) {
+				Dyn_Listen = (same (Dyn_Listen, b) ? (-1.0) : b);
+				if ((Dyn_Listen >= 0.0) && !same (listen_node, (-1.0))) {
+					listen_node = (-1.0);
+					flag_filter_update (b);
+				}
+			}
+			le = (dx + (26.0 * s));
+		}
+	}
+	rx = (x + (w - (10.0 * s)));
+	hnarrow = (((le + (8.0 * s)) > (rx - (220.0 * s))) ? 1.0 : 0.0);
+	if (!yes (hnarrow)) {
+		if (yes (ui_text_button ((rx - (22.0 * s)), hy, (22.0 * s), hh, lit (162)))) {
+			done = 0.0;
+			for (int t_1898 = LOOPS; t_1898 > 0; --t_1898) {
+				selected_node += 1.0;
+				if (selected_node >= NUM_BANDS) {
+					selected_node = 0.0;
+				}
+				if (!same (m (Band_Enabled + selected_node), BAND_STATE_OFF)) {
+					if (!same (listen_node, (-1.0))) {
+						listen_node = selected_node;
+					}
+					if (Dyn_Listen >= 0.0) {
+						Dyn_Listen = selected_node;
+					}
+					done = 1.0;
+				}
+				if (!!yes (done)) { break; }
+			}
+			ui_select_only (selected_node);
+			flag_filter_update (selected_node);
+			filters_to_sliders ();
+		}
+		n = 0.0;
+		k = 0.0;
+		i = 0.0;
+		for (int t_1899 = times (NUM_BANDS); t_1899 > 0; --t_1899) {
+			if (!same (m (Band_Enabled + i), BAND_STATE_OFF)) {
+				n += 1.0;
+				if (i <= b) {
+					k += 1.0;
+				}
+			}
+			i += 1.0;
+		}
+		(void) ({  double* t_1900[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_1900); });
+		ui_col (T_TEXT_SECONDARY);
+		(void) ({ double t_1901 = (rx - (58.0 * s)); double t_1902 = hy; double t_1903 = (36.0 * s); double t_1904 = hh; double t_1905 = ({ double t_1906 = s_any45; double t_1907 = lit (400); double* t_1908[] = {&t_1906, &t_1907, &k, &n}; api (A_sprintf, 4, t_1908); }); ui_text_c (t_1901, t_1902, t_1903, t_1904, t_1905); });
+		if (yes (ui_text_button ((rx - (80.0 * s)), hy, (22.0 * s), hh, lit (161)))) {
+			done = 0.0;
+			for (int t_1909 = LOOPS; t_1909 > 0; --t_1909) {
+				selected_node -= 1.0;
+				if (selected_node < 0.0) {
+					selected_node = (NUM_BANDS - 1.0);
+				}
+				if (!same (m (Band_Enabled + selected_node), BAND_STATE_OFF)) {
+					if (!same (listen_node, (-1.0))) {
+						listen_node = selected_node;
+					}
+					if (Dyn_Listen >= 0.0) {
+						Dyn_Listen = selected_node;
+					}
+					done = 1.0;
+				}
+				if (!!yes (done)) { break; }
+			}
+			ui_select_only (selected_node);
+			flag_filter_update (selected_node);
+			filters_to_sliders ();
+		}
+		ui_col (T_BORDER);
+		(void) ({ double t_1910 = (rx - (86.0 * s)); double t_1911 = (hy + (3.0 * s)); double t_1912 = (rx - (86.0 * s)); double t_1913 = (hy + (hh - (3.0 * s))); double t_1914 = 0.0; double* t_1915[] = {&t_1910, &t_1911, &t_1912, &t_1913, &t_1914}; api (A_gfx_line, 5, t_1915); });
+	}
+	ib = (yes (hnarrow) ? rx : (rx - (92.0 * s)));
+	if (yes (ui_icon_button ((ib - (26.0 * s)), hy, (26.0 * s), hh, 4.0, 2.0))) {
+		m (Band_Enabled + b) = BAND_STATE_OFF;
+		listen_node = (-1.0);
+		flag_filter_update (b);
+		filters_to_sliders ();
+		orig = b;
+		done = 0.0;
+		for (int t_1916 = LOOPS; t_1916 > 0; --t_1916) {
+			selected_node += 1.0;
+			if (selected_node >= NUM_BANDS) {
+				selected_node = 0.0;
+			}
+			if (!same (m (Band_Enabled + selected_node), BAND_STATE_OFF)) {
+				done = 1.0;
+			} else if (same (selected_node, orig)) {
+				selected_node = (-1.0);
+				done = 1.0;
+			}
+			if (!!yes (done)) { break; }
+		}
+		ui_select_only (selected_node);
+	}
+	if (same (selected_node, b)) {
+		if (yes (ui_icon_button ((ib - (60.0 * s)), hy, (26.0 * s), hh, 3.0, 0.0))) {
+			f = 0.0;
+			for (int t_1917 = LOOPS; t_1917 > 0; --t_1917) {
+				if (!(!same (m (Band_Enabled + f), BAND_STATE_OFF) && (f < NUM_BANDS))) { break; }
+				f += 1.0;
+			}
+			if (f < NUM_BANDS) {
+				duplicate_band (f, b);
+				selected_node = f;
+				ui_select_only (f);
+			}
+		}
+		if (yes (ui_icon_button ((ib - (94.0 * s)), hy, (26.0 * s), hh, 2.0, (same (m (Band_Enabled + b), BAND_STATE_DISABLED) ? 1.0 : 0.0)))) {
+			m (Band_Enabled + b) = (same (m (Band_Enabled + b), BAND_STATE_DISABLED) ? BAND_STATE_ENABLED : BAND_STATE_DISABLED);
+			flag_filter_update (b);
+			filters_to_sliders ();
+		}
+		if (yes (ui_icon_button ((ib - (128.0 * s)), hy, (26.0 * s), hh, 1.0, (same (listen_node, b) ? 1.0 : 0.0)))) {
+			listen_node = (same (listen_node, b) ? (-1.0) : b);
+			if (!same (listen_node, (-1.0))) {
+				Dyn_Listen = (-1.0);
+			}
+			flag_filter_update (b);
+			filters_to_sliders ();
+		}
+	}
+	ui_col (T_BORDER_SUBTLE);
+	(void) ({ double t_1918 = (x + (12.0 * s)); double t_1919 = (y + (36.0 * s)); double t_1920 = (x + (w - (12.0 * s))); double t_1921 = (y + (36.0 * s)); double t_1922 = 0.0; double* t_1923[] = {&t_1918, &t_1919, &t_1920, &t_1921, &t_1922}; api (A_gfx_line, 5, t_1923); });
+	b = selected_node;
+	if (b >= 0.0) {
+		t = m (Band_Type + b);
+		cut = ui_is_cut (t);
+		dyn = (((yes (ui_dyn_panel) && yes (m (Band_Dyn_On + b))) && yes (band_dyn_capable (t))) ? 1.0 : 0.0);
+		if (yes (dyn)) {
+			hl = (x + (w - ((yes (m (Band_Spectral + b)) ? 419.0 : 327.0) * s)));
+			sP = least (most ((((hl - x) - (131.0 * s)) * 0.5), (76.0 * s)), (116.0 * s));
+			cx = ((hl - (60.0 * s)) - sP);
+		} else {
+			cx = (x + (w * 0.5));
+			sP = (116.0 * s);
+		}
+		cy = (y + (91.0 * s));
+		ui_dial_hx = (sP * 0.5);
+		dial_freq.x = (cx - sP);
+		dial_freq.y = cy;
+		dial_freq.r = (29.0 * s);
+		rv = freq_to_per (m (Band_Frequency + b), 1.0);
+		if (same (ui_popup, 0.0) && !yes (ui_block)) {
+			v = handle_number_dial (dial_freq, rv);
+			if (!same (v, rv)) {
+				sv_put (SV_FREQ, b, per_to_freq (v, 1.0));
+			}
+		}
+		f = m (Band_Frequency + b);
+		val = s_any46;
+		if (f < 1000.0) {
+			(void) ({ double t_1924 = ((f < 100.0) ? lit (401) : lit (402)); double* t_1925[] = {&val, &t_1924, &f}; api (A_sprintf, 3, t_1925); });
+		} else {
+			(void) ({ double t_1926 = ((f < 10000.0) ? lit (403) : lit (401)); double t_1927 = (f / 1000.0); double* t_1928[] = {&val, &t_1926, &t_1927}; api (A_sprintf, 3, t_1928); });
+		}
+		ui_dial_face ((cx - sP), cy, lit (164), freq_to_per (f, 1.0), 0.0, 0.0, 0.0, val, ((f < 1000.0) ? lit (285) : lit (404)));
+		if (yes (cut)) {
+			dial_gain.x = (-100000.0);
+			dial_slope.x = cx;
+			dial_slope.y = cy;
+			dial_slope.r = (29.0 * s);
+			if (!yes (dial_slope.drag)) {
+				ui_slope_acc = (m (Band_Slope + b) / 19.0);
+			}
+			if (same (ui_popup, 0.0) && !yes (ui_block)) {
+				ui_slope_acc = handle_number_dial (dial_slope, ui_slope_acc);
+				rv = (least (most (ui_slope_acc, 0.0), 1.0) * 19.0);
+				if (!yes (band ((*mouse_cap), 8.0))) {
+					rv = ((ui_slope_chip (t, ui_slope_index_t (t, rv)) / 6.0) - 1.0);
+				}
+				if (fabs ((rv - m (Band_Slope + b))) > 0.001) {
+					set_node_slope (b, rv);
+					filters_to_sliders ();
+				}
+			}
+			(void) ({ double t_1929 = cx; double t_1930 = cy; double t_1931 = lit (166); double t_1932 = (m (Band_Slope + b) / 19.0); double t_1933 = ui_slope_text (s_any47, m (Band_Slope + b)); double t_1934 = lit (405); ui_dial_face (t_1929, t_1930, t_1931, t_1932, 0.0, 0.0, 0.0, t_1933, t_1934); });
+		} else {
+			dial_slope.x = (-100000.0);
+			dial_gain.x = cx;
+			dial_gain.y = cy;
+			dial_gain.r = (29.0 * s);
+			dimg = ui_gain_inert (t);
+			rv = (((m (Band_Gain + b) / BAND_GAIN_MAX) + 1.0) * 0.5);
+			if ((!yes (dimg) && same (ui_popup, 0.0)) && !yes (ui_block)) {
+				v = handle_number_dial (dial_gain, rv);
+				if (!same (v, rv)) {
+					sv_put (SV_GAIN, b, ((same (t, FILTER_PHASE_ROT) ? 180.0 : BAND_GAIN_MAX) * ((2.0 * v) - 1.0)));
+				}
+			}
+			if (same (t, FILTER_PHASE_ROT)) {
+				(void) ({ double t_1935 = cx; double t_1936 = cy; double t_1937 = lit (406); double t_1938 = (((m (Band_Gain + b) / BAND_GAIN_MAX) + 1.0) * 0.5); double t_1939 = dimg; double t_1940 = ui_fmt_deg (s_any48, rot_band_deg (b)); double t_1941 = lit (1); ui_dial_face (t_1935, t_1936, t_1937, t_1938, 1.0, 0.0, t_1939, t_1940, t_1941); });
+			} else {
+				(void) ({ double t_1942 = cx; double t_1943 = cy; double t_1944 = lit (168); double t_1945 = (((m (Band_Gain + b) / BAND_GAIN_MAX) + 1.0) * 0.5); double t_1946 = dimg; double t_1947 = ui_fmt_db (s_any49, m (Band_Gain + b)); double t_1948 = lit (283); ui_dial_face (t_1942, t_1943, t_1944, t_1945, 1.0, 0.0, t_1946, t_1947, t_1948); });
+			}
+		}
+		dimq = ui_q_inert (b);
+		dial_q.x = (yes (dimq) ? (-100000.0) : (cx + sP));
+		dial_q.y = cy;
+		dial_q.r = (29.0 * s);
+		rv = q_to_per (m (Band_Q + b), 1.0);
+		if ((!yes (dimq) && same (ui_popup, 0.0)) && !yes (ui_block)) {
+			v = handle_number_dial (dial_q, rv);
+			if (!same (v, rv)) {
+				sv_put (SV_Q, b, per_to_q (v, 1.0));
+			}
+		}
+		if (same (t, FILTER_PHASE_ROT)) {
+			f = rot_full_hz (b);
+			(void) ({ double t_1949 = (cx + sP); double t_1950 = cy; double t_1951 = lit (407); double t_1952 = freq_to_per (least (most (f, min_freq), max_freq), 1.0); double t_1953 = ((f < 1000.0) ? ({ double t_1954 = s_any50; double t_1955 = lit (402); double* t_1956[] = {&t_1954, &t_1955, &f}; api (A_sprintf, 3, t_1956); }) : ({ double t_1957 = s_any51; double t_1958 = lit (403); double t_1959 = (f / 1000.0); double* t_1960[] = {&t_1957, &t_1958, &t_1959}; api (A_sprintf, 3, t_1960); })); double t_1961 = ((f < 1000.0) ? lit (285) : lit (404)); ui_dial_face (t_1949, t_1950, t_1951, t_1952, 0.0, 0.0, 1.0, t_1953, t_1961); });
+		} else {
+			(void) ({ double t_1962 = (cx + sP); double t_1963 = cy; double t_1964 = (yes (cut) ? lit (171) : lit (170)); double t_1965 = q_to_per (m (Band_Q + b), 1.0); double t_1966 = dimq; double t_1967 = ({ double t_1968 = s_any52; double t_1969 = lit (403); double* t_1970[] = {&t_1968, &t_1969, &m (Band_Q + b)}; api (A_sprintf, 3, t_1970); }); double t_1971 = lit (1); ui_dial_face (t_1962, t_1963, t_1964, t_1965, 0.0, 0.0, t_1966, t_1967, t_1971); });
+		}
+		if (yes (dyn)) {
+			ui_draw_dyn_block (b, hl, y, (x + w));
+		}
+		if (same (ui_popup, 1.0)) {
+			ui_draw_shape_pop (b);
+		} else if (same (ui_popup, 2.0)) {
+			ui_draw_stereo_pop (b);
+		} else if (same (ui_popup, 7.0) && yes (dyn)) {
+			ui_draw_dyn_source_pop (b);
+		} else if (same (ui_popup, 12.0)) {
+			ui_draw_fx_pop (b);
+		}
+	} else {
+		ui_popup = 0.0;
+	}
+	return ({  double* t_1972[] = {&FONT_BASE}; api (A_gfx_setfont, 1, t_1972); });
+}
+
+// The shape's name with its slope where it has one that isn't the default
+double ui_shape_label (double lab, double b)
+{
+	double t = 0;
+	t = m (Band_Type + b);
+	if (yes (ui_is_cut (t)) && yes (m (Band_Brick + b))) {
+		(void) ({ double t_1973 = lit (408); double t_1974 = ui_shape_name (t); double* t_1975[] = {&lab, &t_1973, &t_1974}; api (A_sprintf, 3, t_1975); });
+	} else if (yes (ui_is_cut (t)) || (yes (ui_has_slope (t)) && (fabs ((m (Band_Slope + b) - ui_slope_default (t))) > 0.001))) {
+		(void) ({ double t_1976 = lit (409); double t_1977 = ui_shape_name (t); double t_1978 = ui_slope_text (s_any53, m (Band_Slope + b)); double* t_1979[] = {&lab, &t_1976, &t_1977, &t_1978}; api (A_sprintf, 4, t_1979); });
+	} else {
+		(void) ({ double t_1980 = ui_shape_name (t); double* t_1981[] = {&lab, &t_1980}; api (A_strcpy, 2, t_1981); });
+	}
+	return lab;
+}
+
+double ui_shape_name (double t)
+{
+	if (same (t, 0.0)) {
+		return lit (410);
+	}
+	if (same (t, 1.0)) {
+		return lit (411);
+	}
+	if (same (t, 2.0)) {
+		return lit (412);
+	}
+	if (same (t, 3.0)) {
+		return lit (413);
+	}
+	if (same (t, 4.0)) {
+		return lit (414);
+	}
+	if (same (t, 5.0)) {
+		return lit (415);
+	}
+	if (same (t, 6.0)) {
+		return lit (416);
+	}
+	if (same (t, 7.0)) {
+		return lit (417);
+	}
+	if (same (t, 8.0)) {
+		return lit (418);
+	}
+	if (same (t, 9.0)) {
+		return lit (419);
+	}
+	if (same (t, 10.0)) {
+		return lit (420);
+	}
+	if (same (t, 11.0)) {
+		return lit (421);
+	}
+	if (same (t, 12.0)) {
+		return lit (422);
+	}
+	if (same (t, 13.0)) {
+		return lit (423);
+	}
+	if (same (t, 15.0)) {
+		return lit (424);
+	}
+	return lit (425);
+}
+
+// The default slope step of a shape: 12 dB/oct for bells, shelves and the tilt shelf
+double ui_slope_default (double t)
+{
+	return 1.0;
+}
+
+// A slope's text: whole numbers, or one decimal for a fractional slope
+double ui_slope_text (double s, double k)
+{
+	double db = 0;
+	db = (6.0 * (k + 1.0));
+	if (fabs ((db - floor ((db + 0.5)))) < 0.05) {
+		return ({ double t_1982 = lit (81); double t_1983 = floor ((db + 0.5)); double* t_1984[] = {&s, &t_1982, &t_1983}; api (A_sprintf, 3, t_1984); });
+	}
+	return ({ double t_1985 = lit (401); double* t_1986[] = {&s, &t_1985, &db}; api (A_sprintf, 3, t_1986); });
+}
+
+double ui_group_name (double g)
+{
+	if (same (g, 0.0)) {
+		return lit (426);
+	}
+	if (same (g, 1.0)) {
+		return lit (310);
+	}
+	if (same (g, 2.0)) {
+		return lit (312);
+	}
+	if (same (g, 3.0)) {
+		return lit (309);
+	}
+	return lit (311);
+}
+
+/*
+ * Unlink a band's detection: the first time, its detector node starts at the band, as wide as a bell's
+ * bandwidth (two octaves for a shelf); after that it returns to where it was
+ */
+double dyn_unlink (double b)
+{
+	double Q = 0;
+	m (Band_Dyn_Link + b) = 0.0;
+	if (m (Band_Dyn_DetWidth + b) <= 0.0) {
+		m (Band_Dyn_DetFreq + b) = least (most (m (Band_Frequency + b), 20.0), least (20000.0, (0.45 * srate)));
+		Q = most (m (Band_Q + b), 0.1);
+		return m (Band_Dyn_DetWidth + b) = (same (m (Band_Type + b), FILTER_PEAK) ? least (most (((2.0 / log (2.0)) * log (((1.0 / (2.0 * Q)) + sqrt (((1.0 / ((4.0 * Q) * Q)) + 1.0))))), 0.25), 8.0) : 2.0);
+	}
+	return 0;
+}
+
+/*
+ * Text-only button, such as the band navigation chevrons
+ */
+double ui_text_button (double x, double y, double w, double h, double label)
+{
+	double hov = 0;
+	ui_help_label (x, y, w, h, label);
+	hov = ui_hover (x, y, w, h);
+	(void) ({  double* t_1987[] = {&FONT_EMPH}; api (A_gfx_setfont, 1, t_1987); });
+	ui_col ((yes (hov) ? T_TEXT : T_TEXT_SECONDARY));
+	ui_text_c (x, y, w, h, label);
+	return ui_clicked (x, y, w, h);
+}
+
+/*
+ * Convert frequency to slider %
+ */
+double freq_to_per (double freq, double range)
+{
+	return range * (log ((freq / min_freq)) / freq_log_max);
+}
+
+/*
+ * Handle the number style button
+ */
+template <class S> double handle_number_dial (S& self, double val)
+{
+	double md = 0, mouse_speed = 0;
+	self.v = val;
+	if (((same (button_focus, (-1.0)) || same (button_focus, self.x)) && same (node_drag_mode, 0.0)) && same (box_region_drag_mode, 0.0)) {
+		if (yes (band ((*mouse_cap), 1.0)) && !yes (self.drag)) {
+			if (yes (is_mouse_number_dial (self))) {
+				self.drag = 1.0;
+				handle_number_dial_oldy = (*mouse_y);
+				(*gfx_x) = (self.x / 2.0);
+				(*gfx_y) = (self.y / 2.0);
+				button_focus = self.x;
+			}
+		} else if (!yes (band ((*mouse_cap), 1.0))) {
+			self.drag = 0.0;
+			button_focus = (-1.0);
+		}
+		if (yes (self.drag)) {
+			if (yes (band ((*mouse_cap), 16.0))) {
+				mouse_speed = 12.0;
+			} else {
+				mouse_speed = 1.0;
+			}
+			md = (((*mouse_y) - handle_number_dial_oldy) / mouse_speed);
+			if (md > 0.0) {
+				self.v -= (0.01 * fabs ((md * 0.5)));
+			}
+			if (md < 0.0) {
+				self.v += (0.01 * fabs ((md * 0.5)));
+			}
+			if (self.v < 0.0) {
+				self.v = 0.0;
+			}
+			if (self.v > 1.0) {
+				self.v = 1.0;
+			}
+			handle_number_dial_oldy = (*mouse_y);
+		}
+	}
+	return self.v;
+}
+
+/*
+ * Convert slider % to frequency
+ */
+double per_to_freq (double x, double range)
+{
+	return min_freq * exp ((freq_log_max * (x / range)));
+}
+
+/*
+ * A dial with its small caps label above and value below. Drawing only.
+ */
+double ui_dial_face (double cx, double cy, double label, double v, double bipolar, double nd, double dim, double val, double unit)
+{
+	double s = 0, w1 = 0, w2 = 0, x = 0, a = 0;
+	s = ui_pt (1.0);
+	ui_help_label ((cx - (34.0 * s)), (cy - (50.0 * s)), (68.0 * s), (102.0 * s), label);
+	a = (yes (dim) ? 0.35 : 1.0);
+	(void) ({  double* t_1988[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_1988); });
+	ui_col_a (T_TEXT_DIM, a);
+	ui_text_c ((cx - (60.0 * s)), (cy - (50.0 * s)), (120.0 * s), (12.0 * s), label);
+	ui_dial (cx, cy, v, bipolar, nd, dim);
+	(void) ({  double* t_1989[] = {&FONT_EMPH}; api (A_gfx_setfont, 1, t_1989); });
+	w1 = ui_text_w (val);
+	(void) ({  double* t_1990[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_1990); });
+	w2 = ((({  double* t_1992[] = {&unit}; api (A_strlen, 1, t_1992); }) > 0.0) ? ({ double t_1991 = ui_text_w (unit); (t_1991 + (3.0 * s)); }) : 0.0);
+	x = (cx - ((w1 + w2) * 0.5));
+	(void) ({  double* t_1993[] = {&FONT_EMPH}; api (A_gfx_setfont, 1, t_1993); });
+	ui_col_a (T_TEXT, a);
+	ui_text_l (x, (cy + (34.0 * s)), (16.0 * s), val);
+	if (({  double* t_1994[] = {&unit}; api (A_strlen, 1, t_1994); }) > 0.0) {
+		(void) ({  double* t_1995[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_1995); });
+		ui_col_a (T_TEXT_DIM, a);
+		ui_text_l (((x + w1) + (3.0 * s)), (cy + (34.0 * s)), (16.0 * s), unit);
+	}
+	return (*gfx_a) = 1.0;
+}
+
+/*
+ * Machined dial. v is 0..1; bipolar fills from the centre; nd > 1 draws that many detent dots;
+ * dim draws it inactive.
+ */
+double ui_dial (double cx, double cy, double v, double bipolar, double nd, double dim)
+{
+	double s = 0, a0 = 0, a1 = 0, t0 = 0, t1 = 0, i = 0, n = 0, t = 0, rr = 0, k = 0, th = 0, x = 0, y = 0, cur = 0;
+	s = ui_pt (1.0);
+	cx = (floor (cx) + 0.5);
+	cy = (floor (cy) + 0.5);
+	ui_mix = (yes (dim) ? 0.65 : 0.0);
+	(*gfx_a) = 1.0;
+	if (nd > 1.0) {
+		cur = floor (((v * (nd - 1.0)) + 0.5));
+		k = 0.0;
+		for (int t_1996 = times (nd); t_1996 > 0; --t_1996) {
+			th = ((0.75 * 3.141592653589793) + ((1.5 * 3.141592653589793) * (k / (nd - 1.0))));
+			x = (cx + ((32.2 * s) * cos (th)));
+			y = (cy + ((32.2 * s) * sin (th)));
+			if (same (k, cur)) {
+				if (yes (ui_dial_accent)) {
+					ui_col (T_ACCENT);
+				} else {
+					ui_band_col (selected_node);
+				}
+				(void) ({ double t_1997 = (1.6 * s); double t_1998 = 1.0; double t_1999 = 1.0; double* t_2000[] = {&x, &y, &t_1997, &t_1998, &t_1999}; api (A_gfx_circle, 5, t_2000); });
+			} else {
+				ui_col (T_DIAL_EDGE);
+				(void) ({ double t_2001 = (1.2 * s); double t_2002 = 1.0; double t_2003 = 1.0; double* t_2004[] = {&x, &y, &t_2001, &t_2002, &t_2003}; api (A_gfx_circle, 5, t_2004); });
+			}
+			k += 1.0;
+		}
+	}
+	ui_col (T_DIAL_TRACK);
+	ui_thick_arc (cx, cy, (29.0 * s), (1.25 * 3.141592653589793), (2.75 * 3.141592653589793), (2.0 * s));
+	if (yes (bipolar)) {
+		t0 = least (0.5, v);
+		t1 = most (0.5, v);
+	} else {
+		t0 = 0.0;
+		t1 = v;
+	}
+	if ((t1 - t0) > 0.004) {
+		if (yes (ui_dial_accent)) {
+			ui_col (T_ACCENT);
+		} else {
+			ui_band_col (selected_node);
+		}
+		ui_thick_arc (cx, cy, (29.0 * s), ((1.25 * 3.141592653589793) + ((1.5 * 3.141592653589793) * t0)), ((1.25 * 3.141592653589793) + ((1.5 * 3.141592653589793) * t1)), (2.0 * s));
+	}
+	ui_col (T_DIAL_RIM);
+	(void) ({ double t_2005 = (21.0 * s); double t_2006 = 1.0; double t_2007 = 1.0; double* t_2008[] = {&cx, &cy, &t_2005, &t_2006, &t_2007}; api (A_gfx_circle, 5, t_2008); });
+	n = 10.0;
+	i = 0.0;
+	for (int t_2009 = times (n); t_2009 > 0; --t_2009) {
+		t = (i / n);
+		rr = ((20.0 * s) * (1.0 - (t * 0.85)));
+		ui_col_mix (T_DIAL_FACE, T_DIAL_FACE_LIT, t, 1.0);
+		(void) ({ double t_2010 = (cx - ((3.2 * s) * t)); double t_2011 = (cy - ((5.6 * s) * t)); double t_2012 = 1.0; double t_2013 = 1.0; double* t_2014[] = {&t_2010, &t_2011, &rr, &t_2012, &t_2013}; api (A_gfx_circle, 5, t_2014); });
+		i += 1.0;
+	}
+	ui_col (T_DIAL_EDGE);
+	(void) ({ double t_2015 = (19.5 * s); double t_2016 = 0.0; double t_2017 = 1.0; double* t_2018[] = {&cx, &cy, &t_2015, &t_2016, &t_2017}; api (A_gfx_circle, 5, t_2018); });
+	th = ((0.75 * 3.141592653589793) + ((1.5 * 3.141592653589793) * v));
+	ui_col (T_DIAL_SHADOW);
+	ui_thick_line (((cx + ((7.0 * s) * cos (th))) + (0.8 * s)), ((cy + ((7.0 * s) * sin (th))) + (0.8 * s)), ((cx + ((16.0 * s) * cos (th))) + (0.8 * s)), ((cy + ((16.0 * s) * sin (th))) + (0.8 * s)), (2.4 * s));
+	ui_col (T_DIAL_POINTER);
+	ui_thick_line ((cx + ((7.0 * s) * cos (th))), (cy + ((7.0 * s) * sin (th))), (cx + ((16.0 * s) * cos (th))), (cy + ((16.0 * s) * sin (th))), (2.0 * s));
+	return ui_mix = 0.0;
+}
+
+// From token t0's colour toward t1's by f (0..1), faded by ui_mix, at alpha a times t0's
+double ui_col_mix (double t0, double t1, double f, double a)
+{
+	double i = 0, j = 0, D = 0, v = 0;
+	i = (t0 * 4.0);
+	j = (t1 * 4.0);
+	D = (T_TILE * 4.0);
+	v = (m (Pal + i) + ((m (Pal + j) - m (Pal + i)) * f));
+	(*gfx_r) = ((v + ((m (Pal + D) - v) * ui_mix)) / 255.0);
+	v = (m (Pal + (i + 1.0)) + ((m (Pal + (j + 1.0)) - m (Pal + (i + 1.0))) * f));
+	(*gfx_g) = ((v + ((m (Pal + (D + 1.0)) - v) * ui_mix)) / 255.0);
+	v = (m (Pal + (i + 2.0)) + ((m (Pal + (j + 2.0)) - m (Pal + (i + 2.0))) * f));
+	(*gfx_b) = ((v + ((m (Pal + (D + 2.0)) - v) * ui_mix)) / 255.0);
+	return (*gfx_a) = (a * m (Pal + (i + 3.0)));
+}
+
+/*
+ * A dynamic band's block, to the right of its dials from the hairline at hl to the panel's right edge
+ * xr: Threshold, Ratio and Range over Attack, Release and Timing, then the meter
+ */
+double ui_draw_dyn_block (double b, double hl, double y, double xr)
+{
+	double s = 0, gx = 0, cw = 0, r1 = 0, r2 = 0, v = 0, nv = 0, a = 0, auto_ = 0, lr = 0;
+	s = ui_pt (1.0);
+	ui_col (T_BORDER_SUBTLE);
+	(void) ({ double t_2019 = (y + (46.0 * s)); double t_2020 = (y + (136.0 * s)); double t_2021 = 0.0; double* t_2022[] = {&hl, &t_2019, &hl, &t_2020, &t_2021}; api (A_gfx_line, 5, t_2022); });
+	gx = (hl + (12.0 * s));
+	cw = (92.0 * s);
+	r1 = (y + (68.0 * s));
+	r2 = (y + (116.0 * s));
+	auto_ = m (Band_Dyn_Auto + b);
+	ui_dyn_shown = 1.0;
+	ui_dyn_gx = gx;
+	ui_dyn_cw = cw;
+	ui_dyn_r1 = r1;
+	ui_dyn_r2 = r2;
+	v = (1.0 - (m (Band_Dyn_Thresh + b) / DYN_THRESH_MIN));
+	if (yes (m (Band_Spectral + b)) && yes (m (Band_SpecMode + b))) {
+		nv = ({ double t_2023 = gx; double t_2024 = r1; double t_2025 = cw; double t_2026 = lit (427); double t_2027 = v; double t_2028 = ({ double t_2029 = s_any54; double t_2030 = lit (401); double t_2031 = (v * 24.0); double* t_2032[] = {&t_2029, &t_2030, &t_2031}; api (A_sprintf, 3, t_2032); }); double t_2033 = lit (283); ui_dyn_cell (0.0, t_2023, t_2024, t_2025, t_2026, t_2027, 0.0, 0.0, 0.0, t_2028, t_2033); });
+		if (!same (nv, v)) {
+			sv_put (SV_THRESH, b, (DYN_THRESH_MIN * (1.0 - nv)));
+		}
+	} else if (yes (m (Band_Dyn_AutoThr + b))) {
+		ui_dyn_cell (0.0, gx, r1, cw, lit (173), (1.0 - ((m (Band_Dyn_AutoLvl + b) + DYN_AUTO_OFS) / DYN_THRESH_MIN)), 0.0, 1.0, 1.0, lit (317), lit (1));
+	} else {
+		nv = ({ double t_2034 = gx; double t_2035 = r1; double t_2036 = cw; double t_2037 = lit (173); double t_2038 = v; double t_2039 = ui_fmt_db (s_any55, m (Band_Dyn_Thresh + b)); double t_2040 = lit (283); ui_dyn_cell (0.0, t_2034, t_2035, t_2036, t_2037, t_2038, 0.0, 0.0, 0.0, t_2039, t_2040); });
+		if (!same (nv, v)) {
+			sv_put (SV_THRESH, b, (DYN_THRESH_MIN * (1.0 - nv)));
+		}
+	}
+	if (!(yes (m (Band_Spectral + b)) && yes (m (Band_SpecMode + b)))) {
+		a = floor ((gx + ((13.0 * s) - (8.0 * s))));
+		lr = floor ((r1 + (15.0 * s)));
+		nv = ui_hover (a, lr, (16.0 * s), (12.0 * s));
+		if (yes (m (Band_Dyn_AutoThr + b))) {
+			ui_box (a, lr, (16.0 * s), (12.0 * s), (6.0 * s), T_ACCENT_FILL, 1.0, T_ACCENT_BORDER);
+		} else {
+			ui_box (a, lr, (16.0 * s), (12.0 * s), (6.0 * s), (yes (nv) ? T_CONTROL_HOVER : T_CONTROL), 1.0, (yes (nv) ? T_BORDER_HOVER : T_BORDER));
+		}
+		(void) ({  double* t_2041[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2041); });
+		ui_col ((yes (m (Band_Dyn_AutoThr + b)) ? T_ACCENT : (yes (nv) ? T_TEXT : T_TEXT_DIM)));
+		ui_text_c (a, lr, (16.0 * s), (12.0 * s), lit (101));
+		if (yes (ui_clicked (a, lr, (16.0 * s), (12.0 * s)))) {
+			m (Band_Dyn_AutoThr + b) = (!yes (m (Band_Dyn_AutoThr + b)) ? 1.0 : 0.0);
+			if (yes (m (Band_Dyn_AutoThr + b))) {
+				m (Band_Dyn_AutoLvl + b) = ((m (Band_Dyn_Level + b) > (-100.0)) ? m (Band_Dyn_Level + b) : (m (Band_Dyn_Thresh + b) - DYN_AUTO_OFS));
+			}
+			notify_dyn_state (b);
+		}
+	}
+	lr = log (DYN_RATIO_MAX);
+	v = (log (most (m (Band_Dyn_Ratio + b), 1.0)) / lr);
+	nv = ({ double t_2042 = (gx + cw); double t_2043 = r1; double t_2044 = cw; double t_2045 = lit (175); double t_2046 = v; double t_2047 = ({ double t_2048 = s_any56; double t_2049 = ((m (Band_Dyn_Ratio + b) < 10.0) ? lit (401) : lit (402)); double* t_2050[] = {&t_2048, &t_2049, &m (Band_Dyn_Ratio + b)}; api (A_sprintf, 3, t_2050); }); double t_2051 = lit (292); ui_dyn_cell (1.0, t_2042, t_2043, t_2044, t_2045, t_2046, 0.0, 0.0, 0.0, t_2047, t_2051); });
+	if (!same (nv, v)) {
+		sv_put (SV_RATIO, b, exp ((nv * lr)));
+	}
+	v = (((m (Band_Dynamic_Range + b) / DYN_RANGE_MAX) + 1.0) * 0.5);
+	nv = ({ double t_2052 = (gx + (2.0 * cw)); double t_2053 = r1; double t_2054 = cw; double t_2055 = lit (177); double t_2056 = v; double t_2057 = ui_fmt_db (s_any57, m (Band_Dynamic_Range + b)); double t_2058 = lit (283); ui_dyn_cell (2.0, t_2052, t_2053, t_2054, t_2055, t_2056, 1.0, 0.0, 0.0, t_2057, t_2058); });
+	if (!same (nv, v)) {
+		sv_put (SV_RANGE, b, (DYN_RANGE_MAX * ((2.0 * nv) - 1.0)));
+	}
+	a = (yes (auto_) ? band_dyn_auto_attack (b) : m (Band_Dyn_Attack + b));
+	lr = log ((DYN_ATK_MAX / DYN_ATK_MIN));
+	v = (log ((a / DYN_ATK_MIN)) / lr);
+	nv = ({ double t_2059 = gx; double t_2060 = r2; double t_2061 = cw; double t_2062 = lit (179); double t_2063 = v; double t_2064 = auto_; double t_2065 = auto_; double t_2066 = ui_fmt_ms (s_any58, a); double t_2067 = lit (295); ui_dyn_cell (3.0, t_2059, t_2060, t_2061, t_2062, t_2063, 0.0, t_2064, t_2065, t_2066, t_2067); });
+	if (!yes (auto_) && !same (nv, v)) {
+		sv_put (SV_ATTACK, b, (DYN_ATK_MIN * exp ((nv * lr))));
+	}
+	a = (yes (auto_) ? band_dyn_auto_release (b) : m (Band_Dyn_Release + b));
+	lr = log ((DYN_REL_MAX / DYN_REL_MIN));
+	v = (log ((a / DYN_REL_MIN)) / lr);
+	nv = ({ double t_2068 = (gx + cw); double t_2069 = r2; double t_2070 = cw; double t_2071 = lit (181); double t_2072 = v; double t_2073 = auto_; double t_2074 = auto_; double t_2075 = ui_fmt_ms (s_any59, a); double t_2076 = lit (295); ui_dyn_cell (4.0, t_2068, t_2069, t_2070, t_2071, t_2072, 0.0, t_2073, t_2074, t_2075, t_2076); });
+	if (!yes (auto_) && !same (nv, v)) {
+		sv_put (SV_RELEASE, b, (DYN_REL_MIN * exp ((nv * lr))));
+	}
+	ui_dyn_timing ((gx + (2.0 * cw)), r2, cw, b);
+	if (yes (m (Band_Spectral + b))) {
+		v = (m (Band_SpecDensity + b) / 100.0);
+		nv = ({ double t_2077 = (gx + (3.0 * cw)); double t_2078 = r1; double t_2079 = cw; double t_2080 = lit (183); double t_2081 = v; double t_2082 = ({ double t_2083 = s_any60; double t_2084 = lit (402); double* t_2085[] = {&t_2083, &t_2084, &m (Band_SpecDensity + b)}; api (A_sprintf, 3, t_2085); }); double t_2086 = lit (298); ui_dyn_cell (5.0, t_2077, t_2078, t_2079, t_2080, t_2081, 0.0, 0.0, 0.0, t_2082, t_2086); });
+		if (!same (nv, v)) {
+			m (Band_SpecDensity + b) = floor (((nv * 100.0) + 0.5));
+			notify_dyn_state (b);
+		}
+		a = floor (((gx + (3.0 * cw)) + ((13.0 * s) - (12.0 * s))));
+		lr = floor ((r1 + (15.0 * s)));
+		nv = ui_hover (a, lr, (24.0 * s), (12.0 * s));
+		ui_help (a, lr, (24.0 * s), (12.0 * s), lit (428));
+		if (yes (m (Band_SpecMode + b))) {
+			ui_box (a, lr, (24.0 * s), (12.0 * s), (6.0 * s), T_ACCENT_FILL, 1.0, T_ACCENT_BORDER);
+		} else {
+			ui_box (a, lr, (24.0 * s), (12.0 * s), (6.0 * s), (yes (nv) ? T_CONTROL_HOVER : T_CONTROL), 1.0, (yes (nv) ? T_BORDER_HOVER : T_BORDER));
+		}
+		(void) ({  double* t_2087[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2087); });
+		ui_col ((yes (m (Band_SpecMode + b)) ? T_ACCENT : (yes (nv) ? T_TEXT : T_TEXT_DIM)));
+		ui_text_c (a, lr, (24.0 * s), (12.0 * s), lit (429));
+		if (yes (ui_clicked (a, lr, (24.0 * s), (12.0 * s)))) {
+			m (Band_SpecMode + b) = (!yes (m (Band_SpecMode + b)) ? 1.0 : 0.0);
+			notify_dyn_state (b);
+		}
+		a += (27.0 * s);
+		nv = ui_hover (a, lr, (24.0 * s), (12.0 * s));
+		ui_help (a, lr, (24.0 * s), (12.0 * s), lit (430));
+		if (yes (m (Band_SpecSkew + b))) {
+			ui_box (a, lr, (24.0 * s), (12.0 * s), (6.0 * s), T_ACCENT_FILL, 1.0, T_ACCENT_BORDER);
+		} else {
+			ui_box (a, lr, (24.0 * s), (12.0 * s), (6.0 * s), (yes (nv) ? T_CONTROL_HOVER : T_CONTROL), 1.0, (yes (nv) ? T_BORDER_HOVER : T_BORDER));
+		}
+		(void) ({  double* t_2088[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2088); });
+		ui_col ((yes (m (Band_SpecSkew + b)) ? T_ACCENT : (yes (nv) ? T_TEXT : T_TEXT_DIM)));
+		ui_text_c (a, lr, (24.0 * s), (12.0 * s), lit (431));
+		if (yes (ui_clicked (a, lr, (24.0 * s), (12.0 * s)))) {
+			m (Band_SpecSkew + b) = (!yes (m (Band_SpecSkew + b)) ? 1.0 : 0.0);
+			notify_dyn_state (b);
+		}
+		a = (gx + (3.0 * cw));
+		v = m (Band_SpecTilt + b);
+		nv = ui_hover (a, (r2 - (16.0 * s)), cw, (32.0 * s));
+		if (yes (v)) {
+			ui_box ((a + s), (r2 - (8.0 * s)), (28.0 * s), (16.0 * s), (8.0 * s), T_ACCENT_FILL, 1.0, T_ACCENT_BORDER);
+		} else {
+			ui_box ((a + s), (r2 - (8.0 * s)), (28.0 * s), (16.0 * s), (8.0 * s), T_CONTROL, 1.0, (yes (nv) ? T_BORDER_HOVER : T_BORDER));
+		}
+		ui_col ((yes (v) ? T_ACCENT : T_TEXT_DIM));
+		(void) ({ double t_2089 = (yes (v) ? (a + (21.0 * s)) : (a + (9.0 * s))); double t_2090 = (5.0 * s); double t_2091 = 1.0; double t_2092 = 1.0; double* t_2093[] = {&t_2089, &r2, &t_2090, &t_2091, &t_2092}; api (A_gfx_circle, 5, t_2093); });
+		(void) ({  double* t_2094[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2094); });
+		ui_col (T_TEXT_DIM);
+		ui_text_l ((a + (35.0 * s)), (r2 - (13.0 * s)), (10.0 * s), lit (432));
+		(void) ({  double* t_2095[] = {&FONT_BODY_B}; api (A_gfx_setfont, 1, t_2095); });
+		ui_col ((yes (v) ? T_ACCENT : (yes (nv) ? T_TEXT : T_TEXT_SECONDARY)));
+		ui_text_l ((a + (35.0 * s)), (r2 - (2.0 * s)), (14.0 * s), (yes (v) ? lit (433) : lit (329)));
+		if (yes (ui_clicked (a, (r2 - (16.0 * s)), cw, (32.0 * s)))) {
+			m (Band_SpecTilt + b) = (!yes (v) ? 1.0 : 0.0);
+			notify_dyn_state (b);
+		}
+	}
+	return ui_dyn_meter ((xr - (24.0 * s)), y, b);
+}
+
+/*
+ * One cell of the dynamics grid: a small knob with its label and value beside it. Returns the knob's
+ * new 0..1 value; an inert cell only draws.
+ */
+double ui_dyn_cell (double id, double x, double cy, double w, double label, double v, double bipolar, double grey, double dim, double val, double unit)
+{
+	double s = 0, tx = 0, w1 = 0;
+	s = ui_pt (1.0);
+	ui_help_label (x, (cy - (16.0 * s)), w, (32.0 * s), label);
+	if (!yes (dim)) {
+		v = ui_knob_drag (id, x, (cy - (16.0 * s)), w, (32.0 * s), v);
+	}
+	ui_knob_small ((x + (13.0 * s)), cy, v, bipolar, grey, dim);
+	(*gfx_a) = 1.0;
+	ui_mix = (yes (dim) ? 0.65 : 0.0);
+	tx = (x + (31.0 * s));
+	(void) ({  double* t_2096[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2096); });
+	ui_col (T_TEXT_DIM);
+	ui_text_l (tx, (cy - (13.0 * s)), (10.0 * s), label);
+	(void) ({  double* t_2097[] = {&FONT_BODY_B}; api (A_gfx_setfont, 1, t_2097); });
+	ui_col (T_TEXT);
+	ui_text_l (tx, (cy - (2.0 * s)), (14.0 * s), val);
+	w1 = ui_text_w (val);
+	if (({  double* t_2098[] = {&unit}; api (A_strlen, 1, t_2098); }) > 0.0) {
+		(void) ({  double* t_2099[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2099); });
+		ui_col (T_TEXT_DIM);
+		ui_text_l (((tx + w1) + (2.0 * s)), (cy - (2.0 * s)), (14.0 * s), unit);
+	}
+	ui_mix = 0.0;
+	return v;
+}
+
+/*
+ * Vertical drag over a small knob's cell (id is the cell's number). Shift or Alt drags finely. Returns
+ * the new 0..1 value. (Double clicks are the general mouse code's, as for the dials: a plain one resets,
+ * Alt opens the value stepper.)
+ */
+double ui_knob_drag (double id, double x, double y, double w, double h, double v)
+{
+	if (yes (ui_press) && yes (ui_hover (x, y, w, h))) {
+		ui_kd = id;
+		ui_kd_y = (*mouse_y);
+		button_focus = ((-2.0) - id);
+	} else if (same (ui_kd, id) && yes (band ((*mouse_cap), 1.0))) {
+		v = least (most ((v + ((ui_kd_y - (*mouse_y)) * (yes (band ((*mouse_cap), 24.0)) ? 0.0004 : 0.005))), 0.0), 1.0);
+		ui_kd_y = (*mouse_y);
+	}
+	return v;
+}
+
+/*
+ * Small knob for the dynamics block, 26pt across. v is 0..1; bipolar fills from the centre; the value
+ * arc is the band's colour, or grey; dim draws it inactive.
+ */
+double ui_knob_small (double cx, double cy, double v, double bipolar, double grey, double dim)
+{
+	double s = 0, t0 = 0, t1 = 0, th = 0;
+	s = ui_pt (1.0);
+	cx = (floor (cx) + 0.5);
+	cy = (floor (cy) + 0.5);
+	ui_mix = (yes (dim) ? 0.65 : 0.0);
+	(*gfx_a) = 1.0;
+	ui_col (T_DIAL_TRACK);
+	ui_thick_arc (cx, cy, (12.0 * s), (1.25 * 3.141592653589793), (2.75 * 3.141592653589793), (2.0 * s));
+	if (yes (bipolar)) {
+		t0 = least (0.5, v);
+		t1 = most (0.5, v);
+	} else {
+		t0 = 0.0;
+		t1 = v;
+	}
+	if ((t1 - t0) > 0.004) {
+		if (yes (grey)) {
+			ui_col (T_TEXT_DIM);
+		} else {
+			ui_band_col (selected_node);
+		}
+		ui_thick_arc (cx, cy, (12.0 * s), ((1.25 * 3.141592653589793) + ((1.5 * 3.141592653589793) * t0)), ((1.25 * 3.141592653589793) + ((1.5 * 3.141592653589793) * t1)), (2.0 * s));
+	}
+	ui_col (T_DIAL_RIM);
+	(void) ({ double t_2100 = (9.0 * s); double t_2101 = 1.0; double t_2102 = 1.0; double* t_2103[] = {&cx, &cy, &t_2100, &t_2101, &t_2102}; api (A_gfx_circle, 5, t_2103); });
+	ui_col (T_DIAL_FACE);
+	(void) ({ double t_2104 = (8.0 * s); double t_2105 = 1.0; double t_2106 = 1.0; double* t_2107[] = {&cx, &cy, &t_2104, &t_2105, &t_2106}; api (A_gfx_circle, 5, t_2107); });
+	ui_col (T_DIAL_EDGE);
+	(void) ({ double t_2108 = (8.0 * s); double t_2109 = 0.0; double t_2110 = 1.0; double* t_2111[] = {&cx, &cy, &t_2108, &t_2109, &t_2110}; api (A_gfx_circle, 5, t_2111); });
+	th = ((0.75 * 3.141592653589793) + ((1.5 * 3.141592653589793) * v));
+	ui_col (T_DIAL_POINTER);
+	ui_thick_line ((cx + ((2.5 * s) * cos (th))), (cy + ((2.5 * s) * sin (th))), (cx + ((7.0 * s) * cos (th))), (cy + ((7.0 * s) * sin (th))), (1.6 * s));
+	return ui_mix = 0.0;
+}
+
+double ui_fmt_ms (double s, double v)
+{
+	return ({ double t_2112 = ((v < 10.0) ? lit (401) : lit (402)); double* t_2113[] = {&s, &t_2112, &v}; api (A_sprintf, 3, t_2113); });
+}
+
+/*
+ * The Timing cell: a switch, Auto or Manual. Going to Manual starts from the automatic times.
+ */
+double ui_dyn_timing (double x, double cy, double w, double b)
+{
+	double s = 0, sx = 0, on = 0, hov = 0, tx = 0;
+	s = ui_pt (1.0);
+	on = m (Band_Dyn_Auto + b);
+	hov = ui_hover (x, (cy - (16.0 * s)), w, (32.0 * s));
+	sx = (x + (1.0 * s));
+	if (yes (on)) {
+		ui_box (sx, (cy - (8.0 * s)), (28.0 * s), (16.0 * s), (8.0 * s), T_ACCENT_FILL, 1.0, T_ACCENT_BORDER);
+	} else {
+		ui_box (sx, (cy - (8.0 * s)), (28.0 * s), (16.0 * s), (8.0 * s), T_CONTROL, 1.0, (yes (hov) ? T_BORDER_HOVER : T_BORDER));
+	}
+	ui_col ((yes (on) ? T_ACCENT : T_TEXT_DIM));
+	(void) ({ double t_2114 = (yes (on) ? (sx + (20.0 * s)) : (sx + (8.0 * s))); double t_2115 = (5.0 * s); double t_2116 = 1.0; double t_2117 = 1.0; double* t_2118[] = {&t_2114, &cy, &t_2115, &t_2116, &t_2117}; api (A_gfx_circle, 5, t_2118); });
+	tx = (x + (35.0 * s));
+	(void) ({  double* t_2119[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2119); });
+	ui_col (T_TEXT_DIM);
+	ui_text_l (tx, (cy - (13.0 * s)), (10.0 * s), lit (434));
+	(void) ({  double* t_2120[] = {&FONT_BODY_B}; api (A_gfx_setfont, 1, t_2120); });
+	ui_col ((yes (on) ? T_ACCENT : (yes (hov) ? T_TEXT : T_TEXT_SECONDARY)));
+	ui_text_l (tx, (cy - (2.0 * s)), (14.0 * s), (yes (on) ? lit (317) : lit (435)));
+	if (yes (ui_clicked (x, (cy - (16.0 * s)), w, (32.0 * s)))) {
+		if (yes (on)) {
+			m (Band_Dyn_Attack + b) = band_dyn_auto_attack (b);
+			m (Band_Dyn_Release + b) = band_dyn_auto_release (b);
+			filters_to_sliders ();
+			notify_touched_dyn (b, 4.0);
+			notify_touched_dyn (b, 5.0);
+		}
+		m (Band_Dyn_Auto + b) = (!yes (on) ? 1.0 : 0.0);
+		return notify_dyn_state (b);
+	}
+	return 0;
+}
+
+/*
+ * The gain change meter: the detector level (-60..0dB) beside its threshold, and the gain change as a
+ * share of the range (a cut fills down from the top, a boost up from the bottom), with its value
+ */
+double ui_dyn_meter (double mx, double y, double b)
+{
+	double s = 0, top = 0, mh = 0, f = 0, t = 0, g = 0;
+	s = ui_pt (1.0);
+	top = (y + (56.0 * s));
+	mh = (62.0 * s);
+	(*gfx_a) = 1.0;
+	(void) ({  double* t_2121[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2121); });
+	ui_col (T_TEXT_DIM);
+	ui_text_c ((mx - (16.0 * s)), (y + (42.0 * s)), (32.0 * s), (10.0 * s), lit (436));
+	if (!same (ui_dyn_mb, b)) {
+		ui_dyn_lv = (-150.0);
+		ui_dyn_mb = b;
+	}
+	ui_dyn_lv = most (m (Band_Dyn_Level + b), (ui_dyn_lv - (30.0 * ui_dt)));
+	ui_col (T_DIAL_TRACK);
+	(void) ({ double t_2122 = (mx - (6.0 * s)); double t_2123 = (4.0 * s); double* t_2124[] = {&t_2122, &top, &t_2123, &mh}; api (A_gfx_rect, 4, t_2124); });
+	(void) ({ double t_2125 = (mx + (1.0 * s)); double t_2126 = (5.0 * s); double* t_2127[] = {&t_2125, &top, &t_2126, &mh}; api (A_gfx_rect, 4, t_2127); });
+	f = least (most (((ui_dyn_lv + 60.0) / 60.0), 0.0), 1.0);
+	ui_col (T_TEXT_DIM);
+	if (f > 0.0) {
+		(void) ({ double t_2128 = (mx - (6.0 * s)); double t_2129 = (top + (mh * (1.0 - f))); double t_2130 = (4.0 * s); double t_2131 = (mh * f); double* t_2132[] = {&t_2128, &t_2129, &t_2130, &t_2131}; api (A_gfx_rect, 4, t_2132); });
+	}
+	t = least (most ((((yes (m (Band_Dyn_AutoThr + b)) ? (m (Band_Dyn_AutoLvl + b) + DYN_AUTO_OFS) : m (Band_Dyn_Thresh + b)) + 60.0) / 60.0), 0.0), 1.0);
+	ui_band_col (b);
+	(void) ({ double t_2133 = (mx - (8.0 * s)); double t_2134 = floor ((top + (mh * (1.0 - t)))); double t_2135 = (8.0 * s); double t_2136 = most (1.0, floor ((1.5 * s))); double* t_2137[] = {&t_2133, &t_2134, &t_2135, &t_2136}; api (A_gfx_rect, 4, t_2137); });
+	g = m (Band_Dyn_Gain + b);
+	f = least ((fabs (g) / most (fabs (m (Band_Dynamic_Range + b)), 0.1)), 1.0);
+	if (f > 0.005) {
+		if (m (Band_Dynamic_Range + b) < 0.0) {
+			(void) ({ double t_2138 = (mx + (1.0 * s)); double t_2139 = (5.0 * s); double t_2140 = (mh * f); double* t_2141[] = {&t_2138, &top, &t_2139, &t_2140}; api (A_gfx_rect, 4, t_2141); });
+		} else {
+			(void) ({ double t_2142 = (mx + (1.0 * s)); double t_2143 = (top + (mh * (1.0 - f))); double t_2144 = (5.0 * s); double t_2145 = (mh * f); double* t_2146[] = {&t_2142, &t_2143, &t_2144, &t_2145}; api (A_gfx_rect, 4, t_2146); });
+		}
+	}
+	(void) ({  double* t_2147[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2147); });
+	ui_col (T_TEXT);
+	return ({ double t_2148 = (mx - (16.0 * s)); double t_2149 = ((top + mh) + (4.0 * s)); double t_2150 = (32.0 * s); double t_2151 = (14.0 * s); double t_2152 = ui_fmt_db (s_any61, g); ui_text_c (t_2148, t_2149, t_2150, t_2151, t_2152); });
+}
+
+/*
+ * Shape picker: 7 x 2 icon tiles and, for cuts, a slope row
+ */
+double ui_draw_shape_pop (double b)
+{
+	double s = 0, pw = 0, ph = 0, px = 0, py = 0, tw = 0, th = 0, i = 0, t = 0, tx = 0, ty = 0, on = 0, hov = 0, ax = 0, dy = 0, inpop = 0, pr = 0, k = 0;
+	s = ui_pt (1.0);
+	pr = ((yes (ui_press) && !yes (ui_pop_skip)) ? 1.0 : 0.0);
+	ui_pop_skip = 0.0;
+	(void) ({  double* t_2153[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_2153); });
+	tw = ({ double t_2154 = ((((600.0 * s) - (16.0 * s)) - (28.0 * s)) / UI_TILE_COLS); double t_2155 = ({ double t_2156 = ui_text_w (lit (416)); (t_2156 + (10.0 * s)); }); most (t_2154, t_2155); });
+	th = (58.0 * s);
+	pw = (((16.0 * s) + (((UI_TILE_COLS - 1.0) * 4.0) * s)) + (tw * UI_TILE_COLS));
+	ph = ((((((((8.0 * s) + (th * 2.0)) + (4.0 * s)) + (8.0 * s)) + 1.0) + (8.0 * s)) + (22.0 * s)) + (8.0 * s));
+	px = most ((4.0 * s), least ((panel_x + (8.0 * s)), (((*gfx_w) - pw) - (4.0 * s))));
+	py = ui_pop_frame (px, pw, ph);
+	inpop = ui_in (px, py, pw, ph);
+	i = 0.0;
+	for (int t_2157 = times (UI_TILES); t_2157 > 0; --t_2157) {
+		t = ui_tile_type (i);
+		tx = floor (((px + (8.0 * s)) + (mod (i, UI_TILE_COLS) * (tw + (4.0 * s)))));
+		ty = floor (((py + (8.0 * s)) + (floor ((i / UI_TILE_COLS)) * (th + (4.0 * s)))));
+		on = (same (t, m (Band_Type + b)) ? 1.0 : 0.0);
+		hov = ui_in (tx, ty, tw, th);
+		if (yes (on)) {
+			ui_band_col (b);
+			(*gfx_a) = 0.1;
+			ui_fill_rrect (tx, ty, tw, th, (5.0 * s));
+			(*gfx_a) = 1.0;
+			(void) ({ double t_2158 = (tw - 1.0); double t_2159 = (th - 1.0); double t_2160 = (5.0 * s); double t_2161 = 1.0; double* t_2162[] = {&tx, &ty, &t_2158, &t_2159, &t_2160, &t_2161}; api (A_gfx_roundrect, 6, t_2162); });
+		} else if (yes (hov)) {
+			ui_box (tx, ty, tw, th, (5.0 * s), T_CONTROL_HOVER, 1.0, T_BORDER_HOVER);
+		}
+		if (yes (on)) {
+			ui_band_col (b);
+		} else {
+			ui_col (T_TEXT_SECONDARY);
+		}
+		ui_shape_icon (t, (tx + ((tw * 0.5) - (20.0 * s))), (ty + (7.0 * s)), 1.0);
+		(void) ({  double* t_2163[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_2163); });
+		ui_col ((yes (on) ? T_SELECTED : (yes (hov) ? T_TEXT : T_TEXT_DIM)));
+		ui_text_c (tx, (ty + (th - (18.0 * s))), tw, (14.0 * s), ui_shape_name (t));
+		if (yes (pr) && yes (hov)) {
+			ui_set_shape (b, t);
+			if (!yes (ui_is_cut (t))) {
+				ui_popup = 0.0;
+			}
+		}
+		i += 1.0;
+	}
+	dy = ((((py + (8.0 * s)) + (th * 2.0)) + (4.0 * s)) + (8.0 * s));
+	ui_col (T_BORDER_SUBTLE);
+	(void) ({ double t_2164 = (px + (8.0 * s)); double t_2165 = (px + (pw - (8.0 * s))); double t_2166 = 0.0; double* t_2167[] = {&t_2164, &dy, &t_2165, &dy, &t_2166}; api (A_gfx_line, 5, t_2167); });
+	dy += (1.0 + (8.0 * s));
+	k = ui_slope_row ((px + (8.0 * s)), dy, (pw - (16.0 * s)), (22.0 * s), b, pr);
+	if (k >= 0.0) {
+		set_node_slope (b, k);
+		filters_to_sliders ();
+		ui_popup = 0.0;
+	}
+	if (yes (pr)) {
+		if (!yes (inpop)) {
+			ui_popup = 0.0;
+		}
+		ui_block = 1.0;
+	}
+	return ({  double* t_2168[] = {&FONT_BASE}; api (A_gfx_setfont, 1, t_2168); });
+}
+
+/*
+ * Place a picker above its button, or below it when there's no room, with the pointer on that side
+ */
+double ui_pop_frame (double px, double pw, double ph)
+{
+	double s = 0, ax = 0, py = 0, below = 0, x = 0, y = 0, w = 0, h = 0, r = 0, P = 0, E = 0;
+	s = ui_pt (1.0);
+	below = ((((ui_pop_y - (8.0 * s)) - ph) < (4.0 * s)) ? 1.0 : 0.0);
+	py = (yes (below) ? ((ui_pop_y + (24.0 * s)) + (8.0 * s)) : ((ui_pop_y - (8.0 * s)) - ph));
+	if (yes (ui_help_on) && yes (ui_in (px, py, pw, ph))) {
+		ui_help_hit = 0.0;
+	}
+	x = floor (px);
+	y = floor (py);
+	w = floor (pw);
+	h = floor (ph);
+	r = floor ((8.0 * s));
+	P = (8.0 * s);
+	ax = floor (most (((x + r) + P), least ((ui_pop_x + (ui_pop_w * 0.5)), (x + (((w - 1.0) - r) - P)))));
+	ui_cola (T_POPOVER, 0.88);
+	ui_fill_rrect (x, y, w, h, r);
+	if (yes (below)) {
+		(void) ({ double t_2169 = (ax - P); double t_2170 = (y - 1.0); double t_2171 = (ax + P); double t_2172 = (y - 1.0); double t_2173 = (y - (7.0 * s)); double* t_2174[] = {&t_2169, &t_2170, &t_2171, &t_2172, &ax, &t_2173}; api (A_gfx_triangle, 6, t_2174); });
+	} else {
+		(void) ({ double t_2175 = (ax - P); double t_2176 = (y + h); double t_2177 = (ax + P); double t_2178 = (y + h); double t_2179 = ((y + h) + (7.0 * s)); double* t_2180[] = {&t_2175, &t_2176, &t_2177, &t_2178, &ax, &t_2179}; api (A_gfx_triangle, 6, t_2180); });
+	}
+	ui_cola (T_BORDER, 1.0);
+	E = (y + (h - 1.0));
+	(void) ({ double t_2181 = (x + r); double t_2182 = (y + r); double t_2183 = (1.5 * 3.141592653589793); double t_2184 = (2.0 * 3.141592653589793); double t_2185 = 1.0; double* t_2186[] = {&t_2181, &t_2182, &r, &t_2183, &t_2184, &t_2185}; api (A_gfx_arc, 6, t_2186); });
+	(void) ({ double t_2187 = (x + ((w - 1.0) - r)); double t_2188 = (y + r); double t_2189 = 0.0; double t_2190 = (0.5 * 3.141592653589793); double t_2191 = 1.0; double* t_2192[] = {&t_2187, &t_2188, &r, &t_2189, &t_2190, &t_2191}; api (A_gfx_arc, 6, t_2192); });
+	(void) ({ double t_2193 = (x + ((w - 1.0) - r)); double t_2194 = (E - r); double t_2195 = (0.5 * 3.141592653589793); double t_2196 = 3.141592653589793; double t_2197 = 1.0; double* t_2198[] = {&t_2193, &t_2194, &r, &t_2195, &t_2196, &t_2197}; api (A_gfx_arc, 6, t_2198); });
+	(void) ({ double t_2199 = (x + r); double t_2200 = (E - r); double t_2201 = 3.141592653589793; double t_2202 = (1.5 * 3.141592653589793); double t_2203 = 1.0; double* t_2204[] = {&t_2199, &t_2200, &r, &t_2201, &t_2202, &t_2203}; api (A_gfx_arc, 6, t_2204); });
+	(void) ({ double t_2205 = (y + r); double t_2206 = (E - r); double t_2207 = 0.0; double* t_2208[] = {&x, &t_2205, &x, &t_2206, &t_2207}; api (A_gfx_line, 5, t_2208); });
+	(void) ({ double t_2209 = (x + (w - 1.0)); double t_2210 = (y + r); double t_2211 = (x + (w - 1.0)); double t_2212 = (E - r); double t_2213 = 0.0; double* t_2214[] = {&t_2209, &t_2210, &t_2211, &t_2212, &t_2213}; api (A_gfx_line, 5, t_2214); });
+	if (yes (below)) {
+		(void) ({ double t_2215 = (x + r); double t_2216 = (ax - P); double t_2217 = 0.0; double* t_2218[] = {&t_2215, &y, &t_2216, &y, &t_2217}; api (A_gfx_line, 5, t_2218); });
+		(void) ({ double t_2219 = (ax + P); double t_2220 = (x + ((w - 1.0) - r)); double t_2221 = 0.0; double* t_2222[] = {&t_2219, &y, &t_2220, &y, &t_2221}; api (A_gfx_line, 5, t_2222); });
+		(void) ({ double t_2223 = (x + r); double t_2224 = (x + ((w - 1.0) - r)); double t_2225 = 0.0; double* t_2226[] = {&t_2223, &E, &t_2224, &E, &t_2225}; api (A_gfx_line, 5, t_2226); });
+		(void) ({ double t_2227 = (ax - P); double t_2228 = (y - (7.0 * s)); double t_2229 = 1.0; double* t_2230[] = {&t_2227, &y, &ax, &t_2228, &t_2229}; api (A_gfx_line, 5, t_2230); });
+		(void) ({ double t_2231 = (y - (7.0 * s)); double t_2232 = (ax + P); double t_2233 = 1.0; double* t_2234[] = {&ax, &t_2231, &t_2232, &y, &t_2233}; api (A_gfx_line, 5, t_2234); });
+	} else {
+		(void) ({ double t_2235 = (x + r); double t_2236 = (x + ((w - 1.0) - r)); double t_2237 = 0.0; double* t_2238[] = {&t_2235, &y, &t_2236, &y, &t_2237}; api (A_gfx_line, 5, t_2238); });
+		(void) ({ double t_2239 = (x + r); double t_2240 = (ax - P); double t_2241 = 0.0; double* t_2242[] = {&t_2239, &E, &t_2240, &E, &t_2241}; api (A_gfx_line, 5, t_2242); });
+		(void) ({ double t_2243 = (ax + P); double t_2244 = (x + ((w - 1.0) - r)); double t_2245 = 0.0; double* t_2246[] = {&t_2243, &E, &t_2244, &E, &t_2245}; api (A_gfx_line, 5, t_2246); });
+		(void) ({ double t_2247 = (ax - P); double t_2248 = (E + (7.0 * s)); double t_2249 = 1.0; double* t_2250[] = {&t_2247, &E, &ax, &t_2248, &t_2249}; api (A_gfx_line, 5, t_2250); });
+		(void) ({ double t_2251 = (E + (7.0 * s)); double t_2252 = (ax + P); double t_2253 = 1.0; double* t_2254[] = {&ax, &t_2251, &t_2252, &E, &t_2253}; api (A_gfx_line, 5, t_2254); });
+	}
+	return py;
+}
+
+// Picker tile order: tonal shapes, then cuts and all pass
+double ui_tile_type (double i)
+{
+	if (same (i, 0.0)) {
+		return 0.0;
+	}
+	if (same (i, 1.0)) {
+		return 3.0;
+	}
+	if (same (i, 2.0)) {
+		return 4.0;
+	}
+	if (same (i, 3.0)) {
+		return 9.0;
+	}
+	if (same (i, 4.0)) {
+		return 14.0;
+	}
+	if (same (i, 5.0)) {
+		return 10.0;
+	}
+	if (same (i, 6.0)) {
+		return 7.0;
+	}
+	if (same (i, 7.0)) {
+		return 8.0;
+	}
+	if (same (i, 8.0)) {
+		return 1.0;
+	}
+	if (same (i, 9.0)) {
+		return 2.0;
+	}
+	if (same (i, 10.0)) {
+		return 12.0;
+	}
+	if (same (i, 11.0)) {
+		return 5.0;
+	}
+	if (same (i, 12.0)) {
+		return 6.0;
+	}
+	if (same (i, 13.0)) {
+		return 13.0;
+	}
+	if (same (i, 14.0)) {
+		return 11.0;
+	}
+	return 15.0;
+}
+
+/*
+ * Shape icon in a 40 x 22 pt box at x, y, in the current colour
+ */
+// k scales the 40 x 22pt icon
+double ui_shape_icon (double type, double x, double y, double k)
+{
+	double s = 0, m_ = 0, flip = 0, i = 0, n = 0, t0 = 0, t1 = 0, y0_ = 0, y1_ = 0, base = 0, r = 0, g = 0, b = 0, a = 0;
+	s = (ui_pt (1.0) * k);
+	m_ = (same (type, 5.0) ? 1.0 : (same (type, 6.0) ? 2.0 : (same (type, 13.0) ? 12.0 : type)));
+	flip = (((same (type, 5.0) || same (type, 6.0)) || same (type, 13.0)) ? 1.0 : 0.0);
+	r = (*gfx_r);
+	g = (*gfx_g);
+	b = (*gfx_b);
+	a = (*gfx_a);
+	base = ui_shape_base (type);
+	ui_col_a (T_BORDER, a);
+	i = 0.0;
+	for (int t_2255 = times (9.0); t_2255 > 0; --t_2255) {
+		(void) ({ double t_2256 = (x + ((2.0 + (i * 4.0)) * s)); double t_2257 = (y + (base * s)); double t_2258 = (x + ((4.0 + (i * 4.0)) * s)); double t_2259 = (y + (base * s)); double t_2260 = 1.0; double* t_2261[] = {&t_2256, &t_2257, &t_2258, &t_2259, &t_2260}; api (A_gfx_line, 5, t_2261); });
+		i += 1.0;
+	}
+	(*gfx_r) = r;
+	(*gfx_g) = g;
+	(*gfx_b) = b;
+	(*gfx_a) = a;
+	n = 24.0;
+	i = 0.0;
+	for (int t_2262 = times (n); t_2262 > 0; --t_2262) {
+		t0 = (i / n);
+		t1 = ((i + 1.0) / n);
+		y0_ = ui_shape_y (m_, (yes (flip) ? (1.0 - t0) : t0));
+		y1_ = ui_shape_y (m_, (yes (flip) ? (1.0 - t1) : t1));
+		if (((!same (type, 11.0) && !same (type, 15.0)) || (same (type, 15.0) && same (mod (i, 2.0), 0.0))) || (((t0 >= 0.15) && (t1 <= 0.85)) && same (mod (i, 2.0), 0.0))) {
+			ui_thick_line ((x + ((2.0 + (36.0 * t0)) * s)), (y + (y0_ * s)), (x + ((2.0 + (36.0 * t1)) * s)), (y + (y1_ * s)), (1.6 * s));
+		}
+		i += 1.0;
+	}
+	return 0;
+}
+
+double ui_shape_base (double type)
+{
+	if (same (type, 0.0)) {
+		return 16.0;
+	}
+	if ((same (type, 3.0) || same (type, 4.0)) || same (type, 15.0)) {
+		return 15.0;
+	}
+	if (same (type, 7.0)) {
+		return 6.0;
+	}
+	if (same (type, 8.0)) {
+		return 5.0;
+	}
+	if (same (type, 14.0)) {
+		return 11.0;
+	}
+	if (yes (ui_is_cut (type)) || (type >= 12.0)) {
+		return 7.0;
+	}
+	return 11.0;
+}
+
+/*
+ * Response curve of a shape for its picker icon: y in a 40 x 22 box for t in 0..1
+ */
+double ui_shape_y (double type, double t)
+{
+	if (same (type, 15.0)) {
+		return 15.0 - (9.0 * ui_sig (((t - 0.4) / 0.09)));
+	}
+	if (same (type, 14.0)) {
+		return 17.0 - (12.0 * t);
+	}
+	if (same (type, 0.0)) {
+		return 16.0 - (12.0 * exp ((-square (((t - 0.5) / 0.16)))));
+	}
+	if (same (type, 3.0)) {
+		return 6.0 + (9.0 * ui_sig (((t - 0.45) / 0.07)));
+	}
+	if (same (type, 4.0)) {
+		return 15.0 - (9.0 * ui_sig (((t - 0.6) / 0.07)));
+	}
+	if (same (type, 9.0)) {
+		return 10.5 + (5.5 * ui_tanh (((0.5 - t) / 0.22)));
+	}
+	if (same (type, 10.0)) {
+		return (5.0 + (6.0 * ui_sig (((t - 0.22) / 0.05)))) + (3.0 * exp ((-square (((t - 0.42) / 0.09)))));
+	}
+	if (same (type, 7.0)) {
+		return 6.0 + (13.0 * exp ((-square (((t - 0.5) / 0.035)))));
+	}
+	if (same (type, 8.0)) {
+		return 19.0 - (14.0 * exp ((-square (((t - 0.5) / 0.15)))));
+	}
+	if (same (type, 1.0)) {
+		return 7.0 + ((13.0 * (1.0 - ui_sig (((t - 0.22) / 0.045)))) - (3.0 * exp ((-square (((t - 0.3) / 0.05))))));
+	}
+	if (same (type, 2.0)) {
+		return 7.0 + (13.0 * (1.0 - ui_sig (((t - 0.25) / 0.06))));
+	}
+	if (same (type, 12.0)) {
+		return 7.0 + ((12.0 * (1.0 - ui_sig (((t - 0.1) / 0.035)))) - (3.0 * exp ((-square (((t - 0.26) / 0.08))))));
+	}
+	return 11.0 - (5.0 * sin (((2.0 * 3.141592653589793) * ((t - 0.15) / 0.7))));
+}
+
+double ui_sig (double z)
+{
+	return 1.0 / (1.0 + exp ((-z)));
+}
+
+double ui_tanh (double z)
+{
+	double E = 0;
+	E = exp ((2.0 * least (most (z, (-20.0)), 20.0)));
+	return (E - 1.0) / (E + 1.0);
+}
+
+/*
+ * Change a band's shape, following the node menu's rules
+ */
+double ui_set_shape (double b, double nt)
+{
+	double ot = 0;
+	ot = m (Band_Type + b);
+	if (!same (nt, ot)) {
+		if ((!same (ui_is_cut (ot), ui_is_cut (nt)) || !yes (ui_has_slope (nt))) || !yes (ui_has_slope (ot))) {
+			m (Band_Slope + b) = 1.0;
+		}
+		if (same (nt, FILTER_PEAK)) {
+			m (Band_Slope + b) = most (m (Band_Slope + b), 1.0);
+		}
+		if (!((same (nt, FILTER_LOW_CUT) || same (nt, FILTER_HIGH_CUT)) && (same (ot, FILTER_LOW_CUT) || same (ot, FILTER_HIGH_CUT)))) {
+			m (Band_Q + b) = 0.7071;
+		}
+		m (Band_Type + b) = nt;
+		if (same (nt, FILTER_PULTEC_LOW_SHELF)) {
+			m (Band_Q + b) = 20.0;
+			m (Band_Slope + b) = 1.0;
+		}
+		if (((((same (nt, FILTER_BAND_PASS) || same (nt, FILTER_NOTCH)) || same (nt, FILTER_ALL_PASS)) || yes (ui_is_cut (nt))) || same (nt, FILTER_PHASE_ROT)) || same (ot, FILTER_PHASE_ROT)) {
+			m (Band_Gain + b) = 0.0;
+		}
+		notify_touched_Q (b);
+		notify_touched_gain (b);
+		flag_filter_update (b);
+		return filters_to_sliders ();
+	}
+	return 0;
+}
+
+/*
+ * ReEQ3: the slope row shared by the shape picker and the node card. The shape's chips (dimmed for a
+ * shape without a slope), and the band's slope after them when it is fractional (Shift+Ctrl+wheel or
+ * Shift dragging the slope dial sets one). Returns the chip pressed this frame as a slope step, or -1.
+ */
+double ui_slope_row (double x, double y, double w, double h, double b, double pr)
+{
+	double s = 0, t = 0, on = 0, n = 0, cur = 0, cw = 0, k = 0, chip = 0, hov = 0, ret = 0, lw = 0, frac = 0;
+	s = ui_pt (1.0);
+	ret = (-1.0);
+	t = m (Band_Type + b);
+	on = ui_has_slope (t);
+	n = (yes (on) ? ui_slope_n (t) : 10.0);
+	frac = ((yes (on) && !yes (ui_slope_on_chip (t, m (Band_Slope + b)))) ? 1.0 : 0.0);
+	cur = ((yes (on) && !yes (frac)) ? ui_slope_index_t (t, m (Band_Slope + b)) : (-1.0));
+	(void) ({  double* t_2263[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2263); });
+	ui_col_a (T_TEXT_DIM, (yes (on) ? 1.0 : 0.35));
+	ui_text_l (x, y, h, lit (166));
+	lw = (48.0 * s);
+	(void) ({  double* t_2264[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2264); });
+	ui_col_a ((yes (frac) ? T_SELECTED : T_TEXT_FAINT), (yes (on) ? 1.0 : 0.35));
+	(void) ({ double t_2265 = (x + (w - lw)); double t_2266 = y; double t_2267 = lw; double t_2268 = h; double t_2269 = (yes (frac) ? ({ double t_2270 = s_any62; double t_2271 = lit (437); double t_2272 = ui_slope_text (s_any63, m (Band_Slope + b)); double* t_2273[] = {&t_2270, &t_2271, &t_2272}; api (A_sprintf, 3, t_2273); }) : lit (405)); ui_text_r (t_2265, t_2266, t_2267, t_2268, t_2269); });
+	cw = (((((w - (40.0 * s)) - lw) - (6.0 * s)) - (((n - 1.0) * 3.0) * s)) / n);
+	k = 0.0;
+	for (int t_2274 = times (n); t_2274 > 0; --t_2274) {
+		chip = floor (((x + (40.0 * s)) + (k * (cw + (3.0 * s)))));
+		hov = ((yes (on) && yes (ui_in (chip, y, cw, h))) ? 1.0 : 0.0);
+		if (same (k, cur)) {
+			ui_band_col (b);
+			(*gfx_a) = 0.14;
+			ui_fill_rrect (chip, y, cw, h, (4.0 * s));
+			(*gfx_a) = 1.0;
+			(void) ({ double t_2275 = (cw - 1.0); double t_2276 = (h - 1.0); double t_2277 = (4.0 * s); double t_2278 = 1.0; double* t_2279[] = {&chip, &y, &t_2275, &t_2276, &t_2277, &t_2278}; api (A_gfx_roundrect, 6, t_2279); });
+		} else {
+			ui_col_a ((yes (hov) ? T_CONTROL_HOVER : T_CONTROL), (yes (on) ? 1.0 : 0.35));
+			ui_fill_rrect (chip, y, cw, h, (4.0 * s));
+			ui_col_a (T_BORDER, (yes (on) ? 1.0 : 0.35));
+			(void) ({ double t_2280 = (cw - 1.0); double t_2281 = (h - 1.0); double t_2282 = (4.0 * s); double t_2283 = 1.0; double* t_2284[] = {&chip, &y, &t_2280, &t_2281, &t_2282, &t_2283}; api (A_gfx_roundrect, 6, t_2284); });
+		}
+		(void) ({ double t_2285 = (same (k, cur) ? FONT_BODY_B : FONT_BODY); double* t_2286[] = {&t_2285}; api (A_gfx_setfont, 1, t_2286); });
+		ui_col_a ((same (k, cur) ? T_SELECTED : (yes (hov) ? T_TEXT : T_TEXT_SECONDARY)), ((same (k, cur) || yes (on)) ? 1.0 : 0.35));
+		(void) ({ double t_2287 = chip; double t_2288 = y; double t_2289 = cw; double t_2290 = h; double t_2291 = ({ double t_2292 = s_any64; double t_2293 = lit (81); double t_2294 = (yes (on) ? ui_slope_chip (t, k) : ui_slope_db (k)); double* t_2295[] = {&t_2292, &t_2293, &t_2294}; api (A_sprintf, 3, t_2295); }); ui_text_c (t_2287, t_2288, t_2289, t_2290, t_2291); });
+		if (yes (pr) && yes (hov)) {
+			ret = ((ui_slope_chip (t, k) / 6.0) - 1.0);
+		}
+		k += 1.0;
+	}
+	(*gfx_a) = 1.0;
+	return ret;
+}
+
+/*
+ * Stereo placement picker: one row of five tiles
+ */
+double ui_draw_stereo_pop (double b)
+{
+	double s = 0, pw = 0, ph = 0, px = 0, py = 0, tw = 0, th = 0, g = 0, tx = 0, ty = 0, on = 0, hov = 0, inpop = 0, pr = 0;
+	s = ui_pt (1.0);
+	pr = ((yes (ui_press) && !yes (ui_pop_skip)) ? 1.0 : 0.0);
+	ui_pop_skip = 0.0;
+	pw = (312.0 * s);
+	tw = (((pw - (16.0 * s)) - (16.0 * s)) / 5.0);
+	th = (52.0 * s);
+	ph = (((8.0 * s) + th) + (8.0 * s));
+	px = most ((4.0 * s), least ((ui_pop_x - (40.0 * s)), (((*gfx_w) - pw) - (4.0 * s))));
+	py = ui_pop_frame (px, pw, ph);
+	inpop = ui_in (px, py, pw, ph);
+	g = 0.0;
+	for (int t_2296 = times (5.0); t_2296 > 0; --t_2296) {
+		tx = floor (((px + (8.0 * s)) + (g * (tw + (4.0 * s)))));
+		ty = floor ((py + (8.0 * s)));
+		on = (same (g, m (Band_Group + b)) ? 1.0 : 0.0);
+		hov = ui_in (tx, ty, tw, th);
+		if (yes (on)) {
+			ui_band_col (b);
+			(*gfx_a) = 0.1;
+			ui_fill_rrect (tx, ty, tw, th, (5.0 * s));
+			(*gfx_a) = 1.0;
+			(void) ({ double t_2297 = (tw - 1.0); double t_2298 = (th - 1.0); double t_2299 = (5.0 * s); double t_2300 = 1.0; double* t_2301[] = {&tx, &ty, &t_2297, &t_2298, &t_2299, &t_2300}; api (A_gfx_roundrect, 6, t_2301); });
+		} else if (yes (hov)) {
+			ui_box (tx, ty, tw, th, (5.0 * s), T_CONTROL_HOVER, 1.0, T_BORDER_HOVER);
+		}
+		if (yes (on)) {
+			ui_band_col (b);
+		} else {
+			ui_col (T_TEXT_SECONDARY);
+		}
+		ui_stereo_glyph (g, (tx + (tw * 0.5)), (ty + (16.0 * s)), 1.0);
+		(void) ({  double* t_2302[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_2302); });
+		ui_col ((yes (on) ? T_SELECTED : (yes (hov) ? T_TEXT : T_TEXT_DIM)));
+		ui_text_c (tx, (ty + (th - (18.0 * s))), tw, (14.0 * s), ui_group_name (g));
+		if (yes (pr) && yes (hov)) {
+			m (Band_Group + b) = g;
+			selected_node_group = g;
+			flag_filter_update (b);
+			filters_to_sliders ();
+			ui_popup = 0.0;
+		}
+		g += 1.0;
+	}
+	if (yes (pr)) {
+		if (!yes (inpop)) {
+			ui_popup = 0.0;
+		}
+		ui_block = 1.0;
+	}
+	return ({  double* t_2303[] = {&FONT_BASE}; api (A_gfx_setfont, 1, t_2303); });
+}
+
+/*
+ * Stereo placement glyph centred on cx, cy in the current colour, scaled by k.
+ * Two circles, one per side: outline = passes, filled = this part, faint = untouched.
+ */
+double ui_stereo_glyph (double g, double cx, double cy, double k)
+{
+	double s = 0, r = 0;
+	s = (ui_pt (1.0) * k);
+	r = (5.5 * s);
+	if (same (g, 0.0)) {
+		ui_thick_arc ((cx - (4.0 * s)), cy, r, 0.0, (2.0 * 3.141592653589793), (1.4 * s));
+		return ui_thick_arc ((cx + (4.0 * s)), cy, r, 0.0, (2.0 * 3.141592653589793), (1.4 * s));
+	}
+	if (same (g, 1.0)) {
+		return ({ double t_2304 = 1.0; double t_2305 = 1.0; double* t_2306[] = {&cx, &cy, &r, &t_2304, &t_2305}; api (A_gfx_circle, 5, t_2306); });
+	}
+	if (same (g, 2.0)) {
+		ui_thick_arc ((cx - (8.0 * s)), cy, r, 0.0, (2.0 * 3.141592653589793), (1.4 * s));
+		return ui_thick_arc ((cx + (8.0 * s)), cy, r, 0.0, (2.0 * 3.141592653589793), (1.4 * s));
+	}
+	if (same (g, 5.0)) {
+		(void) ({ double t_2307 = 1.0; double t_2308 = 1.0; double* t_2309[] = {&cx, &cy, &r, &t_2307, &t_2308}; api (A_gfx_circle, 5, t_2309); });
+		ui_thick_arc ((cx - (10.0 * s)), cy, r, 0.0, (2.0 * 3.141592653589793), (1.4 * s));
+		return ui_thick_arc ((cx + (10.0 * s)), cy, r, 0.0, (2.0 * 3.141592653589793), (1.4 * s));
+	}
+	if (same (g, 6.0)) {
+		(void) ({ double t_2310 = (cx - (7.0 * s)); double t_2311 = 1.0; double t_2312 = 1.0; double* t_2313[] = {&t_2310, &cy, &r, &t_2311, &t_2312}; api (A_gfx_circle, 5, t_2313); });
+		return ({ double t_2314 = (cx + (7.0 * s)); double t_2315 = 1.0; double t_2316 = 1.0; double* t_2317[] = {&t_2314, &cy, &r, &t_2315, &t_2316}; api (A_gfx_circle, 5, t_2317); });
+	}
+	(void) ({ double t_2318 = (same (g, 3.0) ? (cx - (6.0 * s)) : (cx + (6.0 * s))); double t_2319 = 1.0; double t_2320 = 1.0; double* t_2321[] = {&t_2318, &cy, &r, &t_2319, &t_2320}; api (A_gfx_circle, 5, t_2321); });
+	ui_col (T_TEXT_DISABLED);
+	return ui_thick_arc ((same (g, 3.0) ? (cx + (6.0 * s)) : (cx - (6.0 * s))), cy, r, 0.0, (2.0 * 3.141592653589793), (1.4 * s));
+}
+
+/*
+ * The detection source picker: the band's own input, or a sidechain pair
+ */
+double ui_draw_dyn_source_pop (double b)
+{
+	double s = 0, pw = 0, ph = 0, px = 0, py = 0, i = 0, tx = 0, ty = 0, tw = 0, th = 0, on = 0, hov = 0, inpop = 0, pr = 0;
+	s = ui_pt (1.0);
+	pr = ((yes (ui_press) && !yes (ui_pop_skip)) ? 1.0 : 0.0);
+	ui_pop_skip = 0.0;
+	pw = (168.0 * s);
+	th = (24.0 * s);
+	tw = (pw - (10.0 * s));
+	ph = ((((5.0 * s) + (4.0 * th)) + (6.0 * s)) + (5.0 * s));
+	px = most ((4.0 * s), least ((ui_pop_x + ((ui_pop_w * 0.5) - (pw * 0.5))), (((*gfx_w) - pw) - (4.0 * s))));
+	py = ui_pop_frame (px, pw, ph);
+	inpop = ui_in (px, py, pw, ph);
+	i = 0.0;
+	for (int t_2322 = times (4.0); t_2322 > 0; --t_2322) {
+		tx = floor ((px + (5.0 * s)));
+		ty = floor (((py + (5.0 * s)) + (i * (th + (2.0 * s)))));
+		on = (same (i, m (Band_Dyn_Source + b)) ? 1.0 : 0.0);
+		hov = ui_in (tx, ty, tw, th);
+		if (yes (on)) {
+			ui_box (tx, ty, tw, th, (4.0 * s), T_ACCENT_FILL, 1.0, T_ACCENT_BORDER);
+		} else if (yes (hov)) {
+			ui_box (tx, ty, tw, th, (4.0 * s), T_CONTROL_HOVER, 1.0, T_BORDER_HOVER);
+		}
+		(void) ({ double t_2323 = (yes (on) ? FONT_BODY_B : FONT_BODY); double* t_2324[] = {&t_2323}; api (A_gfx_setfont, 1, t_2324); });
+		ui_col ((yes (on) ? T_ACCENT : T_TEXT));
+		(void) ({ double t_2325 = (tx + (8.0 * s)); double t_2326 = ty; double t_2327 = th; double t_2328 = (same (i, 0.0) ? lit (398) : ({ double t_2329 = s_any65; double t_2330 = lit (279); double* t_2331[] = {&t_2329, &t_2330, &i}; api (A_sprintf, 3, t_2331); })); ui_text_l (t_2325, t_2326, t_2327, t_2328); });
+		if (i > 0.0) {
+			(void) ({  double* t_2332[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_2332); });
+			ui_col (T_TEXT_DIM);
+			(void) ({ double t_2333 = tx; double t_2334 = ty; double t_2335 = (tw - (8.0 * s)); double t_2336 = th; double t_2337 = ({ double t_2338 = s_any66; double t_2339 = lit (438); double t_2340 = ((2.0 * i) + 1.0); double t_2341 = ((2.0 * i) + 2.0); double* t_2342[] = {&t_2338, &t_2339, &t_2340, &t_2341}; api (A_sprintf, 4, t_2342); }); ui_text_r (t_2333, t_2334, t_2335, t_2336, t_2337); });
+		}
+		if (yes (pr) && yes (hov)) {
+			m (Band_Dyn_Source + b) = i;
+			notify_dyn_state (b);
+			ui_popup = 0.0;
+		}
+		i += 1.0;
+	}
+	if (yes (pr)) {
+		if (!yes (inpop)) {
+			ui_popup = 0.0;
+		}
+		ui_block = 1.0;
+	}
+	return ({  double* t_2343[] = {&FONT_BASE}; api (A_gfx_setfont, 1, t_2343); });
+}
+
+/*
+ * ReEQ3 3.10: the band's FX popover (from FX in the band header): its own Character and M/S offset
+ */
+double ui_draw_fx_pop (double b)
+{
+	double s = 0, pw = 0, ph = 0, px = 0, py = 0, x = 0, y = 0, w = 0, inpop = 0, pr = 0, k = 0, v = 0;
+	s = ui_pt (1.0);
+	pr = ((yes (ui_press) && !yes (ui_pop_skip)) ? 1.0 : 0.0);
+	ui_pop_skip = 0.0;
+	pw = (330.0 * s);
+	ph = ((((((30.0 * s) + (10.0 * s)) + (((22.0 * s) + (8.0 * s)) * 2.0)) + (4.0 * s)) + ((14.0 * s) * 4.0)) + (10.0 * s));
+	px = most ((4.0 * s), least ((ui_pop_x + ((ui_pop_w * 0.5) - (pw * 0.5))), (((*gfx_w) - pw) - (4.0 * s))));
+	py = ui_pop_frame (px, pw, ph);
+	inpop = ui_in (px, py, pw, ph);
+	(void) ({ double t_2344 = px; double t_2345 = py; double t_2346 = pw; double t_2347 = ({ double t_2348 = s_any67; double t_2349 = lit (439); double t_2350 = (b + 1.0); double* t_2351[] = {&t_2348, &t_2349, &t_2350}; api (A_sprintf, 3, t_2351); }); double t_2352 = lit (440); ui_pop_head (t_2344, t_2345, t_2346, t_2347, t_2352); });
+	x = (px + (11.0 * s));
+	w = (pw - (22.0 * s));
+	y = (py + (40.0 * s));
+	k = ui_prow (x, y, w, lit (219), 3.0, m (Band_Char + b), pr, lit (441), lit (442), lit (443), lit (1), lit (1));
+	if ((k >= 0.0) && !same (k, m (Band_Char + b))) {
+		m (Band_Char + b) = k;
+		notify_dyn_state (b);
+	}
+	y += (30.0 * s);
+	ui_help_label (x, y, w, (22.0 * s), lit (444));
+	(void) ({  double* t_2353[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2353); });
+	ui_col (T_TEXT_SECONDARY);
+	ui_text_l (x, y, (22.0 * s), lit (444));
+	v = ui_ofs_slider (61.0, (x + (92.0 * s)), y, (w - (92.0 * s)), (22.0 * s), m (Band_Ofs + b), pr, 20.0);
+	if (!same (v, m (Band_Ofs + b))) {
+		m (Band_Ofs + b) = v;
+		if (!same (ui_kd, 61.0)) {
+			notify_dyn_state (b);
+		}
+	}
+	y += ((30.0 * s) + (4.0 * s));
+	(void) ({  double* t_2354[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2354); });
+	ui_col (T_TEXT_DIM);
+	ui_text_l (x, y, (14.0 * s), lit (445));
+	ui_text_l (x, (y + (14.0 * s)), (14.0 * s), lit (446));
+	ui_text_l (x, (y + (28.0 * s)), (14.0 * s), lit (447));
+	ui_text_l (x, (y + (42.0 * s)), (14.0 * s), lit (448));
+	if (yes (pr)) {
+		if (!yes (inpop)) {
+			ui_popup = 0.0;
+		}
+		ui_block = 1.0;
+	}
+	return ({  double* t_2355[] = {&FONT_BASE}; api (A_gfx_setfont, 1, t_2355); });
+}
+
+/*
+ * Header strip for the top popovers
+ */
+double ui_pop_head (double px, double py, double pw, double title, double sub)
+{
+	double s = 0;
+	s = ui_pt (1.0);
+	ui_cola (T_HOVER_WASH, 0.015);
+	(void) ({ double t_2356 = (px + 1.0); double t_2357 = (py + 1.0); double t_2358 = (pw - 2.0); double t_2359 = (29.0 * s); double* t_2360[] = {&t_2356, &t_2357, &t_2358, &t_2359}; api (A_gfx_rect, 4, t_2360); });
+	ui_cola (T_BORDER_SUBTLE, 1.0);
+	(void) ({ double t_2361 = (px + 1.0); double t_2362 = (py + (30.0 * s)); double t_2363 = (px + (pw - 2.0)); double t_2364 = (py + (30.0 * s)); double t_2365 = 0.0; double* t_2366[] = {&t_2361, &t_2362, &t_2363, &t_2364, &t_2365}; api (A_gfx_line, 5, t_2366); });
+	(void) ({  double* t_2367[] = {&FONT_BODY_B}; api (A_gfx_setfont, 1, t_2367); });
+	ui_col (T_TEXT);
+	ui_text_l ((px + (11.0 * s)), py, (30.0 * s), title);
+	(void) ({  double* t_2368[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2368); });
+	ui_col (T_TEXT_DIM);
+	return ui_text_r ((px + ((pw - (11.0 * s)) - (120.0 * s))), py, (120.0 * s), (30.0 * s), sub);
+}
+
+double ui_prow (double x, double y, double w, double label, double n, double sel, double pr, double l0, double l1, double l2, double l3, double l4)
+{
+	double s = 0;
+	s = ui_pt (1.0);
+	ui_help_label (x, y, w, (22.0 * s), label);
+	(void) ({  double* t_2369[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2369); });
+	ui_col (T_TEXT_SECONDARY);
+	ui_text_l (x, y, (22.0 * s), label);
+	return ui_segn ((x + (92.0 * s)), y, (w - (92.0 * s)), (22.0 * s), n, sel, pr, l0, l1, l2, l3, l4);
+}
+
+/*
+ * ReEQ3: the Processing popover, from the toolbar: Zero Latency or Linear Phase and its resolution, the
+ * Character and its oversampling, with the latency they add
+ */
+/*
+ * ReEQ3 3.10: an M/S offset slider (-mx..+mx ms: 20 per band, 50 for Cincel's M/S delay; cubic so the first milliseconds get most of the travel):
+ * right of centre delays the Side, left the Mid. Drag sideways (Shift or Alt finely); a right click puts
+ * it back to 0. Returns the new value in ms.
+ */
+double ui_ofs_slider (double id, double x, double y, double w, double h, double v, double pr, double mx)
+{
+	double s = 0, u = 0, hov = 0, cx = 0, ux = 0, lab = 0;
+	s = ui_pt (1.0);
+	x = floor (x);
+	y = floor (y);
+	w = floor (w);
+	h = floor (h);
+	u = ((v >= 0.0) ? power ((v / mx), (1.0 / 3.0)) : (-power (((-v) / mx), (1.0 / 3.0))));
+	hov = ui_in (x, y, w, h);
+	if (yes (pr) && yes (hov)) {
+		ui_kd = id;
+		ui_kd_y = (*mouse_x);
+		button_focus = ((-2.0) - id);
+		ui_block = 1.0;
+	} else if (same (ui_kd, id) && yes (band ((*mouse_cap), 1.0))) {
+		u = least (most ((u + ((((*mouse_x) - ui_kd_y) / (w * 0.5)) * (yes (band ((*mouse_cap), 24.0)) ? 0.1 : 1.0))), (-1.0)), 1.0);
+		ui_kd_y = (*mouse_x);
+		v = (((mx * u) * u) * u);
+		if (fabs (v) < 0.0005) {
+			v = 0.0;
+		}
+	}
+	if (yes (ui_rpress) && yes (hov)) {
+		v = 0.0;
+		u = 0.0;
+		ui_block = 1.0;
+	}
+	ui_box (x, y, w, h, (5.0 * s), ((yes (hov) || same (ui_kd, id)) ? T_CONTROL_HOVER : T_CONTROL), 1.0, (yes (hov) ? T_BORDER_HOVER : T_BORDER));
+	cx = (x + (w * 0.5));
+	ux = (cx + (u * ((w * 0.5) - (3.0 * s))));
+	if (fabs ((ux - cx)) >= 1.0) {
+		ui_cola (T_ACCENT_FILL, 1.0);
+		(void) ({ double t_2370 = least (cx, ux); double t_2371 = (y + (3.0 * s)); double t_2372 = fabs ((ux - cx)); double t_2373 = (h - (6.0 * s)); double* t_2374[] = {&t_2370, &t_2371, &t_2372, &t_2373}; api (A_gfx_rect, 4, t_2374); });
+	}
+	if (!same (v, 0.0)) {
+		ui_col (T_BORDER_HOVER);
+		(void) ({ double t_2375 = (y + (3.0 * s)); double t_2376 = (y + (h - (4.0 * s))); double t_2377 = 0.0; double* t_2378[] = {&cx, &t_2375, &cx, &t_2376, &t_2377}; api (A_gfx_line, 5, t_2378); });
+	}
+	if (!same (v, 0.0)) {
+		ui_col (T_ACCENT);
+		(void) ({ double t_2379 = (floor (ux) - 1.0); double t_2380 = (y + (2.0 * s)); double t_2381 = 2.0; double t_2382 = (h - (4.0 * s)); double* t_2383[] = {&t_2379, &t_2380, &t_2381, &t_2382}; api (A_gfx_rect, 4, t_2383); });
+	}
+	lab = s_any68;
+	if (same (v, 0.0)) {
+		(void) ({ double t_2384 = lit (329); double* t_2385[] = {&lab, &t_2384}; api (A_strcpy, 2, t_2385); });
+	} else {
+		(void) ({ double t_2386 = ((fabs (v) < 1.0) ? lit (449) : lit (450)); double t_2387 = ((v > 0.0) ? lit (312) : lit (310)); double t_2388 = fabs (v); double* t_2389[] = {&lab, &t_2386, &t_2387, &t_2388}; api (A_sprintf, 4, t_2389); });
+	}
+	(void) ({ double t_2390 = (same (v, 0.0) ? FONT_BODY : FONT_BODY_B); double* t_2391[] = {&t_2390}; api (A_gfx_setfont, 1, t_2391); });
+	ui_col ((same (v, 0.0) ? T_TEXT_DIM : T_TEXT));
+	ui_text_c (x, y, w, h, lab);
+	return v;
+}
+
+/*
+ * Node action card: the right-click menu on a node. Acts on the selected nodes, as the old menu did;
+ * the header and the highlights describe the band that was right-clicked.
+ */
+double ui_draw_node_card ()
+{
+	double s = 0, b = 0, pad = 0, w = 0, h = 0, x0 = 0, y0_ = 0, x = 0, y = 0, tw = 0, th = 0, i = 0, t = 0, m_ = 0, tx = 0, ty = 0, on = 0, hov = 0, cut = 0, cur = 0, cw = 0, k = 0, chip = 0, g = 0, bw = 0, bh = 0, inpop = 0, pr = 0, skip = 0, close = 0, lab = 0;
+	s = ui_pt (1.0);
+	b = ui_card_band;
+	skip = ui_pop_skip;
+	ui_pop_skip = 0.0;
+	pr = ((yes (ui_press) && !yes (skip)) ? 1.0 : 0.0);
+	close = 0.0;
+	pad = (9.0 * s);
+	w = (540.0 * s);
+	tw = (((w - (2.0 * pad)) - (((UI_TILE_COLS - 1.0) * 3.0) * s)) / UI_TILE_COLS);
+	th = (44.0 * s);
+	h = (((((((((((((((((((((pad + (22.0 * s)) + (8.0 * s)) + 1.0) + (8.0 * s)) + (10.0 * s)) + (5.0 * s)) + (th * 2.0)) + (3.0 * s)) + (8.0 * s)) + (20.0 * s)) + (8.0 * s)) + 1.0) + (8.0 * s)) + (10.0 * s)) + (5.0 * s)) + (34.0 * s)) + (8.0 * s)) + 1.0) + (8.0 * s)) + (24.0 * s)) + pad);
+	x0 = floor (most ((4.0 * s), least ((ui_card_x + (10.0 * s)), (((*gfx_w) - w) - (4.0 * s)))));
+	y0_ = floor (most ((4.0 * s), least ((ui_card_y + (6.0 * s)), (((*gfx_h) - h) - (4.0 * s)))));
+	inpop = ui_in (x0, y0_, w, h);
+	ui_box (x0, y0_, w, h, (8.0 * s), T_POPOVER, 0.94, T_BORDER);
+	x = (x0 + pad);
+	y = (y0_ + pad);
+	ui_band_col (b);
+	(void) ({ double t_2392 = (x + (8.0 * s)); double t_2393 = (y + (11.0 * s)); double t_2394 = (8.0 * s); double t_2395 = 1.0; double t_2396 = 1.0; double* t_2397[] = {&t_2392, &t_2393, &t_2394, &t_2395, &t_2396}; api (A_gfx_circle, 5, t_2397); });
+	(void) ({  double* t_2398[] = {&FONT_EMPH}; api (A_gfx_setfont, 1, t_2398); });
+	ui_col (T_BADGE_TEXT);
+	(void) ({ double t_2399 = (x + (8.0 * s)); double t_2400 = (y + (11.0 * s)); double t_2401 = ({ double t_2402 = s_any69; double t_2403 = lit (81); double t_2404 = (b + 1.0); double* t_2405[] = {&t_2402, &t_2403, &t_2404}; api (A_sprintf, 3, t_2405); }); ui_text_at (t_2399, t_2400, t_2401); });
+	cut = ui_is_cut (m (Band_Type + b));
+	lab = s_any70;
+	ui_shape_label (lab, b);
+	(void) ({  double* t_2406[] = {&FONT_BODY_B}; api (A_gfx_setfont, 1, t_2406); });
+	ui_col (T_TEXT);
+	ui_text_l ((x + (24.0 * s)), y, (22.0 * s), lab);
+	k = ({ double t_2407 = ({ double t_2408 = (x + (24.0 * s)); double t_2409 = ui_text_w (lab); (t_2408 + t_2409); }); (t_2407 + (8.0 * s)); });
+	(void) ({  double* t_2410[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2410); });
+	ui_col (T_TEXT_DIM);
+	(void) ({ double t_2411 = k; double t_2412 = y; double t_2413 = (22.0 * s); double t_2414 = ((m (Band_Frequency + b) < 1000.0) ? ({ double t_2415 = s_any71; double t_2416 = ((m (Band_Frequency + b) < 100.0) ? lit (263) : lit (89)); double* t_2417[] = {&t_2415, &t_2416, &m (Band_Frequency + b)}; api (A_sprintf, 3, t_2417); }) : ({ double t_2418 = s_any72; double t_2419 = lit (90); double t_2420 = (m (Band_Frequency + b) / 1000.0); double* t_2421[] = {&t_2418, &t_2419, &t_2420}; api (A_sprintf, 3, t_2421); })); ui_text_l (t_2411, t_2412, t_2413, t_2414); });
+	bw = (26.0 * s);
+	bh = (22.0 * s);
+	tx = (x0 + ((w - pad) - bw));
+	hov = ui_in (tx, y, bw, bh);
+	ui_icon_button_draw (tx, y, bw, bh, 4.0, 2.0, hov);
+	if (yes (pr) && yes (hov)) {
+		delete_selected_nodes ();
+		close = 1.0;
+	}
+	tx -= (bw + (4.0 * s));
+	hov = ui_in (tx, y, bw, bh);
+	ui_icon_button_draw (tx, y, bw, bh, 3.0, 0.0, hov);
+	if (yes (pr) && yes (hov)) {
+		duplicate_selected_nodes ();
+		close = 1.0;
+	}
+	tx -= (bw + (4.0 * s));
+	hov = ui_in (tx, y, bw, bh);
+	ui_icon_button_draw (tx, y, bw, bh, 2.0, (same (m (Band_Enabled + b), BAND_STATE_DISABLED) ? 1.0 : 0.0), hov);
+	if (yes (pr) && yes (hov)) {
+		toggle_nodes_enabled (b);
+	}
+	if (yes (band_dyn_capable (m (Band_Type + b)))) {
+		(void) ({  double* t_2422[] = {&FONT_BODY_B}; api (A_gfx_setfont, 1, t_2422); });
+		k = ({ double t_2423 = ui_text_w (lit (157)); (t_2423 + (18.0 * s)); });
+		tx -= (k + (8.0 * s));
+		hov = ui_in (tx, y, k, bh);
+		ui_button_draw (tx, y, k, bh, lit (157), (yes (m (Band_Dyn_On + b)) ? 1.0 : 0.0), hov);
+		if (yes (pr) && yes (hov)) {
+			dyn_selected_nodes ((!yes (m (Band_Dyn_On + b)) ? 1.0 : 0.0));
+		}
+	}
+	y += ((22.0 * s) + (8.0 * s));
+	ui_col (T_BORDER_SUBTLE);
+	(void) ({ double t_2424 = (x0 + (w - pad)); double t_2425 = 0.0; double* t_2426[] = {&x, &y, &t_2424, &y, &t_2425}; api (A_gfx_line, 5, t_2426); });
+	y += (1.0 + (8.0 * s));
+	(void) ({  double* t_2427[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2427); });
+	ui_col (T_TEXT_DIM);
+	ui_text_l (x, y, (10.0 * s), lit (451));
+	y += ((10.0 * s) + (5.0 * s));
+	i = 0.0;
+	for (int t_2428 = times (UI_TILES); t_2428 > 0; --t_2428) {
+		t = ui_tile_type (i);
+		tx = floor ((x + (mod (i, UI_TILE_COLS) * (tw + (3.0 * s)))));
+		ty = floor ((y + (floor ((i / UI_TILE_COLS)) * (th + (3.0 * s)))));
+		on = (same (t, m (Band_Type + b)) ? 1.0 : 0.0);
+		hov = ui_in (tx, ty, tw, th);
+		if (yes (on)) {
+			ui_band_col (b);
+			(*gfx_a) = 0.1;
+			ui_fill_rrect (tx, ty, tw, th, (4.0 * s));
+			(*gfx_a) = 1.0;
+			(void) ({ double t_2429 = (tw - 1.0); double t_2430 = (th - 1.0); double t_2431 = (4.0 * s); double t_2432 = 1.0; double* t_2433[] = {&tx, &ty, &t_2429, &t_2430, &t_2431, &t_2432}; api (A_gfx_roundrect, 6, t_2433); });
+		} else {
+			ui_box (tx, ty, tw, th, (4.0 * s), (yes (hov) ? T_CONTROL_HOVER : T_TILE), 1.0, (yes (hov) ? T_BORDER_HOVER : T_BORDER_SUBTLE));
+		}
+		if (yes (on)) {
+			ui_band_col (b);
+		} else {
+			ui_col (T_TEXT_SECONDARY);
+		}
+		ui_shape_icon (t, (tx + ((tw * 0.5) - (17.0 * s))), (ty + (4.0 * s)), 0.85);
+		(void) ({  double* t_2434[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2434); });
+		ui_col ((yes (on) ? T_SELECTED : (yes (hov) ? T_TEXT : T_TEXT_DIM)));
+		ui_text_c (tx, (ty + (th - (15.0 * s))), tw, (13.0 * s), ui_shape_name (t));
+		if ((yes (pr) && yes (hov)) && !yes (on)) {
+			m_ = 0.0;
+			for (int t_2435 = LOOPS; t_2435 > 0; --t_2435) {
+				if (!yes ((((m_ < 15.0) && !same (m (FilterMappingTo + m_), t)) ? ({ m_ += 1.0; 1.0; }) : 0.0))) { break; }
+			}
+			set_shape_selected_nodes (m_, cut);
+		}
+		i += 1.0;
+	}
+	y += (((th * 2.0) + (3.0 * s)) + (8.0 * s));
+	k = ui_slope_row (x, y, (w - (2.0 * pad)), (20.0 * s), b, pr);
+	if (k >= 0.0) {
+		set_slopes_selected_nodes (k);
+	}
+	(*gfx_a) = 1.0;
+	y += ((20.0 * s) + (8.0 * s));
+	ui_col (T_BORDER_SUBTLE);
+	(void) ({ double t_2436 = (x0 + (w - pad)); double t_2437 = 0.0; double* t_2438[] = {&x, &y, &t_2436, &y, &t_2437}; api (A_gfx_line, 5, t_2438); });
+	y += (1.0 + (8.0 * s));
+	(void) ({  double* t_2439[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2439); });
+	ui_col (T_TEXT_DIM);
+	ui_text_l (x, y, (10.0 * s), lit (452));
+	y += ((10.0 * s) + (5.0 * s));
+	cw = (((w - (2.0 * pad)) - (12.0 * s)) / 5.0);
+	g = 0.0;
+	for (int t_2440 = times (5.0); t_2440 > 0; --t_2440) {
+		tx = floor ((x + (g * (cw + (3.0 * s)))));
+		on = (same (g, m (Band_Group + b)) ? 1.0 : 0.0);
+		hov = ui_in (tx, y, cw, (34.0 * s));
+		if (yes (on)) {
+			ui_band_col (b);
+			(*gfx_a) = 0.1;
+			ui_fill_rrect (tx, y, cw, (34.0 * s), (4.0 * s));
+			(*gfx_a) = 1.0;
+			(void) ({ double t_2441 = (cw - 1.0); double t_2442 = ((34.0 * s) - 1.0); double t_2443 = (4.0 * s); double t_2444 = 1.0; double* t_2445[] = {&tx, &y, &t_2441, &t_2442, &t_2443, &t_2444}; api (A_gfx_roundrect, 6, t_2445); });
+		} else {
+			ui_box (tx, y, cw, (34.0 * s), (4.0 * s), (yes (hov) ? T_CONTROL_HOVER : T_TILE), 1.0, (yes (hov) ? T_BORDER_HOVER : T_BORDER_SUBTLE));
+		}
+		if (yes (on)) {
+			ui_band_col (b);
+		} else {
+			ui_col (T_TEXT_SECONDARY);
+		}
+		ui_stereo_glyph (g, (tx + (cw * 0.5)), (y + (12.0 * s)), 0.8);
+		(void) ({  double* t_2446[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2446); });
+		ui_col ((yes (on) ? T_SELECTED : (yes (hov) ? T_TEXT : T_TEXT_DIM)));
+		ui_text_c (tx, (y + (21.0 * s)), cw, (11.0 * s), ui_group_name (g));
+		if (yes (pr) && yes (hov)) {
+			stereo_selected_nodes (g);
+			selected_node_group = g;
+		}
+		g += 1.0;
+	}
+	y += ((34.0 * s) + (8.0 * s));
+	ui_col (T_BORDER_SUBTLE);
+	(void) ({ double t_2447 = (x0 + (w - pad)); double t_2448 = 0.0; double* t_2449[] = {&x, &y, &t_2447, &y, &t_2448}; api (A_gfx_line, 5, t_2449); });
+	y += (1.0 + (8.0 * s));
+	cw = (((w - (2.0 * pad)) - (8.0 * s)) / 3.0);
+	hov = ui_in (x, y, cw, (24.0 * s));
+	ui_button_draw (x, y, cw, (24.0 * s), lit (453), 0.0, hov);
+	if (yes (pr) && yes (hov)) {
+		invert_nodes_gain ();
+	}
+	tx = floor (((x + cw) + (4.0 * s)));
+	hov = ui_in (tx, y, cw, (24.0 * s));
+	ui_button_draw (tx, y, cw, (24.0 * s), lit (454), 0.0, hov);
+	if (yes (pr) && yes (hov)) {
+		zero_nodes_gain ();
+	}
+	tx = floor ((x + (2.0 * (cw + (4.0 * s)))));
+	hov = ui_in (tx, y, cw, (24.0 * s));
+	ui_button_draw (tx, y, cw, (24.0 * s), lit (455), 0.0, hov);
+	if (yes (pr) && yes (hov)) {
+		split_selected_nodes ();
+		close = 1.0;
+	}
+	if (((yes (ui_rpress) && !yes (inpop)) && !yes (skip)) || yes (close)) {
+		ui_popup = 0.0;
+	}
+	if (yes (pr)) {
+		if (!yes (inpop)) {
+			ui_popup = 0.0;
+			if (same (get_nearest_node (), (-1.0)) || yes (mouse_within_panel ())) {
+				ui_block = 1.0;
+			}
+		} else {
+			ui_block = 1.0;
+		}
+	}
+	return ({  double* t_2450[] = {&FONT_BASE}; api (A_gfx_setfont, 1, t_2450); });
+}
+
+/*
+ * Dynamics on or off for the selected bands that can be dynamic (the node card's DYN)
+ */
+double dyn_selected_nodes (double on)
+{
+	double i = 0;
+	i = 0.0;
+	for (int t_2451 = LOOPS; t_2451 > 0; --t_2451) {
+		if (!(i < NUM_BANDS)) { break; }
+		if (yes (m (Band_Selected + i)) && yes (band_dyn_capable (m (Band_Type + i)))) {
+			m (Band_Dyn_On + i) = on;
+			flag_filter_update (i);
+			notify_touched_dyn (i, 0.0);
+		}
+		i += 1.0;
+	}
+	return filters_to_sliders ();
+}
+
+double ui_draw_analyzer_pop ()
+{
+	double s = 0, pad = 0, pw = 0, ph = 0, px = 0, py = 0, x = 0, y = 0, w = 0, tw = 0, th = 0, i = 0, m_ = 0, tx = 0, ty = 0, on = 0, hov = 0, pr = 0, skip = 0, c = 0, cx0 = 0, yy = 0, k = 0, t = 0, g = 0;
+	s = ui_pt (1.0);
+	skip = ui_pop_skip;
+	ui_pop_skip = 0.0;
+	pr = ((yes (ui_press) && !yes (skip)) ? 1.0 : 0.0);
+	ui_pop_x = ui_top_ax;
+	ui_pop_y = ui_top_y;
+	ui_pop_w = ui_top_aw;
+	pad = (11.0 * s);
+	pw = (((276.0 * s) + (270.0 * s)) + (11.0 * s));
+	ph = ((((((((((((((((((30.0 * s) + (10.0 * s)) + (10.0 * s)) + (6.0 * s)) + (46.0 * s)) + (8.0 * s)) + (22.0 * s)) + (8.0 * s)) + (34.0 * s)) + (8.0 * s)) + (10.0 * s)) + (6.0 * s)) + ((44.0 * s) * 2.0)) + (4.0 * s)) + (11.0 * s)) + (8.0 * s)) + (18.0 * s)) + (62.0 * s));
+	px = floor (most ((4.0 * s), (((*gfx_w) - (8.0 * s)) - pw)));
+	py = ui_pop_frame (px, pw, ph);
+	ui_pop_head (px, py, pw, lit (131), (same (Display_Mode, 2.0) ? lit (329) : (yes (Show_PreEQ) ? lit (456) : lit (457))));
+	x = (px + pad);
+	w = ((276.0 * s) - (2.0 * pad));
+	y = ((py + (30.0 * s)) + (10.0 * s));
+	(void) ({  double* t_2452[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2452); });
+	ui_col (T_TEXT_DIM);
+	ui_text_l (x, y, (10.0 * s), lit (458));
+	y += ((10.0 * s) + (6.0 * s));
+	tw = ((w - (12.0 * s)) / 4.0);
+	th = (46.0 * s);
+	i = 0.0;
+	for (int t_2453 = times (4.0); t_2453 > 0; --t_2453) {
+		m_ = (same (i, 0.0) ? 2.0 : (same (i, 3.0) ? 3.0 : (i - 1.0)));
+		tx = floor ((x + (i * (tw + (4.0 * s)))));
+		ty = floor (y);
+		on = (same (Display_Mode, m_) ? 1.0 : 0.0);
+		hov = ui_in (tx, ty, tw, th);
+		ui_help (tx, ty, tw, th, lit (459));
+		if (yes (on)) {
+			ui_box (tx, ty, tw, th, (5.0 * s), T_ACCENT_FILL, 1.0, T_ACCENT_BORDER);
+		} else {
+			ui_box (tx, ty, tw, th, (5.0 * s), (yes (hov) ? T_CONTROL_HOVER : T_TILE), 1.0, (yes (hov) ? T_BORDER_HOVER : T_BORDER_SUBTLE));
+		}
+		ui_col ((yes (on) ? T_ACCENT : T_TEXT_SECONDARY));
+		cx0 = (tx + ((tw * 0.5) - (20.0 * s)));
+		if (same (i, 0.0)) {
+			k = 0.0;
+			for (int t_2454 = times (9.0); t_2454 > 0; --t_2454) {
+				(void) ({ double t_2455 = (cx0 + ((k * 4.5) * s)); double t_2456 = (ty + (19.0 * s)); double t_2457 = (cx0 + (((k * 4.5) + 2.5) * s)); double t_2458 = (ty + (19.0 * s)); double t_2459 = 1.0; double* t_2460[] = {&t_2455, &t_2456, &t_2457, &t_2458, &t_2459}; api (A_gfx_line, 5, t_2460); });
+				k += 1.0;
+			}
+		} else if (same (i, 3.0)) {
+			k = 0.0;
+			for (int t_2461 = times (floor ((40.0 * s))); t_2461 > 0; --t_2461) {
+				t = (k / (40.0 * s));
+				yy = (0.5 + (((0.42 * cos ((t * 7.2))) * (1.0 - (t * 0.4))) - (0.12 * t)));
+				ui_col_mix (T_AN_HEAT_LOW, T_AN_HEAT_HIGH, yy, (0.3 + (0.7 * yy)));
+				(void) ({ double t_2462 = (cx0 + k); double t_2463 = (ty + ((21.0 - (15.0 * yy)) * s)); double t_2464 = (cx0 + k); double t_2465 = (ty + (21.0 * s)); double t_2466 = 0.0; double* t_2467[] = {&t_2462, &t_2463, &t_2464, &t_2465, &t_2466}; api (A_gfx_line, 5, t_2467); });
+				k += 1.0;
+			}
+			(*gfx_a) = 1.0;
+		} else {
+			k = 0.0;
+			for (int t_2468 = times (floor ((40.0 * s))); t_2468 > 0; --t_2468) {
+				t = (k / (40.0 * s));
+				yy = (ty + (((8.0 + ((4.0 * cos ((t * 7.2))) * (1.0 - (t * 0.4)))) + (3.0 * t)) * s));
+				if (same (i, 1.0)) {
+					(*gfx_a) = 0.28;
+					(void) ({ double t_2469 = (cx0 + k); double t_2470 = (cx0 + k); double t_2471 = (ty + (21.0 * s)); double t_2472 = 0.0; double* t_2473[] = {&t_2469, &yy, &t_2470, &t_2471, &t_2472}; api (A_gfx_line, 5, t_2473); });
+				}
+				(*gfx_a) = 1.0;
+				if (k > 0.0) {
+					ui_thick_line ((cx0 + (k - 1.0)), c, (cx0 + k), yy, (1.3 * s));
+				}
+				c = yy;
+				k += 1.0;
+			}
+		}
+		(*gfx_a) = 1.0;
+		(void) ({  double* t_2474[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2474); });
+		ui_col (((yes (on) || yes (hov)) ? T_TEXT : T_TEXT_DIM));
+		ui_text_c (tx, (ty + (th - (17.0 * s))), tw, (13.0 * s), (same (i, 0.0) ? lit (329) : (same (i, 1.0) ? lit (460) : (same (i, 2.0) ? lit (461) : lit (462)))));
+		if (yes (pr) && yes (hov)) {
+			Display_Mode = m_;
+			update_state ();
+		}
+		i += 1.0;
+	}
+	y += (th + (8.0 * s));
+	ui_help (x, y, w, (22.0 * s), lit (463));
+	k = ui_segn (x, y, w, (22.0 * s), 4.0, (same (An_Bars, 3.0) ? 1.0 : (same (An_Bars, 6.0) ? 2.0 : (same (An_Bars, 12.0) ? 3.0 : 0.0))), pr, lit (464), lit (465), lit (466), lit (467), lit (1));
+	if (k >= 0.0) {
+		An_Bars = (same (k, 1.0) ? 3.0 : (same (k, 2.0) ? 6.0 : (same (k, 3.0) ? 12.0 : 0.0)));
+	}
+	y += ((22.0 * s) + (8.0 * s));
+	ui_help (x, y, w, (34.0 * s), lit (468));
+	hov = ui_in (x, y, w, (34.0 * s));
+	ui_box (x, y, w, (34.0 * s), (5.0 * s), (yes (hov) ? T_CONTROL_HOVER : T_TILE), 1.0, T_BORDER_SUBTLE);
+	(void) ({  double* t_2475[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_2475); });
+	ui_col (T_TEXT);
+	ui_text_l ((x + (9.0 * s)), (y + (3.0 * s)), (16.0 * s), lit (469));
+	(void) ({  double* t_2476[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2476); });
+	ui_col (T_TEXT_DIM);
+	ui_text_l ((x + (9.0 * s)), (y + (17.0 * s)), (13.0 * s), lit (470));
+	tx = (x + ((w - (9.0 * s)) - (30.0 * s)));
+	ty = (y + (9.0 * s));
+	if (yes (Show_PreEQ)) {
+		ui_box (tx, ty, (30.0 * s), (16.0 * s), (8.0 * s), T_ACCENT_FILL, 1.0, T_ACCENT_BORDER);
+	} else {
+		ui_box (tx, ty, (30.0 * s), (16.0 * s), (8.0 * s), T_CONTROL, 1.0, T_BORDER);
+	}
+	ui_col ((yes (Show_PreEQ) ? T_ACCENT : T_TEXT_DIM));
+	(void) ({ double t_2477 = (yes (Show_PreEQ) ? (tx + (22.0 * s)) : (tx + (8.0 * s))); double t_2478 = (ty + (8.0 * s)); double t_2479 = (5.0 * s); double t_2480 = 1.0; double t_2481 = 1.0; double* t_2482[] = {&t_2477, &t_2478, &t_2479, &t_2480, &t_2481}; api (A_gfx_circle, 5, t_2482); });
+	if (yes (pr) && yes (hov)) {
+		Show_PreEQ = (!yes (Show_PreEQ) ? 1.0 : 0.0);
+		update_state ();
+	}
+	y += ((34.0 * s) + (8.0 * s));
+	(void) ({  double* t_2483[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2483); });
+	ui_col (T_TEXT_DIM);
+	ui_text_l (x, y, (10.0 * s), lit (471));
+	y += ((10.0 * s) + (6.0 * s));
+	tw = ((w - (12.0 * s)) / 4.0);
+	th = (44.0 * s);
+	i = 0.0;
+	for (int t_2484 = times (7.0); t_2484 > 0; --t_2484) {
+		tx = floor ((x + (mod (i, 4.0) * (tw + (4.0 * s)))));
+		ty = floor ((y + (floor ((i / 4.0)) * (th + (4.0 * s)))));
+		on = (same (Spectrum_Mode, i) ? 1.0 : 0.0);
+		hov = ui_in (tx, ty, tw, th);
+		ui_help (tx, ty, tw, th, lit (472));
+		if (yes (on)) {
+			ui_box (tx, ty, tw, th, (5.0 * s), T_ACCENT_FILL, 1.0, T_ACCENT_BORDER);
+		} else {
+			ui_box (tx, ty, tw, th, (5.0 * s), (yes (hov) ? T_CONTROL_HOVER : T_TILE), 1.0, (yes (hov) ? T_BORDER_HOVER : T_BORDER_SUBTLE));
+		}
+		ui_col ((yes (on) ? T_ACCENT : T_TEXT_SECONDARY));
+		g = (same (i, 0.0) ? 0.0 : (same (i, 1.0) ? 1.0 : (same (i, 2.0) ? 2.0 : (same (i, 3.0) ? 5.0 : (same (i, 4.0) ? 3.0 : (same (i, 5.0) ? 4.0 : 6.0))))));
+		ui_stereo_glyph (g, (tx + (tw * 0.5)), (ty + (16.0 * s)), 0.85);
+		(void) ({  double* t_2485[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2485); });
+		ui_col (((yes (on) || yes (hov)) ? T_TEXT : T_TEXT_DIM));
+		ui_text_c (tx, (ty + (th - (15.0 * s))), tw, (12.0 * s), (same (i, 0.0) ? lit (473) : (same (i, 1.0) ? lit (310) : (same (i, 2.0) ? lit (312) : (same (i, 3.0) ? lit (474) : (same (i, 4.0) ? lit (309) : (same (i, 5.0) ? lit (311) : lit (475))))))));
+		if (yes (pr) && yes (hov)) {
+			Spectrum_Mode = i;
+			spectrum_set_show_peaks (Show_Peaks);
+			update_state ();
+		}
+		i += 1.0;
+	}
+	ui_col (T_BORDER_SUBTLE);
+	(void) ({ double t_2486 = (px + (276.0 * s)); double t_2487 = (py + (38.0 * s)); double t_2488 = (px + (276.0 * s)); double t_2489 = (py + (ph - (10.0 * s))); double t_2490 = 0.0; double* t_2491[] = {&t_2486, &t_2487, &t_2488, &t_2489, &t_2490}; api (A_gfx_line, 5, t_2491); });
+	x = ((px + (276.0 * s)) + pad);
+	w = ((270.0 * s) - pad);
+	y = ((py + (30.0 * s)) + (10.0 * s));
+	if (yes (ui_switch_row (x, y, w, lit (185), lit (476), Show_Peaks, pr))) {
+		Show_Peaks = (!yes (Show_Peaks) ? 1.0 : 0.0);
+		spectrum_set_show_peaks (Show_Peaks);
+		0.0 /* slider_automate */;
+	}
+	y += ((34.0 * s) + (4.0 * s));
+	if (yes (ui_switch_row (x, y, w, lit (187), lit (477), Grab_On, pr))) {
+		Grab_On = (!yes (Grab_On) ? 1.0 : 0.0);
+	}
+	y += ((34.0 * s) + (8.0 * s));
+	(void) ({  double* t_2492[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2492); });
+	ui_col (T_TEXT_DIM);
+	ui_text_l (x, y, (10.0 * s), lit (478));
+	y += ((10.0 * s) + (6.0 * s));
+	ui_ext_n = ext_count ();
+	ui_help (x, y, w, (22.0 * s), lit (479));
+	k = ({ double t_2493 = x; double t_2494 = y; double t_2495 = w; double t_2496 = (22.0 * s); double t_2497 = Ext_Src; double t_2498 = pr; double t_2499 = lit (329); double t_2500 = lit (480); double t_2501 = (same (ui_ext_n, 0.0) ? lit (481) : (same (ui_ext_n, 1.0) ? lit (482) : ({ double t_2502 = s_any73; double t_2503 = lit (483); double* t_2504[] = {&t_2502, &t_2503, &ui_ext_n}; api (A_sprintf, 3, t_2504); }))); double t_2505 = lit (1); double t_2506 = lit (1); ui_segn (t_2493, t_2494, t_2495, t_2496, 3.0, t_2497, t_2498, t_2499, t_2500, t_2501, t_2505, t_2506); });
+	if (k >= 0.0) {
+		if (same (k, 2.0) && !yes (ui_ext_n)) {
+			ui_popup = 10.0;
+			ui_pop_skip = 1.0;
+			ui_pop_x = ui_top_ix;
+			ui_pop_y = ui_top_y;
+			ui_pop_w = ui_top_iw;
+		} else {
+			Ext_Src = k;
+		}
+	}
+	y += ((22.0 * s) + (4.0 * s));
+	ui_help (x, y, w, (22.0 * s), lit (484));
+	k = ui_segn (x, y, w, (22.0 * s), 5.0, Ext_Style, pr, lit (461), lit (460), lit (465), lit (466), lit (467));
+	if (k >= 0.0) {
+		Ext_Style = k;
+	}
+	y += ((22.0 * s) + (4.0 * s));
+	if (yes (ui_switch_row (x, y, w, lit (189), lit (485), Collisions_On, pr))) {
+		Collisions_On = (!yes (Collisions_On) ? 1.0 : 0.0);
+	}
+	y += ((34.0 * s) + (4.0 * s));
+	if (yes (ui_switch_row (x, y, w, lit (191), lit (486), Show_Piano, pr))) {
+		Show_Piano = (!yes (Show_Piano) ? 1.0 : 0.0);
+		0.0 /* slider_automate */;
+	}
+	y += ((34.0 * s) + (4.0 * s));
+	ui_help (x, y, w, (34.0 * s), lit (487));
+	if (yes (ui_switch_row (x, y, w, lit (488), lit (489), Phase_On, pr))) {
+		Phase_On = (!yes (Phase_On) ? 1.0 : 0.0);
+	}
+	y += ((34.0 * s) + (4.0 * s));
+	ui_help (x, y, w, (34.0 * s), lit (490));
+	if (yes (ui_switch_row (x, y, w, lit (491), lit (492), Scope_On, pr))) {
+		Scope_On = (!yes (Scope_On) ? 1.0 : 0.0);
+	}
+	y += ((34.0 * s) + (4.0 * s));
+	ui_help (x, y, w, (34.0 * s), lit (493));
+	if (yes (ui_switch_row (x, y, w, lit (494), lit (495), Corr_On, pr))) {
+		Corr_On = (!yes (Corr_On) ? 1.0 : 0.0);
+		0.0 /* slider_automate */;
+	}
+	ui_top_pop_close (px, py, pw, ph, pr, skip);
+	return ({  double* t_2507[] = {&FONT_BASE}; api (A_gfx_setfont, 1, t_2507); });
+}
+
+/*
+ * Analyzer popover: display style, pre-EQ, spectrum mode
+ */
+/*
+ * ReEQ3: a popover row with a title, a note and a switch. Returns 1 when pressed.
+ */
+double ui_switch_row (double x, double y, double w, double title, double sub, double on, double pr)
+{
+	double s = 0, hov = 0, tx = 0, ty = 0;
+	s = ui_pt (1.0);
+	ui_help_label (x, y, w, (34.0 * s), title);
+	hov = ui_in (x, y, w, (34.0 * s));
+	ui_box (x, y, w, (34.0 * s), (5.0 * s), (yes (hov) ? T_CONTROL_HOVER : T_TILE), 1.0, T_BORDER_SUBTLE);
+	(void) ({  double* t_2508[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_2508); });
+	ui_col (T_TEXT);
+	ui_text_l ((x + (9.0 * s)), (y + (3.0 * s)), (16.0 * s), title);
+	(void) ({  double* t_2509[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2509); });
+	ui_col (T_TEXT_DIM);
+	ui_text_l ((x + (9.0 * s)), (y + (17.0 * s)), (13.0 * s), sub);
+	tx = (x + ((w - (9.0 * s)) - (30.0 * s)));
+	ty = (y + (9.0 * s));
+	if (yes (on)) {
+		ui_box (tx, ty, (30.0 * s), (16.0 * s), (8.0 * s), T_ACCENT_FILL, 1.0, T_ACCENT_BORDER);
+	} else {
+		ui_box (tx, ty, (30.0 * s), (16.0 * s), (8.0 * s), T_CONTROL, 1.0, T_BORDER);
+	}
+	ui_col ((yes (on) ? T_ACCENT : T_TEXT_DIM));
+	(void) ({ double t_2510 = (yes (on) ? (tx + (22.0 * s)) : (tx + (8.0 * s))); double t_2511 = (ty + (8.0 * s)); double t_2512 = (5.0 * s); double t_2513 = 1.0; double t_2514 = 1.0; double* t_2515[] = {&t_2510, &t_2511, &t_2512, &t_2513, &t_2514}; api (A_gfx_circle, 5, t_2515); });
+	return (yes (pr) && yes (hov)) ? 1.0 : 0.0;
+}
+
+double ext_count ()
+{
+	double k = 0, n = 0;
+	n = 0.0;
+	k = 0.0;
+	for (int t_2516 = times (EXT_MAX); t_2516 > 0; --t_2516) {
+		if (!same (ext_tag (k), 0.0)) {
+			n += 1.0;
+		}
+		k += 1.0;
+	}
+	return n;
+}
+
+/*
+ * Shared close rules for the top popovers. An outside press closes; on the other top button it
+ * opens that one instead. Returns nothing; uses ui_popup.
+ */
+double ui_top_pop_close (double px, double py, double pw, double ph, double pr, double skip)
+{
+	if ((yes (pr) || (yes (ui_rpress) && !yes (skip))) && !yes (ui_in (px, py, pw, ph))) {
+		if (((yes (pr) && yes (ui_in (ui_top_dx, ui_top_y, ui_top_dw, ui_top_h))) && !same (ui_popup, 20.0)) && (ui_top_dx > ui_pt (150.0))) {
+			ui_popup = 20.0;
+			ui_pop_skip = 1.0;
+			ui_pop_x = ui_top_dx;
+			ui_pop_y = ui_top_y;
+			ui_pop_w = ui_top_dw;
+		} else if (((yes (pr) && yes (ui_in (ui_top_rx, ui_top_y, ui_top_rw, ui_top_h))) && !same (ui_popup, 21.0)) && (ui_top_rx > ui_pt (150.0))) {
+			ui_popup = 21.0;
+			ui_pop_skip = 1.0;
+			ui_pop_x = ui_top_rx;
+			ui_pop_y = ui_top_y;
+			ui_pop_w = ui_top_rw;
+		} else if ((yes (pr) && yes (ui_in (ui_top_ix, ui_top_y, ui_top_iw, ui_top_h))) && !same (ui_popup, 10.0)) {
+			ui_popup = 10.0;
+			ui_pop_skip = 1.0;
+			ui_pop_x = ui_top_ix;
+			ui_pop_y = ui_top_y;
+			ui_pop_w = ui_top_iw;
+		} else if ((yes (pr) && yes (ui_in (ui_bar_px, ui_top_y, ui_bar_pw, ui_top_h))) && !same (ui_popup, 11.0)) {
+			ui_popup = 11.0;
+			ui_pop_skip = 1.0;
+			ui_pop_x = ui_bar_px;
+			ui_pop_y = ui_top_y;
+			ui_pop_w = ui_bar_pw;
+		} else if ((yes (pr) && yes (ui_in (ui_top_ax, ui_top_y, ui_top_aw, ui_top_h))) && !same (ui_popup, 4.0)) {
+			ui_popup = 4.0;
+			ui_pop_skip = 1.0;
+			ui_pop_x = ui_top_ax;
+			ui_pop_y = ui_top_y;
+			ui_pop_w = ui_top_aw;
+		} else if ((same (ui_popup, 4.0) && yes (ui_in (ui_top_gx, ui_top_y, ui_top_gw, ui_top_h))) && yes (pr)) {
+			ui_popup = 5.0;
+			ui_pop_skip = 1.0;
+			ui_pop_x = ui_top_gx;
+			ui_pop_y = ui_top_y;
+			ui_pop_w = ui_top_gw;
+		} else if ((same (ui_popup, 5.0) && yes (ui_in (ui_top_ax, ui_top_y, ui_top_aw, ui_top_h))) && yes (pr)) {
+			ui_popup = 4.0;
+			ui_pop_skip = 1.0;
+			ui_pop_x = ui_top_ax;
+			ui_pop_y = ui_top_y;
+			ui_pop_w = ui_top_aw;
+		} else {
+			ui_popup = 0.0;
+		}
+	}
+	if (yes (pr)) {
+		return ui_block = 1.0;
+	}
+	return 0;
+}
+
+/*
+ * Settings popover, in two columns: the UI size, dynamics and the analyser's range on the left; the
+ * analyser's response and FFT, and the theme, on the right
+ */
+double ui_draw_settings_pop ()
+{
+	double s = 0, pad = 0, cw = 0, gap = 0, pw = 0, ph = 0, px = 0, py = 0, x = 0, y = 0, y0_ = 0, w = 0, r = 0, pr = 0, skip = 0, lw = 0, hov = 0;
+	s = ui_pt (1.0);
+	skip = ui_pop_skip;
+	ui_pop_skip = 0.0;
+	pr = ((yes (ui_press) && !yes (skip)) ? 1.0 : 0.0);
+	ui_pop_x = ui_top_gx;
+	ui_pop_y = ui_top_y;
+	ui_pop_w = ui_top_gw;
+	pad = (11.0 * s);
+	cw = (272.0 * s);
+	gap = (22.0 * s);
+	pw = ((((pad + cw) + gap) + cw) + pad);
+	ph = (((((((30.0 * s) + (10.0 * s)) + ((((18.0 * s) + (22.0 * s)) + (8.0 * s)) + (22.0 * s))) + ((((((18.0 * s) + (22.0 * s)) + (8.0 * s)) + (22.0 * s)) + (8.0 * s)) + (30.0 * s))) + ((18.0 * s) + (30.0 * s))) + ((((8.0 * s) + 1.0) + (8.0 * s)) * 2.0)) + (11.0 * s));
+	px = floor (most ((4.0 * s), (((*gfx_w) - (8.0 * s)) - pw)));
+	py = ui_pop_frame (px, pw, ph);
+	(void) ({ double t_2517 = px; double t_2518 = py; double t_2519 = pw; double t_2520 = lit (496); double t_2521 = ({ double t_2522 = s_any74; double t_2523 = lit (497); double t_2524 = s_version; double* t_2525[] = {&t_2522, &t_2523, &t_2524}; api (A_sprintf, 3, t_2525); }); ui_pop_head (t_2517, t_2518, t_2519, t_2520, t_2521); });
+	y0_ = ((py + (30.0 * s)) + (10.0 * s));
+	ui_col (T_BORDER_SUBTLE);
+	(void) ({ double t_2526 = floor ((((px + pad) + cw) + (gap * 0.5))); double t_2527 = floor ((((px + pad) + cw) + (gap * 0.5))); double t_2528 = (py + (ph - pad)); double t_2529 = 0.0; double* t_2530[] = {&t_2526, &y0_, &t_2527, &t_2528, &t_2529}; api (A_gfx_line, 5, t_2530); });
+	x = (px + pad);
+	w = cw;
+	y = y0_;
+	(void) ({  double* t_2531[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2531); });
+	ui_col (T_TEXT_DIM);
+	ui_text_l (x, y, (10.0 * s), lit (458));
+	y += (18.0 * s);
+	r = ui_setrow (x, y, w, lit (193), lit (298), 5.0, (((yes (UI_Size) ? UI_Size : UI_Size_Default) - 100.0) / 25.0), pr, lit (498), lit (499), lit (500), lit (501), lit (502));
+	if (r >= 0.0) {
+		UI_Size = (100.0 + (r * 25.0));
+	}
+	y += ((22.0 * s) + (4.0 * s));
+	(void) ({  double* t_2532[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2532); });
+	ui_col (T_TEXT_DIM);
+	(void) ({ double t_2533 = x; double t_2534 = y; double t_2535 = (14.0 * s); double t_2536 = (((ui_zoom * 100.0) < ((yes (UI_Size) ? UI_Size : UI_Size_Default) - 0.5)) ? ({ double t_2537 = s_any75; double t_2538 = lit (503); double t_2539 = floor (((ui_zoom * 100.0) + 0.5)); double* t_2540[] = {&t_2537, &t_2538, &t_2539}; api (A_sprintf, 3, t_2540); }) : (yes (UI_Size) ? lit (504) : lit (505))); ui_text_l (t_2533, t_2534, t_2535, t_2536); });
+	if (yes (UI_Size)) {
+		lw = ui_text_w (lit (506));
+		hov = ui_in ((x + ((w - lw) - (4.0 * s))), y, (lw + (4.0 * s)), (14.0 * s));
+		ui_col ((yes (hov) ? T_TEXT : T_ACCENT));
+		ui_text_l ((x + (w - lw)), y, (14.0 * s), lit (506));
+		if (yes (pr) && yes (hov)) {
+			UI_Size = 0.0;
+		}
+	}
+	y += ((14.0 * s) + (8.0 * s));
+	ui_col (T_BORDER_SUBTLE);
+	(void) ({ double t_2541 = (x + w); double t_2542 = 0.0; double* t_2543[] = {&x, &y, &t_2541, &y, &t_2542}; api (A_gfx_line, 5, t_2543); });
+	y += (1.0 + (8.0 * s));
+	(void) ({  double* t_2544[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2544); });
+	ui_col (T_TEXT_DIM);
+	ui_text_l (x, y, (10.0 * s), lit (507));
+	y += (18.0 * s);
+	r = ui_setrow (x, y, w, lit (195), lit (295), 4.0, Lookahead_Value, pr, lit (329), lit (508), lit (509), lit (510), lit (1));
+	if (r >= 0.0) {
+		Lookahead_Value = r;
+		0.0 /* sliderchange */;
+	}
+	y += ((22.0 * s) + (4.0 * s));
+	(void) ({  double* t_2545[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2545); });
+	ui_col (T_TEXT_DIM);
+	ui_text_l (x, y, (14.0 * s), lit (511));
+	y += ((14.0 * s) + (8.0 * s));
+	ui_col (T_BORDER_SUBTLE);
+	(void) ({ double t_2546 = (x + w); double t_2547 = 0.0; double* t_2548[] = {&x, &y, &t_2546, &y, &t_2547}; api (A_gfx_line, 5, t_2548); });
+	y += (1.0 + (8.0 * s));
+	(void) ({  double* t_2549[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2549); });
+	ui_col (T_TEXT_DIM);
+	ui_text_l (x, y, (10.0 * s), lit (177));
+	y += (18.0 * s);
+	r = ui_setrow (x, y, w, lit (197), lit (283), 3.0, Ceiling_Value, pr, lit (86), lit (512), lit (513), lit (1), lit (1));
+	if (r >= 0.0) {
+		Ceiling_Value = r;
+		update_state ();
+	}
+	y += (30.0 * s);
+	r = ui_setrow (x, y, w, lit (199), lit (283), 3.0, Floor_Value, pr, lit (514), lit (515), lit (516), lit (1), lit (1));
+	if (r >= 0.0) {
+		Floor_Value = r;
+		update_state ();
+	}
+	x = (((px + pad) + cw) + gap);
+	y = y0_;
+	(void) ({  double* t_2550[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2550); });
+	ui_col (T_TEXT_DIM);
+	ui_text_l (x, y, (10.0 * s), lit (517));
+	y += (18.0 * s);
+	r = ui_setrow (x, y, w, lit (201), lit (405), 5.0, Tilt_Value, pr, lit (86), lit (518), lit (519), lit (520), lit (123));
+	if (r >= 0.0) {
+		Tilt_Value = r;
+		update_state ();
+	}
+	y += (30.0 * s);
+	r = ui_setrow (x, y, w, lit (203), lit (521), 5.0, Smoothing_Value, pr, lit (329), lit (522), lit (523), lit (524), lit (525));
+	if (r >= 0.0) {
+		Smoothing_Value = r;
+		update_state ();
+	}
+	y += ((22.0 * s) + (8.0 * s));
+	ui_col (T_BORDER_SUBTLE);
+	(void) ({ double t_2551 = (x + w); double t_2552 = 0.0; double* t_2553[] = {&x, &y, &t_2551, &y, &t_2552}; api (A_gfx_line, 5, t_2553); });
+	y += (1.0 + (8.0 * s));
+	(void) ({  double* t_2554[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2554); });
+	ui_col (T_TEXT_DIM);
+	ui_text_l (x, y, (10.0 * s), lit (526));
+	y += (18.0 * s);
+	r = ui_setrow (x, y, w, lit (205), lit (1), 4.0, Block_Value, pr, lit (527), lit (528), lit (529), lit (530), lit (1));
+	if (r >= 0.0) {
+		Block_Value = r;
+		update_state ();
+	}
+	y += (30.0 * s);
+	r = ui_setrow (x, y, w, lit (207), lit (1), 4.0, Type_Value, pr, lit (531), lit (532), lit (533), lit (534), lit (1));
+	if (r >= 0.0) {
+		Type_Value = r;
+		update_state ();
+	}
+	y += ((22.0 * s) + (8.0 * s));
+	(void) ({  double* t_2555[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_2555); });
+	ui_col (T_TEXT_SECONDARY);
+	ui_text_l (x, y, (16.0 * s), (same (Type_Value, 0.0) ? lit (535) : (same (Type_Value, 1.0) ? lit (536) : (same (Type_Value, 2.0) ? lit (537) : lit (538)))));
+	(void) ({  double* t_2556[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2556); });
+	ui_col (T_TEXT_DIM);
+	ui_text_l (x, (y + (16.0 * s)), (14.0 * s), lit (539));
+	y += ((30.0 * s) + (8.0 * s));
+	ui_col (T_BORDER_SUBTLE);
+	(void) ({ double t_2557 = (x + w); double t_2558 = 0.0; double* t_2559[] = {&x, &y, &t_2557, &y, &t_2558}; api (A_gfx_line, 5, t_2559); });
+	y += (1.0 + (8.0 * s));
+	(void) ({  double* t_2560[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2560); });
+	ui_col (T_TEXT_DIM);
+	ui_text_l (x, y, (10.0 * s), lit (540));
+	y += (18.0 * s);
+	(void) ({  double* t_2561[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_2561); });
+	ui_col (T_TEXT_SECONDARY);
+	ui_text_l (x, y, (16.0 * s), s_theme_name);
+	(void) ({  double* t_2562[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2562); });
+	ui_col (T_TEXT_DIM);
+	ui_text_l (x, (y + (16.0 * s)), (14.0 * s), lit (541));
+	ui_top_pop_close (px, py, pw, ph, pr, skip);
+	return ({  double* t_2563[] = {&FONT_BASE}; api (A_gfx_setfont, 1, t_2563); });
+}
+
+/*
+ * A label / control / unit row in the settings popover. Returns the segment pressed, or -1.
+ */
+double ui_setrow (double x, double y, double w, double label, double unit, double n, double sel, double pr, double l0, double l1, double l2, double l3, double l4)
+{
+	double s = 0;
+	s = ui_pt (1.0);
+	ui_help_label (x, y, w, (22.0 * s), label);
+	(void) ({  double* t_2564[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2564); });
+	ui_col (T_TEXT_SECONDARY);
+	ui_text_l (x, y, (22.0 * s), label);
+	(void) ({  double* t_2565[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2565); });
+	ui_col (T_TEXT_FAINT);
+	ui_text_l ((x + (w - (38.0 * s))), y, (22.0 * s), unit);
+	return ui_segn ((x + (72.0 * s)), y, ((w - (72.0 * s)) - (46.0 * s)), (22.0 * s), n, sel, pr, l0, l1, l2, l3, l4);
+}
+
+double ui_draw_range_pop ()
+{
+	double s = 0, pw = 0, ph = 0, px = 0, py = 0, i = 0, ry = 0, on = 0, hov = 0, pr = 0, skip = 0, rx = 0, rw = 0;
+	s = ui_pt (1.0);
+	skip = ui_pop_skip;
+	ui_pop_skip = 0.0;
+	pr = ((yes (ui_press) && !yes (skip)) ? 1.0 : 0.0);
+	pw = (150.0 * s);
+	ph = ((((30.0 * s) + (6.0 * s)) + ((5.0 * 24.0) * s)) + (6.0 * s));
+	px = floor (most ((4.0 * s), least ((ui_dbb_x + (ui_dbb_w - pw)), (((*gfx_w) - pw) - (4.0 * s)))));
+	py = ui_pop_frame (px, pw, ph);
+	ui_pop_head (px, py, pw, lit (293), lit (1));
+	rx = (px + (6.0 * s));
+	rw = (pw - (12.0 * s));
+	i = 0.0;
+	for (int t_2566 = times (5.0); t_2566 > 0; --t_2566) {
+		ry = floor (((py + (36.0 * s)) + ((i * 24.0) * s)));
+		on = (same (Db_Range, i) ? 1.0 : 0.0);
+		hov = ui_in (rx, ry, rw, (24.0 * s));
+		if (yes (on)) {
+			ui_box (rx, (ry + 1.0), rw, (22.0 * s), (4.0 * s), T_ACCENT_FILL, 1.0, T_ACCENT_BORDER);
+		} else if (yes (hov)) {
+			ui_cola (T_HOVER_WASH, 0.04);
+			ui_fill_rrect (rx, (ry + 1.0), rw, (22.0 * s), (4.0 * s));
+		}
+		(void) ({ double t_2567 = (yes (on) ? FONT_CAP_B : FONT_CAP); double* t_2568[] = {&t_2567}; api (A_gfx_setfont, 1, t_2568); });
+		ui_col ((yes (on) ? T_ACCENT : (yes (hov) ? T_TEXT : T_TEXT_SECONDARY)));
+		(void) ({ double t_2569 = (rx + (9.0 * s)); double t_2570 = ry; double t_2571 = (24.0 * s); double t_2572 = ({ double t_2573 = s_any76; double t_2574 = lit (542); double t_2575 = (same (i, 0.0) ? 6.0 : (same (i, 1.0) ? 12.0 : (same (i, 2.0) ? 18.0 : (same (i, 3.0) ? 24.0 : 30.0)))); double* t_2576[] = {&t_2573, &t_2574, &t_2575}; api (A_sprintf, 3, t_2576); }); ui_text_l (t_2569, t_2570, t_2571, t_2572); });
+		(void) ({  double* t_2577[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2577); });
+		ui_col (T_TEXT_FAINT);
+		(void) ({ double t_2578 = rx; double t_2579 = ry; double t_2580 = (rw - (9.0 * s)); double t_2581 = (24.0 * s); double t_2582 = ({ double t_2583 = s_any77; double t_2584 = lit (543); double t_2585 = (same (i, 0.0) ? 1.0 : (same (i, 1.0) ? 3.0 : (same (i, 2.0) ? 6.0 : (same (i, 3.0) ? 8.0 : 10.0)))); double* t_2586[] = {&t_2583, &t_2584, &t_2585}; api (A_sprintf, 3, t_2586); }); ui_text_r (t_2578, t_2579, t_2580, t_2581, t_2582); });
+		if (yes (pr) && yes (hov)) {
+			Db_Range = i;
+			update_state ();
+			ui_popup = 0.0;
+		}
+		i += 1.0;
+	}
+	if ((yes (pr) || (yes (ui_rpress) && !yes (skip))) && !yes (ui_in (px, py, pw, ph))) {
+		ui_popup = 0.0;
+	}
+	if (yes (pr)) {
+		ui_block = 1.0;
+	}
+	return ({  double* t_2587[] = {&FONT_BASE}; api (A_gfx_setfont, 1, t_2587); });
+}
+
+/*
+ * The credits, opened from the wordmark: a rounded card in the middle of the window over a dimmed
+ * view. OK, a press outside it or Escape closes it.
+ */
+double ui_draw_credits ()
+{
+	double s = 0, pr = 0, rpr = 0, inside_ = 0, cw = 0, ch = 0, cx = 0, cy = 0, x = 0, y = 0, w1 = 0, w2 = 0, w3 = 0, mid = 0, t = 0, zt = 0, zb = 0, n = 0, colw = 0, i = 0, u = 0, E = 0, hh = 0, cr = 0, cg = 0, cb = 0, x0 = 0, w0 = 0, y0_ = 0, h1 = 0, h2 = 0, a1 = 0, okw = 0, okh = 0, okx = 0, oky = 0, hov = 0;
+	s = ui_pt (1.0);
+	pr = ((yes (ui_press) && !yes (ui_pop_skip)) ? 1.0 : 0.0);
+	rpr = ((yes (ui_rpress) && !yes (ui_pop_skip)) ? 1.0 : 0.0);
+	ui_pop_skip = 0.0;
+	ui_cola (T_SCRIM, 1.0);
+	(void) ({ double t_2588 = 0.0; double t_2589 = 0.0; double* t_2590[] = {&t_2588, &t_2589, &(*gfx_w), &(*gfx_h)}; api (A_gfx_rect, 4, t_2590); });
+	cw = (360.0 * s);
+	ch = (404.0 * s);
+	cx = floor ((((*gfx_w) * 0.5) - (cw * 0.5)));
+	cy = floor (most ((4.0 * s), (((*gfx_h) * 0.5) - (ch * 0.5))));
+	mid = (cx + (cw * 0.5));
+	inside_ = ui_in (cx, cy, cw, ch);
+	ui_box (cx, cy, cw, ch, (12.0 * s), T_POPOVER, 0.97, T_BORDER);
+	t = time_precise ();
+	zt = (cy + (12.0 * s));
+	zb = (cy + (66.0 * s));
+	n = 48.0;
+	colw = (cw / n);
+	i = 0.0;
+	for (int t_2591 = times (n); t_2591 > 0; --t_2591) {
+		u = ((i + 0.5) / n);
+		E = least (1.0, (least (u, (1.0 - u)) / 0.25));
+		hh = (((0.35 + (0.65 * fabs ((sin (((u * 9.0) + (t / 0.7))) * sin (((u * 3.3) - (t / 1.1))))))) * (zb - zt)) * 0.85);
+		ui_band_col (mod (floor ((u * 5.0)), 5.0));
+		cr = (*gfx_r);
+		cg = (*gfx_g);
+		cb = (*gfx_b);
+		x0 = floor (((cx + (i * colw)) + 1.0));
+		w0 = most (1.0, floor ((colw - 2.0)));
+		y0_ = (zb - hh);
+		h1 = most (1.0, floor ((hh * 0.35)));
+		h2 = most (1.0, floor ((hh - h1)));
+		a1 = (0.16 * E);
+		(void) ({ double t_2592 = floor (y0_); double t_2593 = 0.0; double t_2594 = 0.0; double t_2595 = 0.0; double t_2596 = 0.0; double t_2597 = 0.0; double t_2598 = 0.0; double t_2599 = 0.0; double t_2600 = 0.0; double t_2601 = (a1 / h1); double* t_2602[] = {&x0, &t_2592, &w0, &h1, &cr, &cg, &cb, &t_2593, &t_2594, &t_2595, &t_2596, &t_2597, &t_2598, &t_2599, &t_2600, &t_2601}; api (A_gfx_gradrect, 16, t_2602); });
+		(void) ({ double t_2603 = (floor (y0_) + h1); double t_2604 = 0.0; double t_2605 = 0.0; double t_2606 = 0.0; double t_2607 = 0.0; double t_2608 = 0.0; double t_2609 = 0.0; double t_2610 = 0.0; double t_2611 = (((0.05 * E) - a1) / h2); double* t_2612[] = {&x0, &t_2603, &w0, &h2, &cr, &cg, &cb, &a1, &t_2604, &t_2605, &t_2606, &t_2607, &t_2608, &t_2609, &t_2610, &t_2611}; api (A_gfx_gradrect, 16, t_2612); });
+		i += 1.0;
+	}
+	(void) ({  double* t_2613[] = {&FONT_LOGO}; api (A_gfx_setfont, 1, t_2613); });
+	w1 = ui_text_w (lit (253));
+	(void) ({  double* t_2614[] = {&FONT_LOGO_B}; api (A_gfx_setfont, 1, t_2614); });
+	w2 = ui_text_w (lit (254));
+	x = (mid - ((w1 + w2) * 0.5));
+	y = (cy + (26.0 * s));
+	(*gfx_a) = 1.0;
+	(void) ({  double* t_2615[] = {&FONT_LOGO}; api (A_gfx_setfont, 1, t_2615); });
+	ui_col (T_WORDMARK_EQ);
+	ui_text_l (x, y, (40.0 * s), lit (253));
+	(void) ({  double* t_2616[] = {&FONT_LOGO_B}; api (A_gfx_setfont, 1, t_2616); });
+	ui_col (T_WORDMARK_EQ);
+	ui_text_l ((x + w1), y, (40.0 * s), lit (254));
+	(void) ({  double* t_2617[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2617); });
+	ui_col (T_TEXT_DIM);
+	ui_spaced_c (mid, (cy + (72.0 * s)), (13.0 * s), lit (544));
+	(void) ({  double* t_2618[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_2618); });
+	ui_col (T_TEXT_SECONDARY);
+	(void) ({ double t_2619 = cx; double t_2620 = (cy + (92.0 * s)); double t_2621 = cw; double t_2622 = (16.0 * s); double t_2623 = ({ double t_2624 = s_any78; double t_2625 = lit (545); double t_2626 = s_version; double* t_2627[] = {&t_2624, &t_2625, &t_2626}; api (A_sprintf, 3, t_2627); }); ui_text_c (t_2619, t_2620, t_2621, t_2622, t_2623); });
+	ui_col (T_BORDER_SUBTLE);
+	(void) ({ double t_2628 = (cx + (40.0 * s)); double t_2629 = (cy + (120.0 * s)); double t_2630 = (cx + (cw - (40.0 * s))); double t_2631 = (cy + (120.0 * s)); double t_2632 = 0.0; double* t_2633[] = {&t_2628, &t_2629, &t_2630, &t_2631, &t_2632}; api (A_gfx_line, 5, t_2633); });
+	(void) ({  double* t_2634[] = {&FONT_EMPH}; api (A_gfx_setfont, 1, t_2634); });
+	ui_col (T_TEXT);
+	ui_text_c (cx, (cy + (132.0 * s)), cw, (18.0 * s), lit (546));
+	(void) ({  double* t_2635[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_2635); });
+	ui_col (T_TEXT_SECONDARY);
+	ui_text_c (cx, (cy + (152.0 * s)), cw, (16.0 * s), lit (547));
+	ui_col (T_BORDER_SUBTLE);
+	(void) ({ double t_2636 = (cx + (40.0 * s)); double t_2637 = (cy + (178.0 * s)); double t_2638 = (cx + (cw - (40.0 * s))); double t_2639 = (cy + (178.0 * s)); double t_2640 = 0.0; double* t_2641[] = {&t_2636, &t_2637, &t_2638, &t_2639, &t_2640}; api (A_gfx_line, 5, t_2641); });
+	(void) ({  double* t_2642[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2642); });
+	ui_col (T_TEXT_DIM);
+	ui_spaced_c (mid, (cy + (190.0 * s)), (13.0 * s), lit (548));
+	(void) ({  double* t_2643[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_2643); });
+	ui_col (T_TEXT);
+	ui_text_c (cx, (cy + (205.0 * s)), cw, (16.0 * s), lit (549));
+	(void) ({  double* t_2644[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2644); });
+	ui_col (T_TEXT_DIM);
+	ui_spaced_c (mid, (cy + (229.0 * s)), (13.0 * s), lit (550));
+	(void) ({  double* t_2645[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_2645); });
+	ui_col (T_TEXT);
+	ui_text_c (cx, (cy + (244.0 * s)), cw, (16.0 * s), lit (551));
+	ui_text_c (cx, (cy + (261.0 * s)), cw, (16.0 * s), lit (552));
+	(void) ({  double* t_2646[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_2646); });
+	ui_col (T_ACCENT);
+	ui_text_c (cx, (cy + (284.0 * s)), cw, (16.0 * s), lit (553));
+	ui_col (T_BORDER_SUBTLE);
+	(void) ({ double t_2647 = (cx + (40.0 * s)); double t_2648 = (cy + (310.0 * s)); double t_2649 = (cx + (cw - (40.0 * s))); double t_2650 = (cy + (310.0 * s)); double t_2651 = 0.0; double* t_2652[] = {&t_2647, &t_2648, &t_2649, &t_2650, &t_2651}; api (A_gfx_line, 5, t_2652); });
+	(void) ({  double* t_2653[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_2653); });
+	ui_col (T_TEXT);
+	ui_text_c (cx, (cy + (320.0 * s)), cw, (16.0 * s), lit (554));
+	ui_col (T_ACCENT);
+	ui_text_c (cx, (cy + (337.0 * s)), cw, (16.0 * s), lit (555));
+	okw = (76.0 * s);
+	okh = (26.0 * s);
+	okx = floor ((mid - (okw * 0.5)));
+	oky = floor ((cy + ((ch - (16.0 * s)) - okh)));
+	hov = ui_in (okx, oky, okw, okh);
+	ui_button_draw (okx, oky, okw, okh, lit (556), 1.0, hov);
+	if ((yes (pr) && (yes (hov) || !yes (inside_))) || (yes (rpr) && !yes (inside_))) {
+		ui_popup = 0.0;
+	}
+	if (yes (pr) || yes (rpr)) {
+		ui_block = 1.0;
+	}
+	return ({  double* t_2654[] = {&FONT_BASE}; api (A_gfx_setfont, 1, t_2654); });
+}
+
+/*
+ * Range popover for the top scale button: the graph's dB range
+ */
+/*
+ * Letter-spaced small capitals centred on cx, as the header's descriptor
+ */
+double ui_spaced_c (double cx, double y, double h, double str_)
+{
+	double s = 0, i = 0, w = 0, x = 0;
+	s = ui_pt (1.0);
+	w = 0.0;
+	i = 0.0;
+	for (int t_2655 = times (({  double* t_2656[] = {&str_}; api (A_strlen, 1, t_2656); })); t_2655 > 0; --t_2655) {
+		(void) ({ double t_2657 = s_ui_ch; double t_2658 = 1.0; double* t_2659[] = {&t_2657, &str_, &i, &t_2658}; api (A_strcpy_substr, 4, t_2659); });
+		(void) ({ double t_2661 = ({ double t_2660 = ui_text_w (s_ui_ch); (t_2660 + (1.4 * s)); }); w += t_2661; });
+		i += 1.0;
+	}
+	x = (cx - ((w - (1.4 * s)) * 0.5));
+	i = 0.0;
+	for (int t_2662 = times (({  double* t_2663[] = {&str_}; api (A_strlen, 1, t_2663); })); t_2662 > 0; --t_2662) {
+		(void) ({ double t_2664 = s_ui_ch; double t_2665 = 1.0; double* t_2666[] = {&t_2664, &str_, &i, &t_2665}; api (A_strcpy_substr, 4, t_2666); });
+		ui_text_l (x, y, h, s_ui_ch);
+		(void) ({ double t_2668 = ({ double t_2667 = ui_text_w (s_ui_ch); (t_2667 + (1.4 * s)); }); x += t_2668; });
+		i += 1.0;
+	}
+	return 0;
+}
+
+/*
+ * The stepper popover (ui_popup 9): title, revert and close; then the sign column where the value can
+ * be negative, a column per digit with its arrows, and the unit. Every step applies at once; revert
+ * puts back the opening value; close, Esc or a press outside keep the current one.
+ */
+double ui_draw_stepper ()
+{
+	double s = 0, id = 0, b = 0, skip = 0, pr = 0, cwid = 0, wpt = 0, nsign = 0, ncol = 0, uw = 0, cw = 0, pw = 0, ph = 0, px = 0, py = 0, x0 = 0, y1_ = 0, y2 = 0, y3 = 0, ah = 0, v = 0, nv = 0, n = 0, c = 0, k = 0, P = 0, D = 0, x = 0, st = 0, lead = 0, hov = 0, en = 0, ix = 0, dw = 0, a = 0;
+	s = ui_pt (1.0);
+	id = ui_sv_id;
+	b = ui_sv_b;
+	skip = ui_pop_skip;
+	ui_pop_skip = 0.0;
+	pr = ((yes (ui_press) && !yes (skip)) ? 1.0 : 0.0);
+	if (!yes (band ((*mouse_cap), 1.0))) {
+		ui_sv_hold = (-1.0);
+	}
+	sv_spec (id, b);
+	cwid = (17.0 * s);
+	wpt = ((sv_dec > 0.0) ? (6.0 * s) : 0.0);
+	ah = (16.0 * s);
+	nsign = ((sv_min < 0.0) ? 1.0 : 0.0);
+	ncol = ((nsign + sv_int) + sv_dec);
+	(void) ({  double* t_2669[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_2669); });
+	uw = ((({ double t_2671 = s_sv_unit; double* t_2672[] = {&t_2671}; api (A_strlen, 1, t_2672); }) > 0.0) ? ({ double t_2670 = ui_text_w (s_sv_unit); (t_2670 + (5.0 * s)); }) : 0.0);
+	cw = (((ncol * cwid) + wpt) + uw);
+	(void) ({  double* t_2673[] = {&FONT_BODY_B}; api (A_gfx_setfont, 1, t_2673); });
+	pw = ({ double t_2674 = (cw + (20.0 * s)); double t_2675 = ({ double t_2676 = ({ double t_2677 = ui_text_w (s_sv_lab); (t_2677 + (11.0 * s)); }); (t_2676 + (58.0 * s)); }); most (t_2674, t_2675); });
+	ph = ((((((30.0 * s) + (4.0 * s)) + ah) + (26.0 * s)) + ah) + (6.0 * s));
+	px = floor (most ((4.0 * s), least ((ui_pop_x + ((ui_pop_w * 0.5) - (pw * 0.5))), (((*gfx_w) - pw) - (4.0 * s)))));
+	py = ui_pop_frame (px, pw, ph);
+	ui_cola (T_POPOVER, 0.7);
+	ui_fill_rrect ((px + 1.0), (floor (py) + 1.0), (floor (pw) - 2.0), (floor (ph) - 2.0), (floor ((8.0 * s)) - 1.0));
+	ui_pop_head (px, py, pw, s_sv_lab, lit (1));
+	v = sv_round (sv_get (id, b));
+	n = floor (((fabs (v) * power (10.0, sv_dec)) + 0.5));
+	nv = v;
+	if ((ui_key >= 32.0) && (ui_key < 127.0)) {
+		if (({ double t_2678 = s_sv_text; double* t_2679[] = {&t_2678}; api (A_strlen, 1, t_2679); }) < 16.0) {
+			{ double t_2680 = s_sv_ch; double t_2681 = lit (104); double* t_2682[] = {&t_2680, &t_2681}; api (A_strcpy, 2, t_2682); };
+			(void) ({ double t_2683 = s_sv_ch; double t_2684 = 0.0; double* t_2685[] = {&t_2683, &t_2684, &ui_key}; api (A_str_setchar, 3, t_2685); });
+			(void) ({ double t_2686 = s_sv_text; double t_2687 = s_sv_ch; double* t_2688[] = {&t_2686, &t_2687}; api (A_strcat, 2, t_2688); });
+		}
+		ui_sv_bad = 0.0;
+	} else if (same (ui_key, 8.0) && (({ double t_2689 = s_sv_text; double* t_2690[] = {&t_2689}; api (A_strlen, 1, t_2690); }) > 0.0)) {
+		(void) ({ double t_2691 = s_sv_text; double t_2692 = s_sv_text; double t_2693 = 0.0; double t_2694 = (({ double t_2695 = s_sv_text; double* t_2696[] = {&t_2695}; api (A_strlen, 1, t_2696); }) - 1.0); double* t_2697[] = {&t_2691, &t_2692, &t_2693, &t_2694}; api (A_strcpy_substr, 4, t_2697); });
+		ui_sv_bad = 0.0;
+	} else if (same (ui_key, 13.0) && (({ double t_2698 = s_sv_text; double* t_2699[] = {&t_2698}; api (A_strlen, 1, t_2699); }) > 0.0)) {
+		ui_sv_typed = sv_parse (s_sv_text, id);
+		if (yes (ui_parse_ok)) {
+			sv_set (id, b, ui_sv_typed);
+			ui_popup = 0.0;
+			{ double t_2700 = s_sv_text; double t_2701 = lit (1); double* t_2702[] = {&t_2700, &t_2701}; api (A_strcpy, 2, t_2702); };
+		} else {
+			ui_sv_bad = 1.0;
+		}
+	}
+	ix = (px + ((pw - (6.0 * s)) - (22.0 * s)));
+	hov = ui_in (ix, (py + (4.0 * s)), (22.0 * s), (22.0 * s));
+	if (yes (hov)) {
+		ui_cola (T_HOVER_WASH, 0.06);
+		ui_fill_rrect (ix, (py + (4.0 * s)), (22.0 * s), (22.0 * s), (4.0 * s));
+	}
+	ui_col ((yes (hov) ? T_TEXT : T_TEXT_SECONDARY));
+	ui_icon (10.0, (ix + (11.0 * s)), (py + (15.0 * s)));
+	if (yes (pr) && yes (hov)) {
+		ui_popup = 0.0;
+	}
+	ix -= (24.0 * s);
+	en = (!same (sv_get (id, b), ui_sv_v0) ? 1.0 : 0.0);
+	hov = ((yes (en) && yes (ui_in (ix, (py + (4.0 * s)), (22.0 * s), (22.0 * s)))) ? 1.0 : 0.0);
+	if (yes (hov)) {
+		ui_cola (T_HOVER_WASH, 0.06);
+		ui_fill_rrect (ix, (py + (4.0 * s)), (22.0 * s), (22.0 * s), (4.0 * s));
+	}
+	ui_col ((!yes (en) ? T_TEXT_DISABLED : (yes (hov) ? T_TEXT : T_TEXT_SECONDARY)));
+	ui_icon (9.0, (ix + (11.0 * s)), (py + (15.0 * s)));
+	if (yes (pr) && yes (hov)) {
+		sv_put (id, b, ui_sv_v0);
+	}
+	x0 = floor ((px + ((pw - cw) * 0.5)));
+	y1_ = (py + (34.0 * s));
+	y2 = (y1_ + ah);
+	y3 = (y2 + (26.0 * s));
+	ui_sv_dy = y2;
+	dw = (((*mouse_wheel) - ui_sv_wheel) / 120.0);
+	ui_sv_wheel = (*mouse_wheel);
+	x = x0;
+	if (yes (nsign)) {
+		(void) ({  double* t_2703[] = {&FONT_DISPLAY_B}; api (A_gfx_setfont, 1, t_2703); });
+		ui_col (T_TEXT);
+		ui_text_c (x, y2, cwid, (26.0 * s), ((v < 0.0) ? lit (118) : ((sv_max > 0.0) ? lit (119) : lit (1))));
+		if (sv_max > 0.0) {
+			a = sv_arrow (0.0, (x + 1.0), y1_, (cwid - 2.0), ah, 0.0, v, 0.0, pr);
+			if (same (nv, v)) {
+				nv = a;
+			}
+			a = sv_arrow (1.0, (x + 1.0), y3, (cwid - 2.0), ah, 0.0, v, 0.0, pr);
+			if (same (nv, v)) {
+				nv = a;
+			}
+		}
+		x += cwid;
+	}
+	c = 0.0;
+	for (int t_2704 = times ((sv_int + sv_dec)); t_2704 > 0; --t_2704) {
+		k = ((sv_int - 1.0) - c);
+		P = (k + sv_dec);
+		st = power (10.0, k);
+		if (same (c, sv_int)) {
+			(void) ({  double* t_2705[] = {&FONT_DISPLAY_B}; api (A_gfx_setfont, 1, t_2705); });
+			ui_col (T_TEXT);
+			ui_text_c (x, y2, wpt, (26.0 * s), lit (557));
+			x += wpt;
+		}
+		D = mod (floor ((n / power (10.0, P))), 10.0);
+		lead = (((k > 0.0) && same (floor ((n / power (10.0, P))), 0.0)) ? 1.0 : 0.0);
+		(void) ({  double* t_2706[] = {&FONT_DISPLAY_B}; api (A_gfx_setfont, 1, t_2706); });
+		ui_col ((yes (lead) ? T_TEXT_DISABLED : T_TEXT));
+		(void) ({ double t_2707 = x; double t_2708 = y2; double t_2709 = cwid; double t_2710 = (26.0 * s); double t_2711 = ({ double t_2712 = s_any79; double t_2713 = lit (81); double* t_2714[] = {&t_2712, &t_2713, &D}; api (A_sprintf, 3, t_2714); }); ui_text_c (t_2707, t_2708, t_2709, t_2710, t_2711); });
+		a = sv_arrow ((2.0 + (2.0 * c)), (x + 1.0), y1_, (cwid - 2.0), ah, 1.0, v, st, pr);
+		if (same (nv, v)) {
+			nv = a;
+		}
+		a = sv_arrow ((3.0 + (2.0 * c)), (x + 1.0), y3, (cwid - 2.0), ah, (-1.0), v, st, pr);
+		if (same (nv, v)) {
+			nv = a;
+		}
+		if (yes (ui_in (x, y1_, cwid, (y3 + (ah - y1_))))) {
+			if (!same (ui_sv_wcol, c)) {
+				ui_sv_wcol = c;
+				ui_sv_wacc = 0.0;
+			}
+			ui_sv_wacc += dw;
+			if (fabs (ui_sv_wacc) >= 1.0) {
+				for (int t_2715 = times (floor (fabs (ui_sv_wacc))); t_2715 > 0; --t_2715) {
+					nv = sv_step (nv, st, signum (ui_sv_wacc));
+				}
+				ui_sv_wacc -= (signum (ui_sv_wacc) * floor (fabs (ui_sv_wacc)));
+			}
+		}
+		x += cwid;
+		c += 1.0;
+	}
+	if (uw > 0.0) {
+		(void) ({  double* t_2716[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_2716); });
+		ui_col (T_TEXT_DIM);
+		ui_text_l ((x + (5.0 * s)), y2, (26.0 * s), s_sv_unit);
+	}
+	if ((!same (nv, v) && same (ui_popup, 9.0)) && same (({ double t_2717 = s_sv_text; double* t_2718[] = {&t_2717}; api (A_strlen, 1, t_2718); }), 0.0)) {
+		sv_set (id, b, nv);
+	}
+	if ((({ double t_2719 = s_sv_text; double* t_2720[] = {&t_2719}; api (A_strlen, 1, t_2720); }) > 0.0) && same (ui_popup, 9.0)) {
+		ui_cola (T_POPOVER, 1.0);
+		ui_fill_rrect ((px + (4.0 * s)), y1_, (pw - (8.0 * s)), (y3 + (ah - y1_)), (4.0 * s));
+		ui_box ((px + (8.0 * s)), (y2 - (2.0 * s)), (pw - (16.0 * s)), (30.0 * s), (5.0 * s), T_CONTROL, 1.0, (yes (ui_sv_bad) ? T_DANGER_BORDER : T_ACCENT_BORDER));
+		(void) ({  double* t_2721[] = {&FONT_DISPLAY_B}; api (A_gfx_setfont, 1, t_2721); });
+		ui_col ((yes (ui_sv_bad) ? T_DANGER : T_TEXT));
+		(void) ({ double t_2722 = (px + (8.0 * s)); double t_2723 = (y2 - (2.0 * s)); double t_2724 = (pw - (16.0 * s)); double t_2725 = (30.0 * s); double t_2726 = ({ double t_2727 = s_any80; double t_2728 = lit (558); double t_2729 = s_sv_text; double* t_2730[] = {&t_2727, &t_2728, &t_2729}; api (A_sprintf, 3, t_2730); }); ui_text_c (t_2722, t_2723, t_2724, t_2725, t_2726); });
+		(void) ({  double* t_2731[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2731); });
+		ui_col (T_TEXT_DIM);
+		ui_text_c ((px + (8.0 * s)), (y3 + (2.0 * s)), (pw - (16.0 * s)), (12.0 * s), (yes (ui_sv_bad) ? lit (559) : lit (560)));
+	}
+	if ((yes (pr) || (yes (ui_rpress) && !yes (skip))) && !yes (ui_in (px, py, pw, ph))) {
+		ui_popup = 0.0;
+	}
+	if (yes (pr)) {
+		ui_block = 1.0;
+	}
+	return ({  double* t_2732[] = {&FONT_BASE}; api (A_gfx_setfont, 1, t_2732); });
+}
+
+// v rounded to the control's last digit (sv_spec first)
+double sv_round (double v)
+{
+	double k = 0;
+	k = power (10.0, sv_dec);
+	return floor (((v * k) + 0.5)) / k;
+}
+
+double sv_parse (double str_, double id)
+{
+	double n = 0, i = 0, c = 0, num = 0, frac = 0, fdiv = 0, sgn = 0, have = 0, k = 0, note = 0, acc = 0, oct = 0, octs = 0, cents = 0, csgn = 0, pct = 0, xr = 0, v = 0, t0 = 0;
+	ui_parse_ok = 0.0;
+	n = ({  double* t_2733[] = {&str_}; api (A_strlen, 1, t_2733); });
+	i = 0.0;
+	for (int t_2734 = LOOPS; t_2734 > 0; --t_2734) {
+		if (!((i < n) && same (({  double* t_2735[] = {&str_, &i}; api (A_str_getchar, 2, t_2735); }), 32.0))) { break; }
+		i += 1.0;
+	}
+	for (int t_2736 = LOOPS; t_2736 > 0; --t_2736) {
+		if (!((n > i) && same (({ double t_2737 = (n - 1.0); double* t_2738[] = {&str_, &t_2737}; api (A_str_getchar, 2, t_2738); }), 32.0))) { break; }
+		n -= 1.0;
+	}
+	c = ui_ch_lower (({  double* t_2739[] = {&str_, &i}; api (A_str_getchar, 2, t_2739); }));
+	if ((same (id, SV_FREQ) && (c >= 97.0)) && (c <= 103.0)) {
+		note = (same (c, 99.0) ? 0.0 : (same (c, 100.0) ? 2.0 : (same (c, 101.0) ? 4.0 : (same (c, 102.0) ? 5.0 : (same (c, 103.0) ? 7.0 : (same (c, 97.0) ? 9.0 : 11.0))))));
+		i += 1.0;
+		acc = 0.0;
+		if (i < n) {
+			c = ({  double* t_2740[] = {&str_, &i}; api (A_str_getchar, 2, t_2740); });
+			if (same (c, 35.0)) {
+				acc = 1.0;
+				i += 1.0;
+			} else if (same (c, 98.0)) {
+				acc = (-1.0);
+				i += 1.0;
+			}
+		}
+		octs = 1.0;
+		if ((i < n) && same (({  double* t_2741[] = {&str_, &i}; api (A_str_getchar, 2, t_2741); }), 45.0)) {
+			octs = (-1.0);
+			i += 1.0;
+		}
+		oct = 0.0;
+		have = 0.0;
+		for (int t_2742 = LOOPS; t_2742 > 0; --t_2742) {
+			if (!(((i < n) && ((c = ({  double* t_2743[] = {&str_, &i}; api (A_str_getchar, 2, t_2743); })) >= 48.0)) && (c <= 57.0))) { break; }
+			oct = ((oct * 10.0) + (c - 48.0));
+			have = 1.0;
+			i += 1.0;
+		}
+		cents = 0.0;
+		csgn = 1.0;
+		if ((i < n) && (same ((c = ({  double* t_2744[] = {&str_, &i}; api (A_str_getchar, 2, t_2744); })), 43.0) || same (c, 45.0))) {
+			csgn = (same (c, 45.0) ? (-1.0) : 1.0);
+			i += 1.0;
+			for (int t_2745 = LOOPS; t_2745 > 0; --t_2745) {
+				if (!(((i < n) && ((c = ({  double* t_2746[] = {&str_, &i}; api (A_str_getchar, 2, t_2746); })) >= 48.0)) && (c <= 57.0))) { break; }
+				cents = ((cents * 10.0) + (c - 48.0));
+				i += 1.0;
+			}
+		}
+		if (yes (have)) {
+			v = (440.0 * power (2.0, (((((12.0 * ((octs * oct) + 1.0)) + note) + (acc - 69.0)) / 12.0) + (csgn * (cents / 1200.0)))));
+			ui_parse_ok = 1.0;
+		}
+	} else {
+		sgn = 1.0;
+		c = ({  double* t_2747[] = {&str_, &i}; api (A_str_getchar, 2, t_2747); });
+		ui_msd_signed = ((same (c, 45.0) || same (c, 43.0)) ? 1.0 : 0.0);
+		if (same (c, 45.0)) {
+			sgn = (-1.0);
+			i += 1.0;
+		} else if (same (c, 43.0)) {
+			i += 1.0;
+		}
+		num = 0.0;
+		frac = 0.0;
+		fdiv = 1.0;
+		have = 0.0;
+		k = 1.0;
+		pct = 0.0;
+		xr = 0.0;
+		for (int t_2748 = LOOPS; t_2748 > 0; --t_2748) {
+			if (!(((i < n) && ((c = ({  double* t_2749[] = {&str_, &i}; api (A_str_getchar, 2, t_2749); })) >= 48.0)) && (c <= 57.0))) { break; }
+			num = ((num * 10.0) + (c - 48.0));
+			have = 1.0;
+			i += 1.0;
+		}
+		if ((i < n) && (same (({  double* t_2750[] = {&str_, &i}; api (A_str_getchar, 2, t_2750); }), 46.0) || same (({  double* t_2751[] = {&str_, &i}; api (A_str_getchar, 2, t_2751); }), 44.0))) {
+			i += 1.0;
+			for (int t_2752 = LOOPS; t_2752 > 0; --t_2752) {
+				if (!(((i < n) && ((c = ({  double* t_2753[] = {&str_, &i}; api (A_str_getchar, 2, t_2753); })) >= 48.0)) && (c <= 57.0))) { break; }
+				frac = ((frac * 10.0) + (c - 48.0));
+				fdiv *= 10.0;
+				have = 1.0;
+				i += 1.0;
+			}
+		}
+		t0 = 1.0;
+		if (same (id, SV_MSD) && (i < n)) {
+			for (int t_2754 = LOOPS; t_2754 > 0; --t_2754) {
+				if (!((i < n) && same (({  double* t_2755[] = {&str_, &i}; api (A_str_getchar, 2, t_2755); }), 32.0))) { break; }
+				i += 1.0;
+			}
+			(void) ({ double t_2756 = s_sv_u; double t_2757 = (n - i); double* t_2758[] = {&t_2756, &str_, &i, &t_2757}; api (A_strcpy_substr, 4, t_2758); });
+			i = 0.0;
+			for (int t_2759 = LOOPS; t_2759 > 0; --t_2759) {
+				if (!(i < ({ double t_2760 = s_sv_u; double* t_2761[] = {&t_2760}; api (A_strlen, 1, t_2761); }))) { break; }
+				(void) ({ double t_2762 = s_sv_u; double t_2763 = ui_ch_lower (({ double t_2764 = s_sv_u; double* t_2765[] = {&t_2764, &i}; api (A_str_getchar, 2, t_2765); })); double* t_2766[] = {&t_2762, &i, &t_2763}; api (A_str_setchar, 3, t_2766); });
+				i += 1.0;
+			}
+			if (!yes (({ double t_2767 = s_sv_u; double t_2768 = lit (295); double* t_2769[] = {&t_2767, &t_2768}; api (A_strcmp, 2, t_2769); }))) {
+				t0 = 1.0;
+			} else if ((!yes (({ double t_2770 = s_sv_u; double t_2771 = lit (561); double* t_2772[] = {&t_2770, &t_2771}; api (A_strcmp, 2, t_2772); })) || !yes (({ double t_2773 = s_sv_u; double t_2774 = lit (562); double* t_2775[] = {&t_2773, &t_2774}; api (A_strcmp, 2, t_2775); }))) || !yes (({ double t_2776 = s_sv_u; double t_2777 = lit (563); double* t_2778[] = {&t_2776, &t_2777}; api (A_strcmp, 2, t_2778); }))) {
+				t0 = 0.001;
+			} else if (!yes (({ double t_2779 = s_sv_u; double t_2780 = lit (564); double* t_2781[] = {&t_2779, &t_2780}; api (A_strcmp, 2, t_2781); }))) {
+				t0 = 1e-06;
+			} else if (!yes (({ double t_2782 = s_sv_u; double t_2783 = lit (565); double t_2784 = 1.0; double* t_2785[] = {&t_2782, &t_2783, &t_2784}; api (A_strncmp, 3, t_2785); }))) {
+				t0 = (1000.0 / srate);
+			} else if (!yes (({ double t_2786 = s_sv_u; double t_2787 = lit (566); double* t_2788[] = {&t_2786, &t_2787}; api (A_strcmp, 2, t_2788); }))) {
+				t0 = (1.0 / 343.0);
+			} else if (!yes (({ double t_2789 = s_sv_u; double t_2790 = lit (567); double* t_2791[] = {&t_2789, &t_2790}; api (A_strcmp, 2, t_2791); }))) {
+				t0 = (10.0 / 343.0);
+			} else if (!yes (({ double t_2792 = s_sv_u; double t_2793 = lit (568); double* t_2794[] = {&t_2792, &t_2793}; api (A_strcmp, 2, t_2794); }))) {
+				t0 = (1000.0 / 343.0);
+			} else {
+				t0 = 0.0;
+			}
+			i = n;
+		}
+		if (i < n) {
+			c = ui_ch_lower (({  double* t_2795[] = {&str_, &i}; api (A_str_getchar, 2, t_2795); }));
+			if (same (c, 107.0)) {
+				k = 1000.0;
+				i += 1.0;
+				if (same (fdiv, 1.0)) {
+					for (int t_2796 = LOOPS; t_2796 > 0; --t_2796) {
+						if (!(((i < n) && ((t0 = ({  double* t_2797[] = {&str_, &i}; api (A_str_getchar, 2, t_2797); })) >= 48.0)) && (t0 <= 57.0))) { break; }
+						frac = ((frac * 10.0) + (t0 - 48.0));
+						fdiv *= 10.0;
+						i += 1.0;
+					}
+				}
+			} else if (same (c, 120.0)) {
+				xr = 1.0;
+			} else if (same (c, 37.0)) {
+				pct = 1.0;
+			}
+		}
+		if (yes (have)) {
+			v = ((sgn * (num + (frac / fdiv))) * k);
+			ui_parse_ok = 1.0;
+			if (same (id, SV_MSD)) {
+				v *= t0;
+				if (same (t0, 0.0)) {
+					ui_parse_ok = 0.0;
+				}
+				if (!yes (ui_msd_signed) && (ui_msd_dir < 0.0)) {
+					v = (-v);
+				}
+			}
+			if (yes (xr)) {
+				if ((v > 0.0) && ((((((same (id, SV_GAIN) || same (id, SV_RANGE)) || same (id, SV_THRESH)) || (id >= SV_IN)) && !same (id, SV_SCALE)) && !same (id, SV_PAN)) && !same (id, SV_MIX))) {
+					v = (20.0 * log10 (v));
+				} else {
+					ui_parse_ok = 0.0;
+				}
+			} else if (((yes (pct) && !same (id, SV_PAN)) && !same (id, SV_SCALE)) && !same (id, SV_MIX)) {
+				t0 = least (most ((v / 100.0), 0.0), 1.0);
+				sv_spec (id, ui_sv_b);
+				v = (same (id, SV_FREQ) ? per_to_freq (t0, 1.0) : (same (id, SV_Q) ? per_to_q (t0, 1.0) : (same (id, SV_RATIO) ? exp ((t0 * log (DYN_RATIO_MAX))) : (same (id, SV_ATTACK) ? (DYN_ATK_MIN * exp ((t0 * log ((DYN_ATK_MAX / DYN_ATK_MIN))))) : (same (id, SV_RELEASE) ? (DYN_REL_MIN * exp ((t0 * log ((DYN_REL_MAX / DYN_REL_MIN))))) : (sv_min + (t0 * (sv_max - sv_min))))))));
+			}
+		}
+	}
+	return v;
+}
+
+/*
+ * Open the stepper for a control, pointing at it
+ */
+/*
+ * ReEQ3: typed values. Plain numbers, with "k" for thousands ("2k", "2.5k", "2k5"); note names for a
+ * frequency ("A4", "C#2+13", "Bb3-20": cents after the octave); "x" for a gain ratio in dB ("2x" is
+ * +6.02); "50%" for that position of the control's travel (the pan takes % as its own unit). Units
+ * (Hz, kHz, dB, ms) are ignored. Returns the value; ui_parse_ok says whether it made sense.
+ */
+double ui_ch_lower (double c)
+{
+	if ((c >= 65.0) && (c <= 90.0)) {
+		return c + 32.0;
+	}
+	return c;
+}
+
+/*
+ * One arrow of a column: hover, dimmed when it would change nothing. A press steps once and arms the
+ * repeat (after 0.4s, then every 0.06s while held over it). Returns the value to set, or v.
+ */
+double sv_arrow (double code, double x, double y, double w, double h, double dir, double v, double st, double pr)
+{
+	double s = 0, nv = 0, en = 0, hov = 0, go = 0;
+	s = ui_pt (1.0);
+	nv = sv_step (v, st, dir);
+	en = (!same (nv, v) ? 1.0 : 0.0);
+	hov = ((yes (en) && yes (ui_in (x, y, w, h))) ? 1.0 : 0.0);
+	if (yes (hov)) {
+		ui_cola (T_HOVER_WASH, 0.06);
+		ui_fill_rrect (x, y, w, h, (3.0 * s));
+	}
+	ui_col ((!yes (en) ? T_TEXT_DISABLED : (yes (hov) ? T_TEXT : T_TEXT_DIM)));
+	ui_chevron ((x + (w * 0.5)), (y + (h * 0.5)), (3.5 * s), (same (dir, 0.0) ? ((y < ui_sv_dy) ? (-1.0) : 1.0) : (-dir)));
+	go = 0.0;
+	if (yes (hov) && yes (pr)) {
+		go = 1.0;
+		ui_sv_hold = code;
+		ui_sv_ht = (ui_t + 0.4);
+	} else if (((yes (hov) && same (ui_sv_hold, code)) && yes (band ((*mouse_cap), 1.0))) && (ui_t >= ui_sv_ht)) {
+		go = 1.0;
+		ui_sv_ht = (ui_t + 0.06);
+	}
+	if (yes (go)) {
+		return nv;
+	}
+	return v;
+}
+
+/*
+ * Step a shown value v by st on its magnitude (dir 1 up, -1 down), so the digit moves as drawn; the
+ * magnitude stops at zero, and a control that can't be positive stays negative. dir 0 flips the sign.
+ * Rounded and kept to the range (sv_spec first).
+ */
+double sv_step (double v, double st, double dir)
+{
+	double sg = 0;
+	if (same (dir, 0.0)) {
+		v = (-v);
+	} else {
+		sg = (((v < 0.0) || (same (v, 0.0) && (sv_max <= 0.0))) ? (-1.0) : 1.0);
+		v = (sg * most ((fabs (v) + (dir * st)), 0.0));
+	}
+	return least (most (sv_round (v), sv_min), sv_max);
+}
+
+double ui_draw_inst_pop ()
+{
+	double s = 0, skip = 0, pr = 0, pad = 0, pw = 0, ph = 0, px = 0, py = 0, x = 0, y = 0, w = 0, i = 0, n = 0, b = 0, rowh = 0, now = 0, me = 0, hov = 0, tx = 0, k = 0, lab = 0, sx = 0, sw = 0, sy = 0, sh = 0, lx = 0, ly = 0, v = 0, c = 0, inpop = 0, bw = 0, secs = 0, es = 0;
+	s = ui_pt (1.0);
+	skip = ui_pop_skip;
+	ui_pop_skip = 0.0;
+	pr = ((yes (ui_press) && !yes (skip)) ? 1.0 : 0.0);
+	ui_pop_x = ui_top_ix;
+	ui_pop_y = ui_top_y;
+	ui_pop_w = ui_top_iw;
+	now = time_precise ();
+	n = 0.0;
+	i = 0.0;
+	for (int t_2798 = times (GM_SLOTS); t_2798 > 0; --t_2798) {
+		b = (GM_REG + (i * GM_SLOT));
+		if (((!same (gm ((b + 1.0)), 0.0) && !same (gm ((b + 1.0)), Instance_Tag)) && ((now - gm (b)) < 30.0)) && (n < 10.0)) {
+			m (INST_ROWS + n) = i;
+			n += 1.0;
+		}
+		i += 1.0;
+	}
+	rowh = (34.0 * s);
+	pad = (11.0 * s);
+	pw = (440.0 * s);
+	ph = ((((((((((((((((((((((30.0 * s) + (10.0 * s)) + (26.0 * s)) + (10.0 * s)) + (10.0 * s)) + (6.0 * s)) + (most (n, 1.0) * (rowh + (4.0 * s)))) + (8.0 * s)) + 1.0) + (10.0 * s)) + (10.0 * s)) + (6.0 * s)) + (22.0 * s)) + (8.0 * s)) + (26.0 * s)) + (8.0 * s)) + (22.0 * s)) + (8.0 * s)) + (22.0 * s)) + (8.0 * s)) + (14.0 * s)) + (11.0 * s));
+	px = floor (most ((4.0 * s), (((*gfx_w) - (8.0 * s)) - pw)));
+	py = ui_pop_frame (px, pw, ph);
+	inpop = ui_in (px, py, pw, ph);
+	(void) ({ double t_2799 = px; double t_2800 = py; double t_2801 = pw; double t_2802 = lit (133); double t_2803 = ({ double t_2804 = s_any81; double t_2805 = lit (569); double t_2806 = (same (n, 1.0) ? lit (1) : lit (565)); double* t_2807[] = {&t_2804, &t_2805, &n, &t_2806}; api (A_sprintf, 4, t_2807); }); ui_pop_head (t_2799, t_2800, t_2801, t_2802, t_2803); });
+	x = (px + pad);
+	w = (pw - (2.0 * pad));
+	y = ((py + (30.0 * s)) + (10.0 * s));
+	(void) ({  double* t_2808[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2808); });
+	ui_col (T_TEXT_SECONDARY);
+	ui_text_l (x, y, (26.0 * s), lit (570));
+	if (yes (ui_inst_edit)) {
+		if (((ui_key >= 32.0) && (ui_key < 127.0)) && (({ double t_2809 = s_inst_edit; double* t_2810[] = {&t_2809}; api (A_strlen, 1, t_2810); }) < GM_NAME_LEN)) {
+			{ double t_2811 = s_inst_ch; double t_2812 = lit (104); double* t_2813[] = {&t_2811, &t_2812}; api (A_strcpy, 2, t_2813); };
+			(void) ({ double t_2814 = s_inst_ch; double t_2815 = 0.0; double* t_2816[] = {&t_2814, &t_2815, &ui_key}; api (A_str_setchar, 3, t_2816); });
+			(void) ({ double t_2817 = s_inst_edit; double t_2818 = s_inst_ch; double* t_2819[] = {&t_2817, &t_2818}; api (A_strcat, 2, t_2819); });
+		} else if (same (ui_key, 8.0) && (({ double t_2820 = s_inst_edit; double* t_2821[] = {&t_2820}; api (A_strlen, 1, t_2821); }) > 0.0)) {
+			(void) ({ double t_2822 = s_inst_edit; double t_2823 = s_inst_edit; double t_2824 = 0.0; double t_2825 = (({ double t_2826 = s_inst_edit; double* t_2827[] = {&t_2826}; api (A_strlen, 1, t_2827); }) - 1.0); double* t_2828[] = {&t_2822, &t_2823, &t_2824, &t_2825}; api (A_strcpy_substr, 4, t_2828); });
+		} else if (same (ui_key, 13.0)) {
+			(void) ({ double t_2829 = s_instance_name; double t_2830 = s_inst_edit; double* t_2831[] = {&t_2829, &t_2830}; api (A_strcpy, 2, t_2831); });
+			ui_inst_edit = 0.0;
+			0.0 /* sliderchange */;
+		}
+		ui_box ((x + (48.0 * s)), y, ((w - (48.0 * s)) - (90.0 * s)), (26.0 * s), (5.0 * s), T_CONTROL, 1.0, T_ACCENT_BORDER);
+		(void) ({  double* t_2832[] = {&FONT_BODY_B}; api (A_gfx_setfont, 1, t_2832); });
+		ui_col (T_ACCENT);
+		(void) ({ double t_2833 = (x + (56.0 * s)); double t_2834 = y; double t_2835 = (26.0 * s); double t_2836 = ({ double t_2837 = s_any82; double t_2838 = lit (571); double t_2839 = s_inst_edit; double* t_2840[] = {&t_2837, &t_2838, &t_2839}; api (A_sprintf, 3, t_2840); }); ui_text_l (t_2833, t_2834, t_2835, t_2836); });
+	} else {
+		(void) ({  double* t_2841[] = {&FONT_BODY_B}; api (A_gfx_setfont, 1, t_2841); });
+		ui_col (T_TEXT);
+		if (Pub_Slot >= 0.0) {
+			lab = s_any83;
+			inst_name (lab, Pub_Slot);
+		} else {
+			lab = lit (106);
+		}
+		ui_text_l ((x + (48.0 * s)), y, (26.0 * s), lab);
+	}
+	if (yes (ui_inst_edit)) {
+		if (yes (ui_pbutton ((x + (w - (84.0 * s))), (y + (1.0 * s)), (84.0 * s), (24.0 * s), lit (128), 1.0, pr))) {
+			(void) ({ double t_2842 = s_instance_name; double t_2843 = s_inst_edit; double* t_2844[] = {&t_2842, &t_2843}; api (A_strcpy, 2, t_2844); });
+			ui_inst_edit = 0.0;
+			0.0 /* sliderchange */;
+		}
+	} else if (yes (ui_pbutton ((x + (w - (84.0 * s))), (y + (1.0 * s)), (84.0 * s), (24.0 * s), lit (227), 0.0, pr))) {
+		(void) ({ double t_2845 = s_inst_edit; double t_2846 = s_instance_name; double* t_2847[] = {&t_2845, &t_2846}; api (A_strcpy, 2, t_2847); });
+		ui_inst_edit = 1.0;
+	}
+	y += ((26.0 * s) + (10.0 * s));
+	(void) ({  double* t_2848[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2848); });
+	ui_col (T_TEXT_DIM);
+	ui_text_l (x, y, (10.0 * s), lit (572));
+	y += ((10.0 * s) + (6.0 * s));
+	if (same (n, 0.0)) {
+		(void) ({  double* t_2849[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_2849); });
+		ui_col (T_TEXT_DIM);
+		ui_text_l (x, y, rowh, lit (573));
+		y += (rowh + (4.0 * s));
+	}
+	i = 0.0;
+	for (int t_2850 = times (n); t_2850 > 0; --t_2850) {
+		k = m (INST_ROWS + i);
+		b = (GM_REG + (k * GM_SLOT));
+		es = ext_slot_of (gm ((b + 1.0)));
+		me = (((es >= 0.0) && same (Ext_Src, 2.0)) ? 1.0 : 0.0);
+		hov = ui_in (x, y, w, rowh);
+		ui_box (x, y, w, rowh, (5.0 * s), (yes (hov) ? T_CONTROL_HOVER : T_TILE), 1.0, (yes (me) ? T_ACCENT_BORDER : T_BORDER_SUBTLE));
+		if (yes (me)) {
+			ext_col (es);
+			(*gfx_a) = 1.0;
+			(void) ({ double t_2851 = floor ((x + (2.0 * s))); double t_2852 = floor ((y + (6.0 * s))); double t_2853 = most (floor ((3.0 * s)), 2.0); double t_2854 = floor ((rowh - (12.0 * s))); double* t_2855[] = {&t_2851, &t_2852, &t_2853, &t_2854}; api (A_gfx_rect, 4, t_2855); });
+		}
+		lab = s_any84;
+		inst_name (lab, k);
+		(void) ({  double* t_2856[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_2856); });
+		ui_col (T_TEXT);
+		ui_text_l ((x + (9.0 * s)), (y + (2.0 * s)), (16.0 * s), lab);
+		(void) ({  double* t_2857[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2857); });
+		c = coll_compute (((b + GM_SPEC) + 0.5));
+		ui_col (((c > 0.08) ? T_DANGER : T_TEXT_DIM));
+		ui_text_l ((x + (9.0 * s)), (y + (18.0 * s)), (13.0 * s), ((c > 0.08) ? lit (574) : ((c > 0.03) ? lit (575) : lit (127))));
+		sx = (x + (190.0 * s));
+		sw = (110.0 * s);
+		sy = (y + (4.0 * s));
+		sh = (rowh - (8.0 * s));
+		if (yes (me)) {
+			ext_col (es);
+		} else {
+			ui_col (T_TEXT_SECONDARY);
+		}
+		(*gfx_a) = 0.9;
+		lx = (-1.0);
+		v = 0.0;
+		for (int t_2858 = times ((PUB_PTS / 4.0)); t_2858 > 0; --t_2858) {
+			ly = (sy + (sh * least (most ((((-gm (((b + GM_SPEC) + (v * 4.0)))) - 6.0) / 72.0), 0.0), 1.0)));
+			if (lx >= 0.0) {
+				(void) ({ double t_2859 = (sx + (sw * (v / ((PUB_PTS / 4.0) - 1.0)))); double t_2860 = 1.0; double* t_2861[] = {&lx, &lyp, &t_2859, &ly, &t_2860}; api (A_gfx_line, 5, t_2861); });
+			}
+			lx = (sx + (sw * (v / ((PUB_PTS / 4.0) - 1.0))));
+			lyp = ly;
+			v += 1.0;
+		}
+		(*gfx_a) = 1.0;
+		bw = (54.0 * s);
+		if (yes (ui_pbutton ((x + ((w - (2.0 * bw)) - (12.0 * s))), (y + (5.0 * s)), bw, (24.0 * s), lit (229), (yes (me) ? 1.0 : 0.0), pr))) {
+			if ((es >= 0.0) && !same (Ext_Src, 2.0)) {
+				Ext_Src = 2.0;
+			} else {
+				ext_toggle (gm ((b + 1.0)));
+			}
+		}
+		if (yes (ui_pbutton ((x + ((w - bw) - (6.0 * s))), (y + (5.0 * s)), bw, (24.0 * s), lit (231), ((same (EQM_Src, 2.0) && same (EQM_Tag, gm ((b + 1.0)))) ? 1.0 : 0.0), pr))) {
+			EQM_Src = 2.0;
+			EQM_Tag = gm ((b + 1.0));
+			EQM_Fitted = 0.0;
+		}
+		y += (rowh + (4.0 * s));
+		i += 1.0;
+	}
+	y += (4.0 * s);
+	ui_col (T_BORDER_SUBTLE);
+	(void) ({ double t_2862 = (x + w); double t_2863 = 0.0; double* t_2864[] = {&x, &y, &t_2862, &y, &t_2863}; api (A_gfx_line, 5, t_2864); });
+	y += (1.0 + (10.0 * s));
+	(void) ({  double* t_2865[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2865); });
+	ui_col (T_TEXT_DIM);
+	ui_text_l (x, y, (10.0 * s), lit (576));
+	y += ((10.0 * s) + (6.0 * s));
+	k = ui_prow (x, y, w, lit (223), 3.0, (EQM_Src - 1.0), pr, lit (480), (yes (EQM_Tag) ? lit (577) : lit (578)), (yes (EQM_HasCap) ? lit (579) : lit (580)), lit (1), lit (1));
+	if (k >= 0.0) {
+		EQM_Src = (k + 1.0);
+		EQM_Fitted = 0.0;
+	}
+	y += ((22.0 * s) + (8.0 * s));
+	bw = ((w - (8.0 * s)) / 3.0);
+	if (yes (({ double t_2866 = x; double t_2867 = y; double t_2868 = bw; double t_2869 = (26.0 * s); double t_2870 = (yes (EQM_Capturing) ? ({ double t_2871 = s_any85; double t_2872 = lit (581); double t_2873 = (EQM_CapCount * (PUB_HOP / srate)); double* t_2874[] = {&t_2871, &t_2872, &t_2873}; api (A_sprintf, 3, t_2874); }) : lit (582)); double t_2875 = (yes (EQM_Capturing) ? 1.0 : 0.0); double t_2876 = pr; ui_pbutton (t_2866, t_2867, t_2868, t_2869, t_2870, t_2875, t_2876); }))) {
+		EQM_Capturing = (!yes (EQM_Capturing) ? 1.0 : 0.0);
+		if (yes (EQM_Capturing)) {
+			memset (EQM_CAPSUM, 0.0, PUB_PTS);
+			EQM_CapCount = 0.0;
+		}
+		if (!yes (EQM_Capturing)) {
+			0.0 /* sliderchange */;
+		}
+	}
+	secs = (EQM_Count * (PUB_HOP / srate));
+	if (yes (({ double t_2877 = ((x + bw) + (4.0 * s)); double t_2878 = y; double t_2879 = bw; double t_2880 = (26.0 * s); double t_2881 = (yes (EQM_Run) ? ({ double t_2882 = s_any86; double t_2883 = lit (583); double* t_2884[] = {&t_2882, &t_2883, &secs}; api (A_sprintf, 3, t_2884); }) : ((EQM_Count > 0.0) ? ({ double t_2885 = s_any87; double t_2886 = lit (584); double* t_2887[] = {&t_2885, &t_2886, &secs}; api (A_sprintf, 3, t_2887); }) : lit (585))); double t_2888 = (yes (EQM_Run) ? 1.0 : 0.0); double t_2889 = pr; ui_pbutton (t_2877, t_2878, t_2879, t_2880, t_2881, t_2888, t_2889); }))) {
+		EQM_Run = (!yes (EQM_Run) ? 1.0 : 0.0);
+		if (yes (EQM_Run)) {
+			memset (EQM_SUM_IN, 0.0, PUB_PTS);
+			memset (EQM_SUM_REF, 0.0, PUB_PTS);
+			EQM_Count = 0.0;
+			EQM_Status = 0.0;
+			EQM_Fitted = 0.0;
+			EQM_ApN = 0.0;
+		} else {
+			eqm_fit (EQM_Bands);
+		}
+	}
+	if (yes (({ double t_2890 = ((x + (2.0 * bw)) + (8.0 * s)); double t_2891 = y; double t_2892 = bw; double t_2893 = (26.0 * s); double t_2894 = ((yes (EQM_Fitted) && (EQM_FitN > 0.0)) ? ({ double t_2895 = s_any88; double t_2896 = lit (586); double* t_2897[] = {&t_2895, &t_2896, &EQM_FitN}; api (A_sprintf, 3, t_2897); }) : lit (126)); double t_2898 = pr; ui_pbutton (t_2890, t_2891, t_2892, t_2893, t_2894, 0.0, t_2898); }))) {
+		if (yes (EQM_Fitted) && (EQM_FitN > 0.0)) {
+			eqm_apply2 (EQM_Amount, 1.0);
+			EQM_Fitted = 0.0;
+		}
+	}
+	y += ((26.0 * s) + (8.0 * s));
+	k = ui_prow (x, y, w, lit (225), 5.0, (same (EQM_Bands, 4.0) ? 0.0 : (same (EQM_Bands, 6.0) ? 1.0 : (same (EQM_Bands, 8.0) ? 2.0 : (same (EQM_Bands, 10.0) ? 3.0 : 4.0)))), pr, lit (122), lit (123), lit (124), lit (510), lit (125));
+	if (k >= 0.0) {
+		EQM_Bands = (same (k, 0.0) ? 4.0 : (same (k, 1.0) ? 6.0 : (same (k, 2.0) ? 8.0 : (same (k, 3.0) ? 10.0 : 12.0))));
+		if (!yes (EQM_Run) && (EQM_Count > 0.0)) {
+			eqm_fit (EQM_Bands);
+		}
+	}
+	y += ((22.0 * s) + (8.0 * s));
+	ui_help (x, y, w, (22.0 * s), lit (587));
+	(void) ({  double* t_2899[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2899); });
+	ui_col (T_TEXT_SECONDARY);
+	ui_text_l (x, y, (22.0 * s), lit (588));
+	sx = (x + (92.0 * s));
+	sw = ((w - (92.0 * s)) - (44.0 * s));
+	if (yes (pr) && yes (ui_in ((sx - (6.0 * s)), y, (sw + (12.0 * s)), (22.0 * s)))) {
+		ui_eqm_drag = 1.0;
+	}
+	if (!yes (band ((*mouse_cap), 1.0))) {
+		ui_eqm_drag = 0.0;
+	}
+	v = EQM_Amount;
+	if (yes (ui_eqm_drag)) {
+		v = floor (((least (most ((((*mouse_x) - sx) / sw), 0.0), 1.0) * 100.0) + 0.5));
+	}
+	if ((yes (ui_rpress) && !yes (skip)) && yes (ui_in ((sx - (6.0 * s)), y, ((sw + (44.0 * s)) + (6.0 * s)), (22.0 * s)))) {
+		v = 100.0;
+	}
+	if (!same (v, EQM_Amount)) {
+		EQM_Amount = v;
+		if (yes (eqm_amount_update ())) {
+			ui_eqm_dirty = 1.0;
+		}
+	}
+	if (yes (ui_eqm_dirty) && !yes (ui_eqm_drag)) {
+		ui_eqm_dirty = 0.0;
+		0.0 /* sliderchange */;
+	}
+	ui_cola (T_DIAL_TRACK, 1.0);
+	(void) ({ double t_2900 = floor (sx); double t_2901 = floor ((y + (9.0 * s))); double t_2902 = floor (sw); double t_2903 = most (floor ((4.0 * s)), 2.0); double* t_2904[] = {&t_2900, &t_2901, &t_2902, &t_2903}; api (A_gfx_rect, 4, t_2904); });
+	ui_cola (T_ACCENT, 1.0);
+	(void) ({ double t_2905 = floor (sx); double t_2906 = floor ((y + (9.0 * s))); double t_2907 = floor ((sw * (EQM_Amount / 100.0))); double t_2908 = most (floor ((4.0 * s)), 2.0); double* t_2909[] = {&t_2905, &t_2906, &t_2907, &t_2908}; api (A_gfx_rect, 4, t_2909); });
+	(void) ({ double t_2910 = floor ((sx + (sw * (EQM_Amount / 100.0)))); double t_2911 = floor ((y + (11.0 * s))); double t_2912 = (5.0 * s); double t_2913 = 1.0; double t_2914 = 1.0; double* t_2915[] = {&t_2910, &t_2911, &t_2912, &t_2913, &t_2914}; api (A_gfx_circle, 5, t_2915); });
+	(void) ({  double* t_2916[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2916); });
+	ui_col (T_TEXT);
+	(void) ({ double t_2917 = (sx + sw); double t_2918 = y; double t_2919 = (44.0 * s); double t_2920 = (22.0 * s); double t_2921 = ({ double t_2922 = s_any89; double t_2923 = lit (589); double* t_2924[] = {&t_2922, &t_2923, &EQM_Amount}; api (A_sprintf, 3, t_2924); }); ui_text_r (t_2917, t_2918, t_2919, t_2920, t_2921); });
+	y += ((22.0 * s) + (8.0 * s));
+	(void) ({  double* t_2925[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2925); });
+	ui_col ((same (EQM_Status, 3.0) ? T_DANGER : T_TEXT_DIM));
+	ui_text_l (x, y, (14.0 * s), (same (EQM_Status, 3.0) ? lit (590) : ((((EQM_ApN > 0.0) && !yes (EQM_Run)) && !yes (EQM_Fitted)) ? lit (591) : (same (EQM_Src, 1.0) ? lit (592) : (same (EQM_Src, 2.0) ? (yes (EQM_Tag) ? lit (593) : lit (594)) : (yes (EQM_HasCap) ? lit (595) : lit (596)))))));
+	if ((yes (EQM_Run) && (EQM_Count >= 3.0)) && same (mod ((ui_eqm_tick += 1.0), 15.0), 0.0)) {
+		eqm_fit (EQM_Bands);
+	}
+	ui_top_pop_close (px, py, pw, ph, pr, skip);
+	if (!yes (inpop) && yes (pr)) {
+		ui_inst_edit = 0.0;
+	}
+	return ({  double* t_2926[] = {&FONT_BASE}; api (A_gfx_setfont, 1, t_2926); });
+}
+
+// A button inside a popover: it takes the popover's fresh press (pr), as the popovers' own controls do
+double ui_pbutton (double x, double y, double w, double h, double label, double style, double pr)
+{
+	double hov = 0;
+	ui_help_label (x, y, w, h, label);
+	hov = ui_in (x, y, w, h);
+	ui_button_draw (x, y, w, h, label, style, hov);
+	return (yes (pr) && yes (hov)) ? 1.0 : 0.0;
+}
+
+// The slot showing an instance (by its tag), or -1
+double ext_slot_of (double tag)
+{
+	double k = 0, r = 0;
+	r = (-1.0);
+	k = 0.0;
+	for (int t_2927 = times (EXT_MAX); t_2927 > 0; --t_2927) {
+		if ((!same (tag, 0.0) && (r < 0.0)) && same (ext_tag (k), tag)) {
+			r = k;
+		}
+		k += 1.0;
+	}
+	return r;
+}
+
+// Collisions: where this instance's output and the external spectrum are both loud and close
+double coll_compute (double a)
+{
+	double i = 0, o = 0, E = 0, D = 0, c = 0, tot = 0;
+	tot = 0.0;
+	i = 0.0;
+	for (int t_2928 = times (PUB_PTS); t_2928 > 0; --t_2928) {
+		o = m (PUB_POST_DB + i);
+		E = ext_get (a, i);
+		D = fabs ((o - E));
+		c = (least (most (((least (o, E) + 54.0) / 36.0), 0.0), 1.0) * most (0.0, (1.0 - (D / 9.0))));
+		m (COLL + i) = c;
+		tot += c;
+		i += 1.0;
+	}
+	return tot / PUB_PTS;
+}
+
+// Show or hide an instance. A new one takes the first empty slot, or else one whose instance is gone;
+// with every slot showing a live instance nothing changes.
+double ext_toggle (double tag)
+{
+	double k = 0, r = 0;
+	if ((k = ext_slot_of (tag)) >= 0.0) {
+		ext_tag_set (k, 0.0);
+		if (same (ext_count (), 0.0) && same (Ext_Src, 2.0)) {
+			return Ext_Src = 0.0;
+		}
+		return 0;
+	}
+	r = (-1.0);
+	k = 0.0;
+	for (int t_2929 = times (EXT_MAX); t_2929 > 0; --t_2929) {
+		if ((r < 0.0) && same (ext_tag (k), 0.0)) {
+			r = k;
+		}
+		k += 1.0;
+	}
+	k = 0.0;
+	for (int t_2930 = times (EXT_MAX); t_2930 > 0; --t_2930) {
+		if ((r < 0.0) && (pub_find (ext_tag (k)) < 0.0)) {
+			r = k;
+		}
+		k += 1.0;
+	}
+	if (r >= 0.0) {
+		ext_tag_set (r, tag);
+		return Ext_Src = 2.0;
+	}
+	return 0;
+}
+
+double ext_tag_set (double k, double v)
+{
+	if (same (k, 0.0)) {
+		return Ext_Tag = v;
+	}
+	if (same (k, 1.0)) {
+		return Ext_Tag2 = v;
+	}
+	if (same (k, 2.0)) {
+		return Ext_Tag3 = v;
+	}
+	return Ext_Tag4 = v;
+}
+
+double eqm_fit (double nb)
+{
+	double i = 0, j = 0, k = 0, w = 0, m_ = 0, acc = 0, n = 0, best = 0, bi = 0, pk = 0, l = 0, r = 0, bw = 0, Q = 0, g = 0, sh = 0, num = 0, den = 0, pass = 0, lo = 0, hi = 0, valid = 0;
+	if (EQM_Count < 3.0) {
+		return EQM_FitN = 0.0;
+	}
+	acc = 0.0;
+	n = 0.0;
+	i = 0.0;
+	for (int t_2931 = times (PUB_PTS); t_2931 > 0; --t_2931) {
+		lo = (m (EQM_SUM_IN + i) / EQM_Count);
+		hi = (m (EQM_SUM_REF + i) / EQM_Count);
+		valid = ((((lo > 1e-09) && (hi > 1e-09)) && (pub_freq (i) < (srate * 0.45))) ? 1.0 : 0.0);
+		m (EQM_DIFF + i) = (yes (valid) ? (10.0 * log10 ((hi / lo))) : 0.0);
+		m (EQM_FIT + i) = valid;
+		if ((yes (valid) && (pub_freq (i) > 100.0)) && (pub_freq (i) < 8000.0)) {
+			acc += m (EQM_DIFF + i);
+			n += 1.0;
+		}
+		i += 1.0;
+	}
+	return eqm_fit_diff (nb);
+}
+
+// Amount moved: the bands the last Apply made follow it, each while it is still an enabled bell where
+// it was put. Returns how many did.
+double eqm_amount_update ()
+{
+	double k = 0, b = 0, n = 0;
+	n = 0.0;
+	k = 0.0;
+	for (int t_2932 = times (EQM_ApN); t_2932 > 0; --t_2932) {
+		b = m (EQM_AB + k);
+		if ((same (m (Band_Enabled + b), BAND_STATE_ENABLED) && same (m (Band_Type + b), FILTER_PEAK)) && (fabs (((m (Band_Frequency + b) / m (EQM_AF + k)) - 1.0)) < 0.002)) {
+			m (Band_Gain + b) = (m (EQM_AG + k) * (EQM_Amount / 100.0));
+			flag_filter_update (b);
+			n += 1.0;
+		}
+		k += 1.0;
+	}
+	if (n > 0.0) {
+		filters_to_sliders ();
+	}
+	return n;
+}
+
+double ui_draw_proc_pop ()
+{
+	double s = 0, pad = 0, pw = 0, ph = 0, px = 0, py = 0, x = 0, y = 0, w = 0, pr = 0, skip = 0, k = 0, lat = 0, inpop = 0;
+	s = ui_pt (1.0);
+	skip = ui_pop_skip;
+	ui_pop_skip = 0.0;
+	pr = ((yes (ui_press) && !yes (skip)) ? 1.0 : 0.0);
+	ui_pop_x = ui_bar_px;
+	ui_pop_y = ui_bar_py;
+	ui_pop_w = ui_bar_pw;
+	pad = (11.0 * s);
+	pw = (360.0 * s);
+	ph = ((((((((30.0 * s) + (10.0 * s)) + (((22.0 * s) + (8.0 * s)) * 5.0)) + (8.0 * s)) + 1.0) + (8.0 * s)) + ((14.0 * s) * 4.0)) + (11.0 * s));
+	px = floor (most ((4.0 * s), least (ui_bar_px, (((*gfx_w) - pw) - (4.0 * s)))));
+	py = ui_pop_frame (px, pw, ph);
+	inpop = ui_in (px, py, pw, ph);
+	lat = pdc_delay;
+	(void) ({ double t_2933 = px; double t_2934 = py; double t_2935 = pw; double t_2936 = lit (597); double t_2937 = ((lat > 0.0) ? ({ double t_2938 = s_any90; double t_2939 = lit (598); double t_2940 = (1000.0 * (lat / srate)); double* t_2941[] = {&t_2938, &t_2939, &t_2940}; api (A_sprintf, 3, t_2941); }) : lit (599)); ui_pop_head (t_2933, t_2934, t_2935, t_2936, t_2937); });
+	x = (px + pad);
+	w = (pw - (2.0 * pad));
+	y = ((py + (30.0 * s)) + (10.0 * s));
+	k = ui_prow (x, y, w, lit (209), 4.0, Proc_Mode, pr, lit (372), lit (600), lit (601), lit (362), lit (1));
+	if ((k >= 0.0) && !same (k, Proc_Mode)) {
+		Proc_Mode = k;
+		0.0 /* slider_automate */;
+	}
+	y += ((22.0 * s) + (8.0 * s));
+	k = ui_prow (x, y, w, lit (211), 4.0, LP_Res, pr, lit (366), lit (602), lit (368), lit (603), lit (1));
+	if ((k >= 0.0) && !same (k, LP_Res)) {
+		LP_Res = k;
+		0.0 /* slider_automate */;
+	}
+	y += ((22.0 * s) + (8.0 * s));
+	k = ui_prow (x, y, w, lit (219), 3.0, Character, pr, lit (441), lit (442), lit (443), lit (1), lit (1));
+	if ((k >= 0.0) && !same (k, Character)) {
+		Character = k;
+		0.0 /* slider_automate */;
+	}
+	y += ((22.0 * s) + (8.0 * s));
+	k = ui_prow (x, y, w, lit (221), 3.0, least (most (floor ((Quality + 0.5)), 0.0), 2.0), pr, lit (329), lit (604), lit (605), lit (1), lit (1));
+	if ((k >= 0.0) && !same (k, Quality)) {
+		Quality = k;
+		0.0 /* slider_automate */;
+	}
+	y += ((22.0 * s) + (8.0 * s));
+	k = ui_prow (x, y, w, lit (606), 2.0, (yes (ADAA_On) ? 1.0 : 0.0), pr, lit (329), lit (607), lit (1), lit (1), lit (1));
+	if (k >= 0.0) {
+		ADAA_On = k;
+		chr_aa_reset (caL);
+		chr_aa_reset (caR);
+	}
+	y += ((22.0 * s) + (8.0 * s));
+	ui_col (T_BORDER_SUBTLE);
+	(void) ({ double t_2942 = (x + w); double t_2943 = 0.0; double* t_2944[] = {&x, &y, &t_2942, &y, &t_2943}; api (A_gfx_line, 5, t_2944); });
+	y += (1.0 + (8.0 * s));
+	(void) ({  double* t_2945[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2945); });
+	ui_col (T_TEXT_DIM);
+	ui_text_l (x, y, (14.0 * s), (same (Proc_Mode, 3.0) ? lit (608) : (same (Proc_Mode, 2.0) ? lit (609) : lit (610))));
+	ui_text_l (x, (y + (14.0 * s)), (14.0 * s), lit (611));
+	ui_text_l (x, (y + (28.0 * s)), (14.0 * s), lit (612));
+	ui_text_l (x, (y + (42.0 * s)), (14.0 * s), lit (613));
+	ui_top_pop_close (px, py, pw, ph, pr, skip);
+	return ({  double* t_2946[] = {&FONT_BASE}; api (A_gfx_setfont, 1, t_2946); });
+}
+
+/*
+ * Cincel: the M/S delay's popover, from its header button: on/off, which one comes later, the time
+ * (click it for the stepper and typed values in ms, us, ns, samples or distance, a typed value
+ * without a sign keeps the current direction; the wheel over it
+ * nudges 0.01 sample, 0.0001 with Shift), nudges in samples, and a slider for big moves
+ */
+double ui_draw_msd_pop ()
+{
+	double s = 0, pad = 0, pw = 0, ph = 0, px = 0, py = 0, x = 0, y = 0, w = 0, pr = 0, skip = 0, k = 0, inpop = 0, a = 0, smp = 0, rx = 0, rw = 0, rh = 0, hov = 0, nb = 0, bw = 0, i = 0, st = 0, lab = 0, dw = 0;
+	s = ui_pt (1.0);
+	skip = ui_pop_skip;
+	ui_pop_skip = 0.0;
+	pr = ((yes (ui_press) && !yes (skip)) ? 1.0 : 0.0);
+	ui_pop_x = ui_top_dx;
+	ui_pop_y = ui_top_y;
+	ui_pop_w = ui_top_dw;
+	pad = (11.0 * s);
+	pw = (400.0 * s);
+	ph = ((((((((((((((30.0 * s) + (10.0 * s)) + (((22.0 * s) + (8.0 * s)) * 2.0)) + (44.0 * s)) + (18.0 * s)) + (8.0 * s)) + (22.0 * s)) + (8.0 * s)) + (22.0 * s)) + (8.0 * s)) + 1.0) + (8.0 * s)) + ((14.0 * s) * 4.0)) + (11.0 * s));
+	px = floor (most ((4.0 * s), least ((ui_top_dx + ((ui_top_dw * 0.5) - (pw * 0.5))), (((*gfx_w) - pw) - (4.0 * s)))));
+	py = ui_pop_frame (px, pw, ph);
+	inpop = ui_in (px, py, pw, ph);
+	(void) ({ double t_2947 = px; double t_2948 = py; double t_2949 = pw; double t_2950 = lit (376); double t_2951 = (yes (MSD_On) ? ({ double t_2952 = s_any91; double t_2953 = lit (614); double* t_2954[] = {&t_2952, &t_2953, &MSD_C}; api (A_sprintf, 3, t_2954); }) : lit (615)); ui_pop_head (t_2947, t_2948, t_2949, t_2950, t_2951); });
+	if (MSD_Time > 0.0) {
+		ui_msd_dir = 1.0;
+	} else if (MSD_Time < 0.0) {
+		ui_msd_dir = (-1.0);
+	} else if (same (ui_msd_dir, 0.0)) {
+		ui_msd_dir = 1.0;
+	}
+	x = (px + pad);
+	w = (pw - (2.0 * pad));
+	y = ((py + (30.0 * s)) + (10.0 * s));
+	k = ui_prow (x, y, w, lit (213), 2.0, (yes (MSD_On) ? 1.0 : 0.0), pr, lit (329), lit (616), lit (1), lit (1), lit (1));
+	if ((k >= 0.0) && !same (k, MSD_On)) {
+		MSD_On = k;
+		0.0 /* slider_automate */;
+	}
+	y += ((22.0 * s) + (8.0 * s));
+	k = ui_prow (x, y, w, lit (215), 2.0, ((ui_msd_dir > 0.0) ? 1.0 : 0.0), pr, lit (310), lit (312), lit (1), lit (1), lit (1));
+	if (k >= 0.0) {
+		ui_msd_dir = (same (k, 1.0) ? 1.0 : (-1.0));
+		msd_set ((ui_msd_dir * fabs (MSD_Time)));
+	}
+	y += ((22.0 * s) + (8.0 * s));
+	a = fabs (MSD_Time);
+	smp = ((a * 0.001) * srate);
+	rx = x;
+	rw = w;
+	rh = (44.0 * s);
+	ui_msd_rx = rx;
+	ui_msd_ry = y;
+	ui_msd_rw = rw;
+	hov = ui_in (rx, y, rw, rh);
+	ui_box (rx, y, rw, rh, (6.0 * s), (yes (hov) ? T_CONTROL_HOVER : T_CONTROL), 1.0, (yes (hov) ? T_BORDER_HOVER : T_BORDER));
+	(void) ({  double* t_2955[] = {&FONT_DISPLAY_B}; api (A_gfx_setfont, 1, t_2955); });
+	ui_col ((yes (MSD_On) ? T_TEXT : T_TEXT_DIM));
+	(void) ({ double t_2956 = rx; double t_2957 = y; double t_2958 = rw; double t_2959 = rh; double t_2960 = ({ double t_2961 = s_any92; double t_2962 = lit (617); double t_2963 = ((ui_msd_dir > 0.0) ? lit (312) : lit (310)); double* t_2964[] = {&t_2961, &t_2962, &t_2963, &a}; api (A_sprintf, 4, t_2964); }); ui_text_c (t_2956, t_2957, t_2958, t_2959, t_2960); });
+	ui_help (rx, y, rw, rh, lit (618));
+	if (yes (pr) && yes (hov)) {
+		sv_open (SV_MSD);
+		ui_block = 1.0;
+	}
+	dw = (((*mouse_wheel) - ui_msd_wheel) / 120.0);
+	ui_msd_wheel = (*mouse_wheel);
+	if (yes (hov) && !same (dw, 0.0)) {
+		msd_nudge (((dw * (yes (band ((*mouse_cap), 8.0)) ? 0.0001 : 0.01)) * (1000.0 / srate)));
+	}
+	y += (rh + (2.0 * s));
+	(void) ({  double* t_2965[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2965); });
+	ui_col (T_TEXT_SECONDARY);
+	(void) ({ double t_2966 = rx; double t_2967 = y; double t_2968 = rw; double t_2969 = (14.0 * s); double t_2970 = ({ double t_2971 = s_any93; double t_2972 = lit (619); double t_2973 = (a * 1000.0); double t_2974 = (a * 34.3); double* t_2975[] = {&t_2971, &t_2972, &smp, &srate, &t_2973, &t_2974}; api (A_sprintf, 6, t_2975); }); ui_text_c (t_2966, t_2967, t_2968, t_2969, t_2970); });
+	y += ((16.0 * s) + (8.0 * s));
+	(void) ({  double* t_2976[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2976); });
+	ui_col (T_TEXT_SECONDARY);
+	ui_help_label (x, y, (92.0 * s), (22.0 * s), lit (217));
+	ui_text_l (x, y, (22.0 * s), lit (620));
+	nb = 8.0;
+	bw = ((w - (92.0 * s)) / nb);
+	i = 0.0;
+	for (int t_2977 = times (nb); t_2977 > 0; --t_2977) {
+		st = (same (i, 0.0) ? (-1.0) : (same (i, 1.0) ? (-0.1) : (same (i, 2.0) ? (-0.01) : (same (i, 3.0) ? (-0.001) : (same (i, 4.0) ? 0.001 : (same (i, 5.0) ? 0.01 : (same (i, 6.0) ? 0.1 : 1.0)))))));
+		lab = ({ double t_2978 = s_any94; double t_2979 = ((st > 0.0) ? lit (621) : lit (622)); double* t_2980[] = {&t_2978, &t_2979, &st}; api (A_sprintf, 3, t_2980); });
+		hov = ui_in ((((x + (92.0 * s)) + (i * bw)) + 1.0), y, (bw - 2.0), (22.0 * s));
+		ui_button_draw ((((x + (92.0 * s)) + (i * bw)) + 1.0), y, (bw - 2.0), (22.0 * s), lab, 0.0, hov);
+		if (yes (pr) && yes (hov)) {
+			msd_nudge ((st * (1000.0 / srate)));
+		}
+		i += 1.0;
+	}
+	y += ((22.0 * s) + (8.0 * s));
+	(void) ({  double* t_2981[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2981); });
+	ui_col (T_TEXT_SECONDARY);
+	ui_text_l (x, y, (22.0 * s), lit (623));
+	k = ui_ofs_slider (62.0, (x + (92.0 * s)), y, (w - (92.0 * s)), (22.0 * s), MSD_Time, pr, 50.0);
+	if (!same (k, MSD_Time)) {
+		msd_set (k);
+	}
+	y += ((22.0 * s) + (8.0 * s));
+	ui_col (T_BORDER_SUBTLE);
+	(void) ({ double t_2982 = (x + w); double t_2983 = 0.0; double* t_2984[] = {&x, &y, &t_2982, &y, &t_2983}; api (A_gfx_line, 5, t_2984); });
+	y += (1.0 + (8.0 * s));
+	(void) ({  double* t_2985[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_2985); });
+	ui_col (T_TEXT_DIM);
+	ui_text_l (x, y, (14.0 * s), lit (624));
+	ui_text_l (x, (y + (14.0 * s)), (14.0 * s), lit (625));
+	ui_text_l (x, (y + (28.0 * s)), (14.0 * s), lit (626));
+	ui_text_l (x, (y + (42.0 * s)), (14.0 * s), lit (627));
+	ui_top_pop_close (px, py, pw, ph, pr, skip);
+	return ({  double* t_2986[] = {&FONT_BASE}; api (A_gfx_setfont, 1, t_2986); });
+}
+
+// Set the time (kept to its range, 1 ns steps) and tell REAPER
+double msd_set (double v)
+{
+	v = least (most (v, (-50.0)), 50.0);
+	if (!same (v, MSD_Time)) {
+		MSD_Time = v;
+		0.0 /* slider_automate */;
+		return Gfx_PV += 1.0;
+	}
+	return 0;
+}
+
+// Move the later one's time by d ms (never past 0: the other one doesn't become the later one)
+double msd_nudge (double D)
+{
+	double a = 0;
+	a = most ((fabs (MSD_Time) + D), 0.0);
+	return msd_set ((ui_msd_dir * a));
+}
+
+/*
+ * Cincel: the M/S rotation's popover. Power, then the Mid's and the Side's angle (each a field: click for
+ * the stepper or type it, the wheel turns 1 degree, Shift 0.1; and a slider), the corner, and where each
+ * one's rotation is complete at this resolution.
+ */
+double ui_draw_msr_pop ()
+{
+	double s = 0, pad = 0, pw = 0, ph = 0, px = 0, py = 0, x = 0, y = 0, w = 0, pr = 0, skip = 0, k = 0, hov = 0, fw = 0, rh = 0, dw = 0, i = 0, v = 0, lat = 0, fm = 0, fs = 0, which = 0;
+	s = ui_pt (1.0);
+	skip = ui_pop_skip;
+	ui_pop_skip = 0.0;
+	pr = ((yes (ui_press) && !yes (skip)) ? 1.0 : 0.0);
+	ui_pop_x = ui_top_rx;
+	ui_pop_y = ui_top_y;
+	ui_pop_w = ui_top_rw;
+	pad = (11.0 * s);
+	pw = (400.0 * s);
+	ph = ((((((((((((((((30.0 * s) + (10.0 * s)) + (22.0 * s)) + (8.0 * s)) + (40.0 * s)) + (6.0 * s)) + (22.0 * s)) + (8.0 * s)) + (22.0 * s)) + (8.0 * s)) + (14.0 * s)) + (8.0 * s)) + 1.0) + (8.0 * s)) + ((14.0 * s) * 4.0)) + (11.0 * s));
+	px = floor (most ((4.0 * s), least ((ui_top_rx + ((ui_top_rw * 0.5) - (pw * 0.5))), (((*gfx_w) - pw) - (4.0 * s)))));
+	py = ui_pop_frame (px, pw, ph);
+	lat = (yes (LP_On) ? LP_LAT : ((ROT_N / 2.0) + (ROT_N / 4.0)));
+	(void) ({ double t_2987 = px; double t_2988 = py; double t_2989 = pw; double t_2990 = lit (380); double t_2991 = (yes (MSR_On) ? ({ double t_2992 = s_any95; double t_2993 = lit (628); double* t_2994[] = {&t_2992, &t_2993, &lat}; api (A_sprintf, 3, t_2994); }) : lit (615)); ui_pop_head (t_2987, t_2988, t_2989, t_2990, t_2991); });
+	x = (px + pad);
+	w = (pw - (2.0 * pad));
+	y = ((py + (30.0 * s)) + (10.0 * s));
+	k = ui_prow (x, y, w, lit (213), 2.0, (yes (MSR_On) ? 1.0 : 0.0), pr, lit (329), lit (616), lit (1), lit (1), lit (1));
+	if ((k >= 0.0) && !same (k, MSR_On)) {
+		MSR_On = k;
+		0.0 /* slider_automate */;
+		Gfx_PV += 1.0;
+	}
+	y += ((22.0 * s) + (8.0 * s));
+	fw = ((w - (8.0 * s)) * 0.5);
+	rh = (40.0 * s);
+	ui_msr_fy = y;
+	ui_msr_fw = fw;
+	ui_msrm_x = x;
+	ui_msrs_x = ((x + fw) + (8.0 * s));
+	dw = (((*mouse_wheel) - ui_msr_wheel) / 120.0);
+	ui_msr_wheel = (*mouse_wheel);
+	i = 0.0;
+	for (int t_2995 = times (2.0); t_2995 > 0; --t_2995) {
+		which = i;
+		v = (same (i, 0.0) ? MSR_Mid : MSR_Side);
+		hov = ui_in ((x + (i * (fw + (8.0 * s)))), y, fw, rh);
+		ui_box ((x + (i * (fw + (8.0 * s)))), y, fw, rh, (6.0 * s), (yes (hov) ? T_CONTROL_HOVER : T_CONTROL), 1.0, (yes (hov) ? T_BORDER_HOVER : T_BORDER));
+		(void) ({  double* t_2996[] = {&FONT_DISPLAY_B}; api (A_gfx_setfont, 1, t_2996); });
+		ui_col ((yes (MSR_On) ? T_TEXT : T_TEXT_DIM));
+		(void) ({ double t_2997 = (x + (i * (fw + (8.0 * s)))); double t_2998 = y; double t_2999 = fw; double t_3000 = rh; double t_3001 = ({ double t_3002 = s_any96; double t_3003 = lit (629); double t_3004 = (same (i, 0.0) ? lit (310) : lit (312)); double t_3005 = ui_fmt_deg (s_any97, v); double* t_3006[] = {&t_3002, &t_3003, &t_3004, &t_3005}; api (A_sprintf, 4, t_3006); }); ui_text_c (t_2997, t_2998, t_2999, t_3000, t_3001); });
+		ui_help ((x + (i * (fw + (8.0 * s)))), y, fw, rh, (same (i, 0.0) ? lit (630) : lit (631)));
+		if (yes (pr) && yes (hov)) {
+			sv_open ((same (i, 0.0) ? SV_MSRM : SV_MSRS));
+			ui_block = 1.0;
+		}
+		if (yes (hov) && !same (dw, 0.0)) {
+			msr_set (which, (floor ((((v + (dw * (yes (band ((*mouse_cap), 8.0)) ? 0.1 : 1.0))) * 100.0) + 0.5)) / 100.0));
+		}
+		i += 1.0;
+	}
+	y += (rh + (6.0 * s));
+	v = ui_deg_slider (63.0, x, y, fw, (22.0 * s), MSR_Mid, pr, lit (632));
+	if (!same (v, MSR_Mid)) {
+		msr_set (0.0, v);
+	}
+	v = ui_deg_slider (64.0, ((x + fw) + (8.0 * s)), y, fw, (22.0 * s), MSR_Side, pr, lit (633));
+	if (!same (v, MSR_Side)) {
+		msr_set (1.0, v);
+	}
+	y += ((22.0 * s) + (8.0 * s));
+	(void) ({  double* t_3007[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_3007); });
+	ui_col (T_TEXT_SECONDARY);
+	ui_text_l (x, y, (22.0 * s), lit (634));
+	ui_msrf_x = (x + (92.0 * s));
+	ui_msrf_y = y;
+	ui_msrf_w = (w - (92.0 * s));
+	hov = ui_in (ui_msrf_x, y, ui_msrf_w, (22.0 * s));
+	(void) ({ double t_3008 = ui_msrf_x; double t_3009 = y; double t_3010 = ui_msrf_w; double t_3011 = (22.0 * s); double t_3012 = ({ double t_3013 = s_any98; double t_3014 = lit (263); double* t_3015[] = {&t_3013, &t_3014, &MSR_Freq}; api (A_sprintf, 3, t_3015); }); double t_3016 = hov; ui_button_draw (t_3008, t_3009, t_3010, t_3011, t_3012, 0.0, t_3016); });
+	ui_help (ui_msrf_x, y, ui_msrf_w, (22.0 * s), lit (635));
+	if (yes (pr) && yes (hov)) {
+		sv_open (SV_MSRF);
+		ui_block = 1.0;
+	}
+	if (yes (hov) && !same (dw, 0.0)) {
+		msr_set (2.0, (MSR_Freq * power (2.0, (dw / (yes (band ((*mouse_cap), 8.0)) ? 1200.0 : 12.0)))));
+	}
+	y += ((22.0 * s) + (8.0 * s));
+	fm = rot_full_hz ((-1.0));
+	fs = rot_full_hz ((-2.0));
+	(void) ({  double* t_3017[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_3017); });
+	ui_col (T_TEXT_SECONDARY);
+	(void) ({ double t_3018 = x; double t_3019 = y; double t_3020 = w; double t_3021 = (14.0 * s); double t_3022 = ({ double t_3023 = s_any99; double t_3024 = lit (636); double t_3025 = (same (MSR_Mid, 0.0) ? lit (637) : ({ double t_3026 = s_any100; double t_3027 = lit (638); double t_3028 = floor ((fm + 0.5)); double* t_3029[] = {&t_3026, &t_3027, &t_3028}; api (A_sprintf, 3, t_3029); })); double t_3030 = (same (MSR_Side, 0.0) ? lit (637) : ({ double t_3031 = s_any101; double t_3032 = lit (638); double t_3033 = floor ((fs + 0.5)); double* t_3034[] = {&t_3031, &t_3032, &t_3033}; api (A_sprintf, 3, t_3034); })); double* t_3035[] = {&t_3023, &t_3024, &t_3025, &t_3030}; api (A_sprintf, 4, t_3035); }); ui_text_c (t_3018, t_3019, t_3020, t_3021, t_3022); });
+	y += ((14.0 * s) + (8.0 * s));
+	ui_col (T_BORDER_SUBTLE);
+	(void) ({ double t_3036 = (x + w); double t_3037 = 0.0; double* t_3038[] = {&x, &y, &t_3036, &y, &t_3037}; api (A_gfx_line, 5, t_3038); });
+	y += (1.0 + (8.0 * s));
+	(void) ({  double* t_3039[] = {&FONT_CAP}; api (A_gfx_setfont, 1, t_3039); });
+	ui_col (T_TEXT_DIM);
+	ui_text_l (x, y, (14.0 * s), lit (639));
+	ui_text_l (x, (y + (14.0 * s)), (14.0 * s), lit (640));
+	ui_text_l (x, (y + (28.0 * s)), (14.0 * s), lit (641));
+	ui_text_l (x, (y + (42.0 * s)), (14.0 * s), lit (642));
+	ui_top_pop_close (px, py, pw, ph, pr, skip);
+	return ({  double* t_3040[] = {&FONT_BASE}; api (A_gfx_setfont, 1, t_3040); });
+}
+
+double msr_set (double which, double v)
+{
+	if (same (which, 0.0)) {
+		v = least (most (v, (-180.0)), 180.0);
+		if (!same (v, MSR_Mid)) {
+			MSR_Mid = v;
+			0.0 /* slider_automate */;
+			return Gfx_PV += 1.0;
+		}
+		return 0;
+	}
+	if (same (which, 1.0)) {
+		v = least (most (v, (-180.0)), 180.0);
+		if (!same (v, MSR_Side)) {
+			MSR_Side = v;
+			0.0 /* slider_automate */;
+			return Gfx_PV += 1.0;
+		}
+		return 0;
+	}
+	v = least (most (v, 10.0), 2000.0);
+	if (!same (v, MSR_Freq)) {
+		MSR_Freq = v;
+		0.0 /* slider_automate */;
+		return Gfx_PV += 1.0;
+	}
+	return 0;
+}
+
+/*
+ * Cincel: a linear angle slider, -180..+180 degrees (drag; Shift or Ctrl for fine; right click: 0)
+ */
+double ui_deg_slider (double id, double x, double y, double w, double h, double v, double pr, double name)
+{
+	double s = 0, u = 0, hov = 0, cx = 0, ux = 0;
+	s = ui_pt (1.0);
+	x = floor (x);
+	y = floor (y);
+	w = floor (w);
+	h = floor (h);
+	u = (v / 180.0);
+	hov = ui_in (x, y, w, h);
+	if (yes (pr) && yes (hov)) {
+		ui_kd = id;
+		ui_kd_y = (*mouse_x);
+		button_focus = ((-2.0) - id);
+		ui_block = 1.0;
+	} else if (same (ui_kd, id) && yes (band ((*mouse_cap), 1.0))) {
+		u = least (most ((u + ((((*mouse_x) - ui_kd_y) / (w * 0.5)) * (yes (band ((*mouse_cap), 24.0)) ? 0.1 : 1.0))), (-1.0)), 1.0);
+		ui_kd_y = (*mouse_x);
+		v = (floor ((((180.0 * u) * 100.0) + 0.5)) / 100.0);
+	}
+	if (yes (ui_rpress) && yes (hov)) {
+		v = 0.0;
+		u = 0.0;
+		ui_block = 1.0;
+	}
+	ui_box (x, y, w, h, (5.0 * s), ((yes (hov) || same (ui_kd, id)) ? T_CONTROL_HOVER : T_CONTROL), 1.0, (yes (hov) ? T_BORDER_HOVER : T_BORDER));
+	cx = (x + (w * 0.5));
+	ux = (cx + (u * ((w * 0.5) - (3.0 * s))));
+	if (fabs ((ux - cx)) >= 1.0) {
+		ui_cola (T_ACCENT_FILL, 1.0);
+		(void) ({ double t_3041 = least (cx, ux); double t_3042 = (y + (3.0 * s)); double t_3043 = fabs ((ux - cx)); double t_3044 = (h - (6.0 * s)); double* t_3045[] = {&t_3041, &t_3042, &t_3043, &t_3044}; api (A_gfx_rect, 4, t_3045); });
+	}
+	ui_col (T_BORDER_HOVER);
+	(void) ({ double t_3046 = (y + (3.0 * s)); double t_3047 = (y + (h - (4.0 * s))); double t_3048 = 0.0; double* t_3049[] = {&cx, &t_3046, &cx, &t_3047, &t_3048}; api (A_gfx_line, 5, t_3049); });
+	if (!same (v, 0.0)) {
+		ui_col (T_ACCENT);
+		(void) ({ double t_3050 = (floor (ux) - 1.0); double t_3051 = (y + (2.0 * s)); double t_3052 = 2.0; double t_3053 = (h - (4.0 * s)); double* t_3054[] = {&t_3050, &t_3051, &t_3052, &t_3053}; api (A_gfx_rect, 4, t_3054); });
+	}
+	(void) ({ double t_3055 = (same (v, 0.0) ? FONT_BODY : FONT_BODY_B); double* t_3056[] = {&t_3055}; api (A_gfx_setfont, 1, t_3056); });
+	ui_col ((same (v, 0.0) ? T_TEXT_DIM : T_TEXT));
+	(void) ({ double t_3057 = x; double t_3058 = y; double t_3059 = w; double t_3060 = h; double t_3061 = ({ double t_3062 = s_any102; double t_3063 = lit (629); double t_3064 = ui_fmt_deg (s_any103, v); double* t_3065[] = {&t_3062, &t_3063, &name, &t_3064}; api (A_sprintf, 4, t_3065); }); ui_text_c (t_3057, t_3058, t_3059, t_3060, t_3061); });
+	return v;
+}
+
 void run_init ()
 {
 	SMOOTHING_TIME_MS = 30.0;
 	RI_MAX_SECTIONS = 20.0;
-	s_version = "1.2.2", 0.0;
-	gfx_ext_retina = 1.0;
-	gfx_ext_flags = bor (gfx_ext_flags, 256.0);
+	{ double t_3066 = s_version; double t_3067 = lit (643); double* t_3068[] = {&t_3066, &t_3067}; api (A_strcpy, 2, t_3068); };
+	(*gfx_ext_retina) = 1.0;
+	(*gfx_ext_flags) = bor ((*gfx_ext_flags), 256.0);
 	ext_nodenorm = 1.0;
 	ext_noinit = 1.0;
 	last_gfx_ext_retina = (-1.0);
@@ -24424,7 +35552,7 @@ void run_init ()
 		Band_Dyn_AutoLvl = alloc_memory (MEMORY, NUM_BANDS);
 		if (!yes (dyn_defaults_done)) {
 			band_ = 0.0;
-			for (int t_155 = times (NUM_BANDS); t_155 > 0; --t_155) {
+			for (int t_3069 = times (NUM_BANDS); t_3069 > 0; --t_3069) {
 				band_dyn_defaults (band_);
 				band_ += 1.0;
 			}
@@ -24437,7 +35565,9 @@ void run_init ()
 		Band_Selected_States = alloc_memory (MEMORY, NUM_BANDS);
 		Pal = alloc_memory (MEMORY, (PAL_N * 4.0));
 		pal_defaults ();
+		theme_load ();
 		apply_palette ();
+		settings_load ();
 		AG_POINTS = 61.0;
 		AG_MID_SHARE = 0.8;
 		AG_MIN = power (10.0, ((-24.0) / 20.0));
@@ -24473,7 +35603,7 @@ void run_init ()
 		AG_Target = 1.0;
 		ag_gain = 1.0;
 		band_ = 0.0;
-		for (int t_156 = LOOPS; t_156 > 0; --t_156) {
+		for (int t_3070 = LOOPS; t_3070 > 0; --t_3070) {
 			if (!(band_ < NUM_BANDS)) { break; }
 			m (Band_Selected + band_) = 0.0;
 			m (Band_Drag_OffsetX + band_) = 0.0;
@@ -24593,8 +35723,8 @@ void run_init ()
 		DB_EQ_RANGE_STEPS = 6.0;
 		OLD_WIDTH = 0.0;
 		button_focus = (-1.0);
-		gfx_mode = 1.0;
-		gfx_clear = 0.0;
+		(*gfx_mode) = 1.0;
+		(*gfx_clear) = 0.0;
 		read_freq = 0.0;
 		click_up = 0.0;
 		click_time = 0.0;
@@ -24638,22 +35768,22 @@ void run_init ()
 		FILTER_PHASE_ROT = 15.0;
 		PR_DEG = 6.0;
 		FilterTypes = alloc_memory (MEMORY, 16.0);
-		m (FilterTypes + 0.0) = 0.0;
-		m (FilterTypes + 1.0) = 0.0;
-		m (FilterTypes + 2.0) = 0.0;
-		m (FilterTypes + 3.0) = 0.0;
-		m (FilterTypes + 4.0) = 0.0;
-		m (FilterTypes + 5.0) = 0.0;
-		m (FilterTypes + 6.0) = 0.0;
-		m (FilterTypes + 7.0) = 0.0;
-		m (FilterTypes + 8.0) = 0.0;
-		m (FilterTypes + 9.0) = 0.0;
-		m (FilterTypes + 10.0) = 0.0;
-		m (FilterTypes + 11.0) = 0.0;
-		m (FilterTypes + 12.0) = 0.0;
-		m (FilterTypes + 13.0) = 0.0;
-		m (FilterTypes + 14.0) = 0.0;
-		m (FilterTypes + 15.0) = 0.0;
+		m (FilterTypes + 0.0) = lit (410);
+		m (FilterTypes + 1.0) = lit (411);
+		m (FilterTypes + 2.0) = lit (412);
+		m (FilterTypes + 3.0) = lit (422);
+		m (FilterTypes + 4.0) = lit (413);
+		m (FilterTypes + 5.0) = lit (414);
+		m (FilterTypes + 6.0) = lit (415);
+		m (FilterTypes + 7.0) = lit (416);
+		m (FilterTypes + 8.0) = lit (423);
+		m (FilterTypes + 9.0) = lit (417);
+		m (FilterTypes + 10.0) = lit (418);
+		m (FilterTypes + 11.0) = lit (419);
+		m (FilterTypes + 12.0) = lit (420);
+		m (FilterTypes + 13.0) = lit (421);
+		m (FilterTypes + 14.0) = lit (425);
+		m (FilterTypes + 15.0) = lit (424);
 		FilterMappingTo = alloc_memory (MEMORY, 16.0);
 		m (FilterMappingTo + 0.0) = 0.0;
 		m (FilterMappingTo + 1.0) = 1.0;
@@ -24690,22 +35820,22 @@ void run_init ()
 		m (FilterMappingFrom + 15.0) = 15.0;
 		NumFilterSlopes = 10.0;
 		FilterSlopes = alloc_memory (MEMORY, 10.0);
-		m (FilterSlopes + 0.0) = 0.0;
-		m (FilterSlopes + 1.0) = 0.0;
-		m (FilterSlopes + 2.0) = 0.0;
-		m (FilterSlopes + 3.0) = 0.0;
-		m (FilterSlopes + 4.0) = 0.0;
-		m (FilterSlopes + 5.0) = 0.0;
-		m (FilterSlopes + 6.0) = 0.0;
-		m (FilterSlopes + 7.0) = 0.0;
-		m (FilterSlopes + 8.0) = 0.0;
-		m (FilterSlopes + 9.0) = 0.0;
+		m (FilterSlopes + 0.0) = lit (644);
+		m (FilterSlopes + 1.0) = lit (645);
+		m (FilterSlopes + 2.0) = lit (646);
+		m (FilterSlopes + 3.0) = lit (647);
+		m (FilterSlopes + 4.0) = lit (648);
+		m (FilterSlopes + 5.0) = lit (649);
+		m (FilterSlopes + 6.0) = lit (650);
+		m (FilterSlopes + 7.0) = lit (651);
+		m (FilterSlopes + 8.0) = lit (652);
+		m (FilterSlopes + 9.0) = lit (653);
 		StereoModes = alloc_memory (MEMORY, 5.0);
-		m (StereoModes + 0.0) = 0.0;
-		m (StereoModes + 1.0) = 0.0;
-		m (StereoModes + 2.0) = 0.0;
-		m (StereoModes + 3.0) = 0.0;
-		m (StereoModes + 4.0) = 0.0;
+		m (StereoModes + 0.0) = lit (426);
+		m (StereoModes + 1.0) = lit (310);
+		m (StereoModes + 2.0) = lit (312);
+		m (StereoModes + 3.0) = lit (309);
+		m (StereoModes + 4.0) = lit (311);
 		compact_width = 0.0;
 		compact_height = 0.0;
 		very_compact_width = 0.0;
@@ -24725,110 +35855,110 @@ void run_init ()
 		AF_Job = (-1.0);
 		AF_Next = (AF_Pending = 0.0);
 		af_i = 0.0;
-		for (int t_157 = times (16.0); t_157 > 0; --t_157) {
+		for (int t_3071 = times (16.0); t_3071 > 0; --t_3071) {
 			m (AF_Curves + (af_i * AF_CurveSlots)) = 0.0;
 			af_i += 1.0;
 		}
 		ef_tables_init (AF_Bank, AF_Notch);
 		wf_tables_init (AF_Wide);
-		(void) ({ double t_158 = alloc_memory (MEMORY, 508.0); double t_159 = (AF_Curves + (0.0 * AF_CurveSlots)); ri_bind (band1.filter, t_158, t_159, 0.0, 1.0); });
-		(void) ({ double t_160 = alloc_memory (MEMORY, 508.0); double t_161 = (-1.0); ri_bind (band1.pfilt, t_160, t_161, 0.0, 1.0); });
-		(void) ({ double t_162 = alloc_memory (MEMORY, 508.0); double t_163 = (-1.0); ri_bind (gfx_band1.filter, t_162, t_163, 0.0, 2.0); });
-		(void) ({ double t_164 = alloc_memory (MEMORY, 508.0); double t_165 = (-1.0); ri_bind (ag_band1.filter, t_164, t_165, 0.0, 0.0); });
-		(void) ({ double t_166 = alloc_memory (MEMORY, 508.0); double t_167 = (AF_Curves + (1.0 * AF_CurveSlots)); ri_bind (band2.filter, t_166, t_167, 1.0, 1.0); });
-		(void) ({ double t_168 = alloc_memory (MEMORY, 508.0); double t_169 = (-1.0); ri_bind (band2.pfilt, t_168, t_169, 1.0, 1.0); });
-		(void) ({ double t_170 = alloc_memory (MEMORY, 508.0); double t_171 = (-1.0); ri_bind (gfx_band2.filter, t_170, t_171, 1.0, 2.0); });
-		(void) ({ double t_172 = alloc_memory (MEMORY, 508.0); double t_173 = (-1.0); ri_bind (ag_band2.filter, t_172, t_173, 1.0, 0.0); });
-		(void) ({ double t_174 = alloc_memory (MEMORY, 508.0); double t_175 = (AF_Curves + (2.0 * AF_CurveSlots)); ri_bind (band3.filter, t_174, t_175, 2.0, 1.0); });
-		(void) ({ double t_176 = alloc_memory (MEMORY, 508.0); double t_177 = (-1.0); ri_bind (band3.pfilt, t_176, t_177, 2.0, 1.0); });
-		(void) ({ double t_178 = alloc_memory (MEMORY, 508.0); double t_179 = (-1.0); ri_bind (gfx_band3.filter, t_178, t_179, 2.0, 2.0); });
-		(void) ({ double t_180 = alloc_memory (MEMORY, 508.0); double t_181 = (-1.0); ri_bind (ag_band3.filter, t_180, t_181, 2.0, 0.0); });
-		(void) ({ double t_182 = alloc_memory (MEMORY, 508.0); double t_183 = (AF_Curves + (3.0 * AF_CurveSlots)); ri_bind (band4.filter, t_182, t_183, 3.0, 1.0); });
-		(void) ({ double t_184 = alloc_memory (MEMORY, 508.0); double t_185 = (-1.0); ri_bind (band4.pfilt, t_184, t_185, 3.0, 1.0); });
-		(void) ({ double t_186 = alloc_memory (MEMORY, 508.0); double t_187 = (-1.0); ri_bind (gfx_band4.filter, t_186, t_187, 3.0, 2.0); });
-		(void) ({ double t_188 = alloc_memory (MEMORY, 508.0); double t_189 = (-1.0); ri_bind (ag_band4.filter, t_188, t_189, 3.0, 0.0); });
-		(void) ({ double t_190 = alloc_memory (MEMORY, 508.0); double t_191 = (AF_Curves + (4.0 * AF_CurveSlots)); ri_bind (band5.filter, t_190, t_191, 4.0, 1.0); });
-		(void) ({ double t_192 = alloc_memory (MEMORY, 508.0); double t_193 = (-1.0); ri_bind (band5.pfilt, t_192, t_193, 4.0, 1.0); });
-		(void) ({ double t_194 = alloc_memory (MEMORY, 508.0); double t_195 = (-1.0); ri_bind (gfx_band5.filter, t_194, t_195, 4.0, 2.0); });
-		(void) ({ double t_196 = alloc_memory (MEMORY, 508.0); double t_197 = (-1.0); ri_bind (ag_band5.filter, t_196, t_197, 4.0, 0.0); });
-		(void) ({ double t_198 = alloc_memory (MEMORY, 508.0); double t_199 = (AF_Curves + (5.0 * AF_CurveSlots)); ri_bind (band6.filter, t_198, t_199, 5.0, 1.0); });
-		(void) ({ double t_200 = alloc_memory (MEMORY, 508.0); double t_201 = (-1.0); ri_bind (band6.pfilt, t_200, t_201, 5.0, 1.0); });
-		(void) ({ double t_202 = alloc_memory (MEMORY, 508.0); double t_203 = (-1.0); ri_bind (gfx_band6.filter, t_202, t_203, 5.0, 2.0); });
-		(void) ({ double t_204 = alloc_memory (MEMORY, 508.0); double t_205 = (-1.0); ri_bind (ag_band6.filter, t_204, t_205, 5.0, 0.0); });
-		(void) ({ double t_206 = alloc_memory (MEMORY, 508.0); double t_207 = (AF_Curves + (6.0 * AF_CurveSlots)); ri_bind (band7.filter, t_206, t_207, 6.0, 1.0); });
-		(void) ({ double t_208 = alloc_memory (MEMORY, 508.0); double t_209 = (-1.0); ri_bind (band7.pfilt, t_208, t_209, 6.0, 1.0); });
-		(void) ({ double t_210 = alloc_memory (MEMORY, 508.0); double t_211 = (-1.0); ri_bind (gfx_band7.filter, t_210, t_211, 6.0, 2.0); });
-		(void) ({ double t_212 = alloc_memory (MEMORY, 508.0); double t_213 = (-1.0); ri_bind (ag_band7.filter, t_212, t_213, 6.0, 0.0); });
-		(void) ({ double t_214 = alloc_memory (MEMORY, 508.0); double t_215 = (AF_Curves + (7.0 * AF_CurveSlots)); ri_bind (band8.filter, t_214, t_215, 7.0, 1.0); });
-		(void) ({ double t_216 = alloc_memory (MEMORY, 508.0); double t_217 = (-1.0); ri_bind (band8.pfilt, t_216, t_217, 7.0, 1.0); });
-		(void) ({ double t_218 = alloc_memory (MEMORY, 508.0); double t_219 = (-1.0); ri_bind (gfx_band8.filter, t_218, t_219, 7.0, 2.0); });
-		(void) ({ double t_220 = alloc_memory (MEMORY, 508.0); double t_221 = (-1.0); ri_bind (ag_band8.filter, t_220, t_221, 7.0, 0.0); });
-		(void) ({ double t_222 = alloc_memory (MEMORY, 508.0); double t_223 = (AF_Curves + (8.0 * AF_CurveSlots)); ri_bind (band9.filter, t_222, t_223, 8.0, 1.0); });
-		(void) ({ double t_224 = alloc_memory (MEMORY, 508.0); double t_225 = (-1.0); ri_bind (band9.pfilt, t_224, t_225, 8.0, 1.0); });
-		(void) ({ double t_226 = alloc_memory (MEMORY, 508.0); double t_227 = (-1.0); ri_bind (gfx_band9.filter, t_226, t_227, 8.0, 2.0); });
-		(void) ({ double t_228 = alloc_memory (MEMORY, 508.0); double t_229 = (-1.0); ri_bind (ag_band9.filter, t_228, t_229, 8.0, 0.0); });
-		(void) ({ double t_230 = alloc_memory (MEMORY, 508.0); double t_231 = (AF_Curves + (9.0 * AF_CurveSlots)); ri_bind (band10.filter, t_230, t_231, 9.0, 1.0); });
-		(void) ({ double t_232 = alloc_memory (MEMORY, 508.0); double t_233 = (-1.0); ri_bind (band10.pfilt, t_232, t_233, 9.0, 1.0); });
-		(void) ({ double t_234 = alloc_memory (MEMORY, 508.0); double t_235 = (-1.0); ri_bind (gfx_band10.filter, t_234, t_235, 9.0, 2.0); });
-		(void) ({ double t_236 = alloc_memory (MEMORY, 508.0); double t_237 = (-1.0); ri_bind (ag_band10.filter, t_236, t_237, 9.0, 0.0); });
-		(void) ({ double t_238 = alloc_memory (MEMORY, 508.0); double t_239 = (AF_Curves + (10.0 * AF_CurveSlots)); ri_bind (band11.filter, t_238, t_239, 10.0, 1.0); });
-		(void) ({ double t_240 = alloc_memory (MEMORY, 508.0); double t_241 = (-1.0); ri_bind (band11.pfilt, t_240, t_241, 10.0, 1.0); });
-		(void) ({ double t_242 = alloc_memory (MEMORY, 508.0); double t_243 = (-1.0); ri_bind (gfx_band11.filter, t_242, t_243, 10.0, 2.0); });
-		(void) ({ double t_244 = alloc_memory (MEMORY, 508.0); double t_245 = (-1.0); ri_bind (ag_band11.filter, t_244, t_245, 10.0, 0.0); });
-		(void) ({ double t_246 = alloc_memory (MEMORY, 508.0); double t_247 = (AF_Curves + (11.0 * AF_CurveSlots)); ri_bind (band12.filter, t_246, t_247, 11.0, 1.0); });
-		(void) ({ double t_248 = alloc_memory (MEMORY, 508.0); double t_249 = (-1.0); ri_bind (band12.pfilt, t_248, t_249, 11.0, 1.0); });
-		(void) ({ double t_250 = alloc_memory (MEMORY, 508.0); double t_251 = (-1.0); ri_bind (gfx_band12.filter, t_250, t_251, 11.0, 2.0); });
-		(void) ({ double t_252 = alloc_memory (MEMORY, 508.0); double t_253 = (-1.0); ri_bind (ag_band12.filter, t_252, t_253, 11.0, 0.0); });
-		(void) ({ double t_254 = alloc_memory (MEMORY, 508.0); double t_255 = (AF_Curves + (12.0 * AF_CurveSlots)); ri_bind (band13.filter, t_254, t_255, 12.0, 1.0); });
-		(void) ({ double t_256 = alloc_memory (MEMORY, 508.0); double t_257 = (-1.0); ri_bind (band13.pfilt, t_256, t_257, 12.0, 1.0); });
-		(void) ({ double t_258 = alloc_memory (MEMORY, 508.0); double t_259 = (-1.0); ri_bind (gfx_band13.filter, t_258, t_259, 12.0, 2.0); });
-		(void) ({ double t_260 = alloc_memory (MEMORY, 508.0); double t_261 = (-1.0); ri_bind (ag_band13.filter, t_260, t_261, 12.0, 0.0); });
-		(void) ({ double t_262 = alloc_memory (MEMORY, 508.0); double t_263 = (AF_Curves + (13.0 * AF_CurveSlots)); ri_bind (band14.filter, t_262, t_263, 13.0, 1.0); });
-		(void) ({ double t_264 = alloc_memory (MEMORY, 508.0); double t_265 = (-1.0); ri_bind (band14.pfilt, t_264, t_265, 13.0, 1.0); });
-		(void) ({ double t_266 = alloc_memory (MEMORY, 508.0); double t_267 = (-1.0); ri_bind (gfx_band14.filter, t_266, t_267, 13.0, 2.0); });
-		(void) ({ double t_268 = alloc_memory (MEMORY, 508.0); double t_269 = (-1.0); ri_bind (ag_band14.filter, t_268, t_269, 13.0, 0.0); });
-		(void) ({ double t_270 = alloc_memory (MEMORY, 508.0); double t_271 = (AF_Curves + (14.0 * AF_CurveSlots)); ri_bind (band15.filter, t_270, t_271, 14.0, 1.0); });
-		(void) ({ double t_272 = alloc_memory (MEMORY, 508.0); double t_273 = (-1.0); ri_bind (band15.pfilt, t_272, t_273, 14.0, 1.0); });
-		(void) ({ double t_274 = alloc_memory (MEMORY, 508.0); double t_275 = (-1.0); ri_bind (gfx_band15.filter, t_274, t_275, 14.0, 2.0); });
-		(void) ({ double t_276 = alloc_memory (MEMORY, 508.0); double t_277 = (-1.0); ri_bind (ag_band15.filter, t_276, t_277, 14.0, 0.0); });
-		(void) ({ double t_278 = alloc_memory (MEMORY, 508.0); double t_279 = (AF_Curves + (15.0 * AF_CurveSlots)); ri_bind (band16.filter, t_278, t_279, 15.0, 1.0); });
-		(void) ({ double t_280 = alloc_memory (MEMORY, 508.0); double t_281 = (-1.0); ri_bind (band16.pfilt, t_280, t_281, 15.0, 1.0); });
-		(void) ({ double t_282 = alloc_memory (MEMORY, 508.0); double t_283 = (-1.0); ri_bind (gfx_band16.filter, t_282, t_283, 15.0, 2.0); });
-		(void) ({ double t_284 = alloc_memory (MEMORY, 508.0); double t_285 = (-1.0); ri_bind (ag_band16.filter, t_284, t_285, 15.0, 0.0); });
-		(void) ({ double t_286 = alloc_memory (MEMORY, 508.0); double t_287 = (-1.0); ri_bind (dyn_curve.filter, t_286, t_287, 0.0, 2.0); });
+		(void) ({ double t_3072 = alloc_memory (MEMORY, 508.0); double t_3073 = (AF_Curves + (0.0 * AF_CurveSlots)); ri_bind (band1.filter, t_3072, t_3073, 0.0, 1.0); });
+		(void) ({ double t_3074 = alloc_memory (MEMORY, 508.0); double t_3075 = (-1.0); ri_bind (band1.pfilt, t_3074, t_3075, 0.0, 1.0); });
+		(void) ({ double t_3076 = alloc_memory (MEMORY, 508.0); double t_3077 = (-1.0); ri_bind (gfx_band1.filter, t_3076, t_3077, 0.0, 2.0); });
+		(void) ({ double t_3078 = alloc_memory (MEMORY, 508.0); double t_3079 = (-1.0); ri_bind (ag_band1.filter, t_3078, t_3079, 0.0, 0.0); });
+		(void) ({ double t_3080 = alloc_memory (MEMORY, 508.0); double t_3081 = (AF_Curves + (1.0 * AF_CurveSlots)); ri_bind (band2.filter, t_3080, t_3081, 1.0, 1.0); });
+		(void) ({ double t_3082 = alloc_memory (MEMORY, 508.0); double t_3083 = (-1.0); ri_bind (band2.pfilt, t_3082, t_3083, 1.0, 1.0); });
+		(void) ({ double t_3084 = alloc_memory (MEMORY, 508.0); double t_3085 = (-1.0); ri_bind (gfx_band2.filter, t_3084, t_3085, 1.0, 2.0); });
+		(void) ({ double t_3086 = alloc_memory (MEMORY, 508.0); double t_3087 = (-1.0); ri_bind (ag_band2.filter, t_3086, t_3087, 1.0, 0.0); });
+		(void) ({ double t_3088 = alloc_memory (MEMORY, 508.0); double t_3089 = (AF_Curves + (2.0 * AF_CurveSlots)); ri_bind (band3.filter, t_3088, t_3089, 2.0, 1.0); });
+		(void) ({ double t_3090 = alloc_memory (MEMORY, 508.0); double t_3091 = (-1.0); ri_bind (band3.pfilt, t_3090, t_3091, 2.0, 1.0); });
+		(void) ({ double t_3092 = alloc_memory (MEMORY, 508.0); double t_3093 = (-1.0); ri_bind (gfx_band3.filter, t_3092, t_3093, 2.0, 2.0); });
+		(void) ({ double t_3094 = alloc_memory (MEMORY, 508.0); double t_3095 = (-1.0); ri_bind (ag_band3.filter, t_3094, t_3095, 2.0, 0.0); });
+		(void) ({ double t_3096 = alloc_memory (MEMORY, 508.0); double t_3097 = (AF_Curves + (3.0 * AF_CurveSlots)); ri_bind (band4.filter, t_3096, t_3097, 3.0, 1.0); });
+		(void) ({ double t_3098 = alloc_memory (MEMORY, 508.0); double t_3099 = (-1.0); ri_bind (band4.pfilt, t_3098, t_3099, 3.0, 1.0); });
+		(void) ({ double t_3100 = alloc_memory (MEMORY, 508.0); double t_3101 = (-1.0); ri_bind (gfx_band4.filter, t_3100, t_3101, 3.0, 2.0); });
+		(void) ({ double t_3102 = alloc_memory (MEMORY, 508.0); double t_3103 = (-1.0); ri_bind (ag_band4.filter, t_3102, t_3103, 3.0, 0.0); });
+		(void) ({ double t_3104 = alloc_memory (MEMORY, 508.0); double t_3105 = (AF_Curves + (4.0 * AF_CurveSlots)); ri_bind (band5.filter, t_3104, t_3105, 4.0, 1.0); });
+		(void) ({ double t_3106 = alloc_memory (MEMORY, 508.0); double t_3107 = (-1.0); ri_bind (band5.pfilt, t_3106, t_3107, 4.0, 1.0); });
+		(void) ({ double t_3108 = alloc_memory (MEMORY, 508.0); double t_3109 = (-1.0); ri_bind (gfx_band5.filter, t_3108, t_3109, 4.0, 2.0); });
+		(void) ({ double t_3110 = alloc_memory (MEMORY, 508.0); double t_3111 = (-1.0); ri_bind (ag_band5.filter, t_3110, t_3111, 4.0, 0.0); });
+		(void) ({ double t_3112 = alloc_memory (MEMORY, 508.0); double t_3113 = (AF_Curves + (5.0 * AF_CurveSlots)); ri_bind (band6.filter, t_3112, t_3113, 5.0, 1.0); });
+		(void) ({ double t_3114 = alloc_memory (MEMORY, 508.0); double t_3115 = (-1.0); ri_bind (band6.pfilt, t_3114, t_3115, 5.0, 1.0); });
+		(void) ({ double t_3116 = alloc_memory (MEMORY, 508.0); double t_3117 = (-1.0); ri_bind (gfx_band6.filter, t_3116, t_3117, 5.0, 2.0); });
+		(void) ({ double t_3118 = alloc_memory (MEMORY, 508.0); double t_3119 = (-1.0); ri_bind (ag_band6.filter, t_3118, t_3119, 5.0, 0.0); });
+		(void) ({ double t_3120 = alloc_memory (MEMORY, 508.0); double t_3121 = (AF_Curves + (6.0 * AF_CurveSlots)); ri_bind (band7.filter, t_3120, t_3121, 6.0, 1.0); });
+		(void) ({ double t_3122 = alloc_memory (MEMORY, 508.0); double t_3123 = (-1.0); ri_bind (band7.pfilt, t_3122, t_3123, 6.0, 1.0); });
+		(void) ({ double t_3124 = alloc_memory (MEMORY, 508.0); double t_3125 = (-1.0); ri_bind (gfx_band7.filter, t_3124, t_3125, 6.0, 2.0); });
+		(void) ({ double t_3126 = alloc_memory (MEMORY, 508.0); double t_3127 = (-1.0); ri_bind (ag_band7.filter, t_3126, t_3127, 6.0, 0.0); });
+		(void) ({ double t_3128 = alloc_memory (MEMORY, 508.0); double t_3129 = (AF_Curves + (7.0 * AF_CurveSlots)); ri_bind (band8.filter, t_3128, t_3129, 7.0, 1.0); });
+		(void) ({ double t_3130 = alloc_memory (MEMORY, 508.0); double t_3131 = (-1.0); ri_bind (band8.pfilt, t_3130, t_3131, 7.0, 1.0); });
+		(void) ({ double t_3132 = alloc_memory (MEMORY, 508.0); double t_3133 = (-1.0); ri_bind (gfx_band8.filter, t_3132, t_3133, 7.0, 2.0); });
+		(void) ({ double t_3134 = alloc_memory (MEMORY, 508.0); double t_3135 = (-1.0); ri_bind (ag_band8.filter, t_3134, t_3135, 7.0, 0.0); });
+		(void) ({ double t_3136 = alloc_memory (MEMORY, 508.0); double t_3137 = (AF_Curves + (8.0 * AF_CurveSlots)); ri_bind (band9.filter, t_3136, t_3137, 8.0, 1.0); });
+		(void) ({ double t_3138 = alloc_memory (MEMORY, 508.0); double t_3139 = (-1.0); ri_bind (band9.pfilt, t_3138, t_3139, 8.0, 1.0); });
+		(void) ({ double t_3140 = alloc_memory (MEMORY, 508.0); double t_3141 = (-1.0); ri_bind (gfx_band9.filter, t_3140, t_3141, 8.0, 2.0); });
+		(void) ({ double t_3142 = alloc_memory (MEMORY, 508.0); double t_3143 = (-1.0); ri_bind (ag_band9.filter, t_3142, t_3143, 8.0, 0.0); });
+		(void) ({ double t_3144 = alloc_memory (MEMORY, 508.0); double t_3145 = (AF_Curves + (9.0 * AF_CurveSlots)); ri_bind (band10.filter, t_3144, t_3145, 9.0, 1.0); });
+		(void) ({ double t_3146 = alloc_memory (MEMORY, 508.0); double t_3147 = (-1.0); ri_bind (band10.pfilt, t_3146, t_3147, 9.0, 1.0); });
+		(void) ({ double t_3148 = alloc_memory (MEMORY, 508.0); double t_3149 = (-1.0); ri_bind (gfx_band10.filter, t_3148, t_3149, 9.0, 2.0); });
+		(void) ({ double t_3150 = alloc_memory (MEMORY, 508.0); double t_3151 = (-1.0); ri_bind (ag_band10.filter, t_3150, t_3151, 9.0, 0.0); });
+		(void) ({ double t_3152 = alloc_memory (MEMORY, 508.0); double t_3153 = (AF_Curves + (10.0 * AF_CurveSlots)); ri_bind (band11.filter, t_3152, t_3153, 10.0, 1.0); });
+		(void) ({ double t_3154 = alloc_memory (MEMORY, 508.0); double t_3155 = (-1.0); ri_bind (band11.pfilt, t_3154, t_3155, 10.0, 1.0); });
+		(void) ({ double t_3156 = alloc_memory (MEMORY, 508.0); double t_3157 = (-1.0); ri_bind (gfx_band11.filter, t_3156, t_3157, 10.0, 2.0); });
+		(void) ({ double t_3158 = alloc_memory (MEMORY, 508.0); double t_3159 = (-1.0); ri_bind (ag_band11.filter, t_3158, t_3159, 10.0, 0.0); });
+		(void) ({ double t_3160 = alloc_memory (MEMORY, 508.0); double t_3161 = (AF_Curves + (11.0 * AF_CurveSlots)); ri_bind (band12.filter, t_3160, t_3161, 11.0, 1.0); });
+		(void) ({ double t_3162 = alloc_memory (MEMORY, 508.0); double t_3163 = (-1.0); ri_bind (band12.pfilt, t_3162, t_3163, 11.0, 1.0); });
+		(void) ({ double t_3164 = alloc_memory (MEMORY, 508.0); double t_3165 = (-1.0); ri_bind (gfx_band12.filter, t_3164, t_3165, 11.0, 2.0); });
+		(void) ({ double t_3166 = alloc_memory (MEMORY, 508.0); double t_3167 = (-1.0); ri_bind (ag_band12.filter, t_3166, t_3167, 11.0, 0.0); });
+		(void) ({ double t_3168 = alloc_memory (MEMORY, 508.0); double t_3169 = (AF_Curves + (12.0 * AF_CurveSlots)); ri_bind (band13.filter, t_3168, t_3169, 12.0, 1.0); });
+		(void) ({ double t_3170 = alloc_memory (MEMORY, 508.0); double t_3171 = (-1.0); ri_bind (band13.pfilt, t_3170, t_3171, 12.0, 1.0); });
+		(void) ({ double t_3172 = alloc_memory (MEMORY, 508.0); double t_3173 = (-1.0); ri_bind (gfx_band13.filter, t_3172, t_3173, 12.0, 2.0); });
+		(void) ({ double t_3174 = alloc_memory (MEMORY, 508.0); double t_3175 = (-1.0); ri_bind (ag_band13.filter, t_3174, t_3175, 12.0, 0.0); });
+		(void) ({ double t_3176 = alloc_memory (MEMORY, 508.0); double t_3177 = (AF_Curves + (13.0 * AF_CurveSlots)); ri_bind (band14.filter, t_3176, t_3177, 13.0, 1.0); });
+		(void) ({ double t_3178 = alloc_memory (MEMORY, 508.0); double t_3179 = (-1.0); ri_bind (band14.pfilt, t_3178, t_3179, 13.0, 1.0); });
+		(void) ({ double t_3180 = alloc_memory (MEMORY, 508.0); double t_3181 = (-1.0); ri_bind (gfx_band14.filter, t_3180, t_3181, 13.0, 2.0); });
+		(void) ({ double t_3182 = alloc_memory (MEMORY, 508.0); double t_3183 = (-1.0); ri_bind (ag_band14.filter, t_3182, t_3183, 13.0, 0.0); });
+		(void) ({ double t_3184 = alloc_memory (MEMORY, 508.0); double t_3185 = (AF_Curves + (14.0 * AF_CurveSlots)); ri_bind (band15.filter, t_3184, t_3185, 14.0, 1.0); });
+		(void) ({ double t_3186 = alloc_memory (MEMORY, 508.0); double t_3187 = (-1.0); ri_bind (band15.pfilt, t_3186, t_3187, 14.0, 1.0); });
+		(void) ({ double t_3188 = alloc_memory (MEMORY, 508.0); double t_3189 = (-1.0); ri_bind (gfx_band15.filter, t_3188, t_3189, 14.0, 2.0); });
+		(void) ({ double t_3190 = alloc_memory (MEMORY, 508.0); double t_3191 = (-1.0); ri_bind (ag_band15.filter, t_3190, t_3191, 14.0, 0.0); });
+		(void) ({ double t_3192 = alloc_memory (MEMORY, 508.0); double t_3193 = (AF_Curves + (15.0 * AF_CurveSlots)); ri_bind (band16.filter, t_3192, t_3193, 15.0, 1.0); });
+		(void) ({ double t_3194 = alloc_memory (MEMORY, 508.0); double t_3195 = (-1.0); ri_bind (band16.pfilt, t_3194, t_3195, 15.0, 1.0); });
+		(void) ({ double t_3196 = alloc_memory (MEMORY, 508.0); double t_3197 = (-1.0); ri_bind (gfx_band16.filter, t_3196, t_3197, 15.0, 2.0); });
+		(void) ({ double t_3198 = alloc_memory (MEMORY, 508.0); double t_3199 = (-1.0); ri_bind (ag_band16.filter, t_3198, t_3199, 15.0, 0.0); });
+		(void) ({ double t_3200 = alloc_memory (MEMORY, 508.0); double t_3201 = (-1.0); ri_bind (dyn_curve.filter, t_3200, t_3201, 0.0, 2.0); });
 		ShowPanel = PanelEnabled;
-		(void) ({ double t_288 = alloc_memory (MEMORY, 508.0); double t_289 = (-1.0); ri_bind (lpb1.filter, t_288, t_289, 0.0, 2.0); });
-		(void) ({ double t_290 = alloc_memory (MEMORY, 508.0); double t_291 = (-1.0); ri_bind (lpb2.filter, t_290, t_291, 1.0, 2.0); });
-		(void) ({ double t_292 = alloc_memory (MEMORY, 508.0); double t_293 = (-1.0); ri_bind (lpb3.filter, t_292, t_293, 2.0, 2.0); });
-		(void) ({ double t_294 = alloc_memory (MEMORY, 508.0); double t_295 = (-1.0); ri_bind (lpb4.filter, t_294, t_295, 3.0, 2.0); });
-		(void) ({ double t_296 = alloc_memory (MEMORY, 508.0); double t_297 = (-1.0); ri_bind (lpb5.filter, t_296, t_297, 4.0, 2.0); });
-		(void) ({ double t_298 = alloc_memory (MEMORY, 508.0); double t_299 = (-1.0); ri_bind (lpb6.filter, t_298, t_299, 5.0, 2.0); });
-		(void) ({ double t_300 = alloc_memory (MEMORY, 508.0); double t_301 = (-1.0); ri_bind (lpb7.filter, t_300, t_301, 6.0, 2.0); });
-		(void) ({ double t_302 = alloc_memory (MEMORY, 508.0); double t_303 = (-1.0); ri_bind (lpb8.filter, t_302, t_303, 7.0, 2.0); });
-		(void) ({ double t_304 = alloc_memory (MEMORY, 508.0); double t_305 = (-1.0); ri_bind (lpb9.filter, t_304, t_305, 8.0, 2.0); });
-		(void) ({ double t_306 = alloc_memory (MEMORY, 508.0); double t_307 = (-1.0); ri_bind (lpb10.filter, t_306, t_307, 9.0, 2.0); });
-		(void) ({ double t_308 = alloc_memory (MEMORY, 508.0); double t_309 = (-1.0); ri_bind (lpb11.filter, t_308, t_309, 10.0, 2.0); });
-		(void) ({ double t_310 = alloc_memory (MEMORY, 508.0); double t_311 = (-1.0); ri_bind (lpb12.filter, t_310, t_311, 11.0, 2.0); });
-		(void) ({ double t_312 = alloc_memory (MEMORY, 508.0); double t_313 = (-1.0); ri_bind (lpb13.filter, t_312, t_313, 12.0, 2.0); });
-		(void) ({ double t_314 = alloc_memory (MEMORY, 508.0); double t_315 = (-1.0); ri_bind (lpb14.filter, t_314, t_315, 13.0, 2.0); });
-		(void) ({ double t_316 = alloc_memory (MEMORY, 508.0); double t_317 = (-1.0); ri_bind (lpb15.filter, t_316, t_317, 14.0, 2.0); });
-		(void) ({ double t_318 = alloc_memory (MEMORY, 508.0); double t_319 = (-1.0); ri_bind (lpb16.filter, t_318, t_319, 15.0, 2.0); });
-		(void) ({ double t_320 = alloc_memory (MEMORY, 508.0); double t_321 = (-1.0); ri_bind (nat1.filter, t_320, t_321, 0.0, 0.0); });
-		(void) ({ double t_322 = alloc_memory (MEMORY, 508.0); double t_323 = (-1.0); ri_bind (nat2.filter, t_322, t_323, 1.0, 0.0); });
-		(void) ({ double t_324 = alloc_memory (MEMORY, 508.0); double t_325 = (-1.0); ri_bind (nat3.filter, t_324, t_325, 2.0, 0.0); });
-		(void) ({ double t_326 = alloc_memory (MEMORY, 508.0); double t_327 = (-1.0); ri_bind (nat4.filter, t_326, t_327, 3.0, 0.0); });
-		(void) ({ double t_328 = alloc_memory (MEMORY, 508.0); double t_329 = (-1.0); ri_bind (nat5.filter, t_328, t_329, 4.0, 0.0); });
-		(void) ({ double t_330 = alloc_memory (MEMORY, 508.0); double t_331 = (-1.0); ri_bind (nat6.filter, t_330, t_331, 5.0, 0.0); });
-		(void) ({ double t_332 = alloc_memory (MEMORY, 508.0); double t_333 = (-1.0); ri_bind (nat7.filter, t_332, t_333, 6.0, 0.0); });
-		(void) ({ double t_334 = alloc_memory (MEMORY, 508.0); double t_335 = (-1.0); ri_bind (nat8.filter, t_334, t_335, 7.0, 0.0); });
-		(void) ({ double t_336 = alloc_memory (MEMORY, 508.0); double t_337 = (-1.0); ri_bind (nat9.filter, t_336, t_337, 8.0, 0.0); });
-		(void) ({ double t_338 = alloc_memory (MEMORY, 508.0); double t_339 = (-1.0); ri_bind (nat10.filter, t_338, t_339, 9.0, 0.0); });
-		(void) ({ double t_340 = alloc_memory (MEMORY, 508.0); double t_341 = (-1.0); ri_bind (nat11.filter, t_340, t_341, 10.0, 0.0); });
-		(void) ({ double t_342 = alloc_memory (MEMORY, 508.0); double t_343 = (-1.0); ri_bind (nat12.filter, t_342, t_343, 11.0, 0.0); });
-		(void) ({ double t_344 = alloc_memory (MEMORY, 508.0); double t_345 = (-1.0); ri_bind (nat13.filter, t_344, t_345, 12.0, 0.0); });
-		(void) ({ double t_346 = alloc_memory (MEMORY, 508.0); double t_347 = (-1.0); ri_bind (nat14.filter, t_346, t_347, 13.0, 0.0); });
-		(void) ({ double t_348 = alloc_memory (MEMORY, 508.0); double t_349 = (-1.0); ri_bind (nat15.filter, t_348, t_349, 14.0, 0.0); });
-		(void) ({ double t_350 = alloc_memory (MEMORY, 508.0); double t_351 = (-1.0); ri_bind (nat16.filter, t_350, t_351, 15.0, 0.0); });
+		(void) ({ double t_3202 = alloc_memory (MEMORY, 508.0); double t_3203 = (-1.0); ri_bind (lpb1.filter, t_3202, t_3203, 0.0, 2.0); });
+		(void) ({ double t_3204 = alloc_memory (MEMORY, 508.0); double t_3205 = (-1.0); ri_bind (lpb2.filter, t_3204, t_3205, 1.0, 2.0); });
+		(void) ({ double t_3206 = alloc_memory (MEMORY, 508.0); double t_3207 = (-1.0); ri_bind (lpb3.filter, t_3206, t_3207, 2.0, 2.0); });
+		(void) ({ double t_3208 = alloc_memory (MEMORY, 508.0); double t_3209 = (-1.0); ri_bind (lpb4.filter, t_3208, t_3209, 3.0, 2.0); });
+		(void) ({ double t_3210 = alloc_memory (MEMORY, 508.0); double t_3211 = (-1.0); ri_bind (lpb5.filter, t_3210, t_3211, 4.0, 2.0); });
+		(void) ({ double t_3212 = alloc_memory (MEMORY, 508.0); double t_3213 = (-1.0); ri_bind (lpb6.filter, t_3212, t_3213, 5.0, 2.0); });
+		(void) ({ double t_3214 = alloc_memory (MEMORY, 508.0); double t_3215 = (-1.0); ri_bind (lpb7.filter, t_3214, t_3215, 6.0, 2.0); });
+		(void) ({ double t_3216 = alloc_memory (MEMORY, 508.0); double t_3217 = (-1.0); ri_bind (lpb8.filter, t_3216, t_3217, 7.0, 2.0); });
+		(void) ({ double t_3218 = alloc_memory (MEMORY, 508.0); double t_3219 = (-1.0); ri_bind (lpb9.filter, t_3218, t_3219, 8.0, 2.0); });
+		(void) ({ double t_3220 = alloc_memory (MEMORY, 508.0); double t_3221 = (-1.0); ri_bind (lpb10.filter, t_3220, t_3221, 9.0, 2.0); });
+		(void) ({ double t_3222 = alloc_memory (MEMORY, 508.0); double t_3223 = (-1.0); ri_bind (lpb11.filter, t_3222, t_3223, 10.0, 2.0); });
+		(void) ({ double t_3224 = alloc_memory (MEMORY, 508.0); double t_3225 = (-1.0); ri_bind (lpb12.filter, t_3224, t_3225, 11.0, 2.0); });
+		(void) ({ double t_3226 = alloc_memory (MEMORY, 508.0); double t_3227 = (-1.0); ri_bind (lpb13.filter, t_3226, t_3227, 12.0, 2.0); });
+		(void) ({ double t_3228 = alloc_memory (MEMORY, 508.0); double t_3229 = (-1.0); ri_bind (lpb14.filter, t_3228, t_3229, 13.0, 2.0); });
+		(void) ({ double t_3230 = alloc_memory (MEMORY, 508.0); double t_3231 = (-1.0); ri_bind (lpb15.filter, t_3230, t_3231, 14.0, 2.0); });
+		(void) ({ double t_3232 = alloc_memory (MEMORY, 508.0); double t_3233 = (-1.0); ri_bind (lpb16.filter, t_3232, t_3233, 15.0, 2.0); });
+		(void) ({ double t_3234 = alloc_memory (MEMORY, 508.0); double t_3235 = (-1.0); ri_bind (nat1.filter, t_3234, t_3235, 0.0, 0.0); });
+		(void) ({ double t_3236 = alloc_memory (MEMORY, 508.0); double t_3237 = (-1.0); ri_bind (nat2.filter, t_3236, t_3237, 1.0, 0.0); });
+		(void) ({ double t_3238 = alloc_memory (MEMORY, 508.0); double t_3239 = (-1.0); ri_bind (nat3.filter, t_3238, t_3239, 2.0, 0.0); });
+		(void) ({ double t_3240 = alloc_memory (MEMORY, 508.0); double t_3241 = (-1.0); ri_bind (nat4.filter, t_3240, t_3241, 3.0, 0.0); });
+		(void) ({ double t_3242 = alloc_memory (MEMORY, 508.0); double t_3243 = (-1.0); ri_bind (nat5.filter, t_3242, t_3243, 4.0, 0.0); });
+		(void) ({ double t_3244 = alloc_memory (MEMORY, 508.0); double t_3245 = (-1.0); ri_bind (nat6.filter, t_3244, t_3245, 5.0, 0.0); });
+		(void) ({ double t_3246 = alloc_memory (MEMORY, 508.0); double t_3247 = (-1.0); ri_bind (nat7.filter, t_3246, t_3247, 6.0, 0.0); });
+		(void) ({ double t_3248 = alloc_memory (MEMORY, 508.0); double t_3249 = (-1.0); ri_bind (nat8.filter, t_3248, t_3249, 7.0, 0.0); });
+		(void) ({ double t_3250 = alloc_memory (MEMORY, 508.0); double t_3251 = (-1.0); ri_bind (nat9.filter, t_3250, t_3251, 8.0, 0.0); });
+		(void) ({ double t_3252 = alloc_memory (MEMORY, 508.0); double t_3253 = (-1.0); ri_bind (nat10.filter, t_3252, t_3253, 9.0, 0.0); });
+		(void) ({ double t_3254 = alloc_memory (MEMORY, 508.0); double t_3255 = (-1.0); ri_bind (nat11.filter, t_3254, t_3255, 10.0, 0.0); });
+		(void) ({ double t_3256 = alloc_memory (MEMORY, 508.0); double t_3257 = (-1.0); ri_bind (nat12.filter, t_3256, t_3257, 11.0, 0.0); });
+		(void) ({ double t_3258 = alloc_memory (MEMORY, 508.0); double t_3259 = (-1.0); ri_bind (nat13.filter, t_3258, t_3259, 12.0, 0.0); });
+		(void) ({ double t_3260 = alloc_memory (MEMORY, 508.0); double t_3261 = (-1.0); ri_bind (nat14.filter, t_3260, t_3261, 13.0, 0.0); });
+		(void) ({ double t_3262 = alloc_memory (MEMORY, 508.0); double t_3263 = (-1.0); ri_bind (nat15.filter, t_3262, t_3263, 14.0, 0.0); });
+		(void) ({ double t_3264 = alloc_memory (MEMORY, 508.0); double t_3265 = (-1.0); ri_bind (nat16.filter, t_3264, t_3265, 15.0, 0.0); });
 		LP_Band = alloc_memory (MEMORY, NUM_BANDS);
 		memset (LP_Band, 0.0, NUM_BANDS);
 		LP_Spec = alloc_memory (MEMORY, NUM_BANDS);
@@ -24969,7 +36099,7 @@ void run_init ()
 		NE_AT = alloc_memory (MEMORY, NE_ATN);
 		NE_ATI = ((NE_ATN - 1.0) / (2.0 * NE_AAV));
 		ne_at_i = 0.0;
-		for (int t_352 = times (NE_ATN); t_352 > 0; --t_352) {
+		for (int t_3266 = times (NE_ATN); t_3266 > 0; --t_3266) {
 			m (NE_AT + ne_at_i) = ne_amp (((ne_at_i / NE_ATI) - NE_AAV));
 			ne_at_i += 1.0;
 		}
@@ -25056,7 +36186,7 @@ void run_init ()
 		Ext_Src = 0.0;
 		Collisions_On = 1.0;
 		Grab_On = 1.0;
-		s_instance_name = "", 0.0;
+		{ double t_3267 = s_instance_name; double t_3268 = lit (1); double* t_3269[] = {&t_3267, &t_3268}; api (A_strcpy, 2, t_3269); };
 	}
 	if (!yes (Instance_Tag)) {
 		Instance_Tag = (floor (random (1000000000.0)) + 1.0);
@@ -25137,7 +36267,7 @@ void run_slider ()
 	if (!same (MixK, mix_last)) {
 		mix_last = MixK;
 		mix_b = 0.0;
-		for (int t_353 = times (NUM_BANDS); t_353 > 0; --t_353) {
+		for (int t_3270 = times (NUM_BANDS); t_3270 > 0; --t_3270) {
 			flag_filter_update (mix_b);
 			mix_b += 1.0;
 		}
@@ -25187,7 +36317,7 @@ void run_serialize ()
 				file_mem (Band_Dyn_DetWidth, numBands);
 				if (version < 111.0) {
 					band_ = 0.0;
-					for (int t_354 = times (NUM_BANDS); t_354 > 0; --t_354) {
+					for (int t_3271 = times (NUM_BANDS); t_3271 > 0; --t_3271) {
 						if (yes (m (Band_Dyn_Link + band_))) {
 							m (Band_Dyn_DetWidth + band_) = 0.0;
 						}
@@ -25196,7 +36326,7 @@ void run_serialize ()
 				}
 			} else {
 				band_ = 0.0;
-				for (int t_355 = times (NUM_BANDS); t_355 > 0; --t_355) {
+				for (int t_3272 = times (NUM_BANDS); t_3272 > 0; --t_3272) {
 					band_dyn_defaults (band_);
 					band_ += 1.0;
 				}
@@ -25251,10 +36381,10 @@ void run_serialize ()
 					file_mem (AB_MEM, (2.0 * AB_SZ));
 				} else {
 					AB_Cur = 0.0;
-					{ double& t_356 = m (AB_HAS + 0.0); t_356 = (m (AB_HAS + 1.0) = 0.0); };
+					{ double& t_3273 = m (AB_HAS + 0.0); t_3273 = (m (AB_HAS + 1.0) = 0.0); };
 				}
 				AB_Cur = (yes (AB_Cur) ? 1.0 : 0.0);
-				{ double& t_357 = m (AB_R + 0.0); t_357 = (m (AB_R + 1.0) = 0.0); };
+				{ double& t_3274 = m (AB_R + 0.0); t_3274 = (m (AB_R + 1.0) = 0.0); };
 				ab_t = 0.0;
 				if (version >= 121.0) {
 					file_var (EQM_Amount);
@@ -25312,11 +36442,11 @@ void run_serialize ()
 				ag_lgain = (ag_ltarget = ((yes (AutoGainEnabled) && yes (AG_Mode)) ? power (10.0, (AG_LdB / 20.0)) : 1.0));
 			} else {
 				band_ = 0.0;
-				for (int t_358 = times (numBands); t_358 > 0; --t_358) {
+				for (int t_3275 = times (numBands); t_3275 > 0; --t_3275) {
 					if (((same (m (Band_Type + band_), FILTER_PEAK) || same (m (Band_Type + band_), FILTER_LOW_SHELF)) || same (m (Band_Type + band_), FILTER_HIGH_SHELF)) || same (m (Band_Type + band_), FILTER_TILT_SHELF)) {
 						m (Band_Slope + band_) = 1.0;
 					}
-					{ double& t_359 = m (Band_GainQ + band_); t_359 = ({ double& t_360 = m (Band_Dyn_AutoThr + band_); t_360 = (m (Band_Spectral + band_) = 0.0); }); };
+					{ double& t_3276 = m (Band_GainQ + band_); t_3276 = ({ double& t_3277 = m (Band_Dyn_AutoThr + band_); t_3277 = (m (Band_Spectral + band_) = 0.0); }); };
 					m (Band_SpecDensity + band_) = 50.0;
 					m (Band_SpecTilt + band_) = 1.0;
 					band_ += 1.0;
@@ -25336,7 +36466,7 @@ void run_serialize ()
 			file_mem (Band_Green, 8.0);
 			file_mem (Band_Blue, 8.0);
 			band_ = 0.0;
-			for (int t_361 = times (NUM_BANDS); t_361 > 0; --t_361) {
+			for (int t_3278 = times (NUM_BANDS); t_3278 > 0; --t_3278) {
 				band_dyn_defaults (band_);
 				band_ += 1.0;
 			}
@@ -25558,7 +36688,7 @@ void run_block ()
 	MSR_Live = MSR_On;
 	LP_ROT = MSR_Live;
 	lp_b = 0.0;
-	for (int t_362 = times (NUM_BANDS); t_362 > 0; --t_362) {
+	for (int t_3279 = times (NUM_BANDS); t_3279 > 0; --t_3279) {
 		lp_live = (same (m (Band_Enabled + lp_b), BAND_STATE_ENABLED) ? 1.0 : 0.0);
 		lp_dyn = (((yes (lp_live) && yes (m (Band_Dyn_On + lp_b))) && yes (band_dyn_capable (m (Band_Type + lp_b)))) ? 1.0 : 0.0);
 		lp_isspec = ((yes (lp_dyn) && yes (m (Band_Spectral + lp_b))) ? 1.0 : 0.0);
@@ -25598,7 +36728,7 @@ void run_block ()
 	}
 	ROT_SUM = (yes (MSR_On) ? (fabs (MSR_Mid) + fabs (MSR_Side)) : 0.0);
 	lp_b = 0.0;
-	for (int t_363 = times (NUM_BANDS); t_363 > 0; --t_363) {
+	for (int t_3280 = times (NUM_BANDS); t_3280 > 0; --t_3280) {
 		if (same (m (Band_Enabled + lp_b), BAND_STATE_ENABLED) && same (m (Band_Type + lp_b), FILTER_PHASE_ROT)) {
 			ROT_SUM += fabs (rot_band_deg (lp_b));
 		}
@@ -25608,7 +36738,7 @@ void run_block ()
 		ROT_SUM = ROT_SUM;
 		MSR_KeyN = (-1.0);
 		lp_b = 0.0;
-		for (int t_364 = times (NUM_BANDS); t_364 > 0; --t_364) {
+		for (int t_3281 = times (NUM_BANDS); t_3281 > 0; --t_3281) {
 			if (same (m (Band_Type + lp_b), FILTER_PHASE_ROT)) {
 				m (LP_Dirty + lp_b) = 1.0;
 			}
@@ -25634,7 +36764,7 @@ void run_block ()
 	LP_On = LP_On_New;
 	if (yes (LP_On)) {
 		lp_b = 0.0;
-		for (int t_365 = times (NUM_BANDS); t_365 > 0; --t_365) {
+		for (int t_3282 = times (NUM_BANDS); t_3282 > 0; --t_3282) {
 			if (yes (m (LP_Band + lp_b)) && yes (m (LP_Dirty + lp_b))) {
 				m (LP_Dirty + lp_b) = 0.0;
 				lp_fill_band (lp_b, lp_band_gain (lp_b));
@@ -25663,7 +36793,7 @@ void run_block ()
 	}
 	ofs_b = 0.0;
 	OFS_LatTot = 0.0;
-	for (int t_366 = times (NUM_BANDS); t_366 > 0; --t_366) {
+	for (int t_3283 = times (NUM_BANDS); t_3283 > 0; --t_3283) {
 		ofs_on = ((same (m (Band_Enabled + ofs_b), BAND_STATE_ENABLED) && (!same (m (Band_Ofs + ofs_b), 0.0) || (fabs (m (Band_OfsD + ofs_b)) > 0.0001))) ? 1.0 : 0.0);
 		if (yes (ofs_on) && !yes (m (Band_OfsOn + ofs_b))) {
 			memset ((Band_OfsM + (ofs_b * OFS_N)), 0.0, OFS_N);
@@ -26099,7 +37229,7 @@ void run_sample ()
 			m (la_i + 3.0) = Dyn_ListenR;
 			Dyn_ListenR = la_t;
 		}
-		if (({ double t_367 = (la_pos += 1.0); (t_367 >= la_len); })) {
+		if (({ double t_3284 = (la_pos += 1.0); (t_3284 >= la_len); })) {
 			la_pos = 0.0;
 		}
 	}
@@ -27044,8 +38174,8 @@ void run_sample ()
 		} else if (same (OS_Q, 1.0)) {
 			os_up (ocu1L, spl[0]);
 			os_up (ocu1R, spl[1]);
-			spl[0] = ({ double t_368 = chr_aa (caL, ocu1L.y0_); double t_369 = chr_aa (caL, ocu1L.y1_); os_down (ocd1L, t_368, t_369); });
-			spl[1] = ({ double t_370 = chr_aa (caR, ocu1R.y0_); double t_371 = chr_aa (caR, ocu1R.y1_); os_down (ocd1R, t_370, t_371); });
+			spl[0] = ({ double t_3285 = chr_aa (caL, ocu1L.y0_); double t_3286 = chr_aa (caL, ocu1L.y1_); os_down (ocd1L, t_3285, t_3286); });
+			spl[1] = ({ double t_3287 = chr_aa (caR, ocu1R.y0_); double t_3288 = chr_aa (caR, ocu1R.y1_); os_down (ocd1R, t_3287, t_3288); });
 		} else {
 			os_up (ocu1L, spl[0]);
 			os_up (ocu1R, spl[1]);
@@ -27055,14 +38185,14 @@ void run_sample ()
 			os_up (ocu2L, ocu1L.y1_);
 			os_a2 = chr_aa (caL, ocu2L.y0_);
 			os_a3 = chr_aa (caL, ocu2L.y1_);
-			spl[0] = ({ double t_372 = os_down (ocd2L, os_a0, os_a1); double t_373 = os_down (ocd2L, os_a2, os_a3); os_down (ocd1L, t_372, t_373); });
+			spl[0] = ({ double t_3289 = os_down (ocd2L, os_a0, os_a1); double t_3290 = os_down (ocd2L, os_a2, os_a3); os_down (ocd1L, t_3289, t_3290); });
 			os_up (ocu2R, ocu1R.y0_);
 			os_a0 = chr_aa (caR, ocu2R.y0_);
 			os_a1 = chr_aa (caR, ocu2R.y1_);
 			os_up (ocu2R, ocu1R.y1_);
 			os_a2 = chr_aa (caR, ocu2R.y0_);
 			os_a3 = chr_aa (caR, ocu2R.y1_);
-			spl[1] = ({ double t_374 = os_down (ocd2R, os_a0, os_a1); double t_375 = os_down (ocd2R, os_a2, os_a3); os_down (ocd1R, t_374, t_375); });
+			spl[1] = ({ double t_3291 = os_down (ocd2R, os_a0, os_a1); double t_3292 = os_down (ocd2R, os_a2, os_a3); os_down (ocd1R, t_3291, t_3292); });
 		}
 		m (MX_CL + MX_P) = mx_a;
 		m (MX_CR + MX_P) = mx_b;
@@ -27099,8 +38229,8 @@ void run_sample ()
 	if ((smDelta.v > 0.0) && !yes (Listen_Process)) {
 		dl_i = band ((DL_POS - DL_LAT), (DL_N - 1.0));
 		if (((Character > 0.0) && yes (ADAA_On)) && same (OS_Q, 0.0)) {
-			(void) ({ double t_377 = ({ double t_376 = frac_tick (dfdL, m (DL_L + dl_i)); (smDelta.v * t_376); }); spl[0] -= t_377; });
-			(void) ({ double t_379 = ({ double t_378 = frac_tick (dfdR, m (DL_R + dl_i)); (smDelta.v * t_378); }); spl[1] -= t_379; });
+			(void) ({ double t_3294 = ({ double t_3293 = frac_tick (dfdL, m (DL_L + dl_i)); (smDelta.v * t_3293); }); spl[0] -= t_3294; });
+			(void) ({ double t_3296 = ({ double t_3295 = frac_tick (dfdR, m (DL_R + dl_i)); (smDelta.v * t_3295); }); spl[1] -= t_3296; });
 		} else {
 			spl[0] -= (smDelta.v * m (DL_L + dl_i));
 			spl[1] -= (smDelta.v * m (DL_R + dl_i));
@@ -27235,8 +38365,8 @@ void run_sample ()
 		} else if (same (OS_Q, 1.0)) {
 			os_up (otu1L, spl[0]);
 			os_up (otu1R, spl[1]);
-			spl[0] = ({ double t_380 = tx_os (otu1L.y0_, 0.0); double t_381 = tx_os (otu1L.y1_, 0.0); os_down (otd1L, t_380, t_381); });
-			spl[1] = ({ double t_382 = tx_os (otu1R.y0_, 1.0); double t_383 = tx_os (otu1R.y1_, 1.0); os_down (otd1R, t_382, t_383); });
+			spl[0] = ({ double t_3297 = tx_os (otu1L.y0_, 0.0); double t_3298 = tx_os (otu1L.y1_, 0.0); os_down (otd1L, t_3297, t_3298); });
+			spl[1] = ({ double t_3299 = tx_os (otu1R.y0_, 1.0); double t_3300 = tx_os (otu1R.y1_, 1.0); os_down (otd1R, t_3299, t_3300); });
 		} else {
 			os_up (otu1L, spl[0]);
 			os_up (otu1R, spl[1]);
@@ -27246,14 +38376,14 @@ void run_sample ()
 			os_up (otu2L, otu1L.y1_);
 			os_a2 = tx_os (otu2L.y0_, 0.0);
 			os_a3 = tx_os (otu2L.y1_, 0.0);
-			spl[0] = ({ double t_384 = os_down (otd2L, os_a0, os_a1); double t_385 = os_down (otd2L, os_a2, os_a3); os_down (otd1L, t_384, t_385); });
+			spl[0] = ({ double t_3301 = os_down (otd2L, os_a0, os_a1); double t_3302 = os_down (otd2L, os_a2, os_a3); os_down (otd1L, t_3301, t_3302); });
 			os_up (otu2R, otu1R.y0_);
 			os_a0 = tx_os (otu2R.y0_, 1.0);
 			os_a1 = tx_os (otu2R.y1_, 1.0);
 			os_up (otu2R, otu1R.y1_);
 			os_a2 = tx_os (otu2R.y0_, 1.0);
 			os_a3 = tx_os (otu2R.y1_, 1.0);
-			spl[1] = ({ double t_386 = os_down (otd2R, os_a0, os_a1); double t_387 = os_down (otd2R, os_a2, os_a3); os_down (otd1R, t_386, t_387); });
+			spl[1] = ({ double t_3303 = os_down (otd2R, os_a0, os_a1); double t_3304 = os_down (otd2R, os_a2, os_a3); os_down (otd1R, t_3303, t_3304); });
 		}
 		m (MX_TL + MX_P) = mx_a;
 		m (MX_TR + MX_P) = mx_b;
@@ -27299,11 +38429,11 @@ void run_sample ()
 	m (PUB_RPOST + PUB_POS) = ((spl[0] + spl[1]) * 0.5);
 	m (PUB_RPRE + PUB_POS) = pub_in;
 	m (PUB_RSC + PUB_POS) = ((spl[2] + spl[3]) * 0.5);
-	if (({ double t_388 = (PUB_POS += 1.0); (t_388 >= PUB_N); })) {
+	if (({ double t_3305 = (PUB_POS += 1.0); (t_3305 >= PUB_N); })) {
 		PUB_POS = 0.0;
 	}
 	m (HD_RING + HD_POS) = ((spl[0] + spl[1]) * 0.5);
-	if (({ double t_389 = (HD_POS += 1.0); (t_389 >= HD_NMAX); })) {
+	if (({ double t_3306 = (HD_POS += 1.0); (t_3306 >= HD_NMAX); })) {
 		HD_POS = 0.0;
 	}
 	m (BP_L + BP_POS) = bp_in0;
@@ -27334,5 +38464,1071 @@ void run_sample ()
 		m (CR_L + CR_POS) = spl[0];
 		m (CR_R + CR_POS) = spl[1];
 		CR_POS = band ((CR_POS + 1.0), (CR_N - 1.0));
+	}
+}
+
+void run_texts ()
+{
+	{ double t_3307 = s_version; double t_3308 = lit (643); double* t_3309[] = {&t_3307, &t_3308}; api (A_strcpy, 2, t_3309); };
+	theme_load ();
+	{ double t_3310 = s_instance_name; double t_3311 = lit (1); double* t_3312[] = {&t_3310, &t_3311}; api (A_strcpy, 2, t_3312); };
+}
+
+void run_gfx ()
+{
+	if ((yes (band ((*mouse_cap), 3.0)) || yes ((*mouse_wheel))) || yes ((*mouse_hwheel))) {
+		AG_UserT = time_precise ();
+	}
+	ag_sg = ag_signature ();
+	ag_tn = time_precise ();
+	if ((((!same (ag_sg, AG_Sig) && ((ag_tn - AG_SigT) < 0.5)) && ((ag_tn - AG_UserT) < 0.5)) && yes (AutoGainEnabled)) && yes (AG_Mode)) {
+		AG_Req = 1.0;
+	}
+	AG_Sig = ag_sg;
+	AG_SigT = ag_tn;
+	UI_EMBED = band ((*gfx_ext_flags), 1.0);
+	ui_size_live ();
+	ui_r = most ((*gfx_ext_retina), 1.0);
+	ui_zoom = (yes (UI_EMBED) ? 1.0 : ((yes (UI_Size) ? UI_Size : UI_Size_Default) / 100.0));
+	ui_zoom = (floor ((most (1.0, least (ui_zoom, least (((*gfx_w) / (ui_r * UI_W_FULL)), ((*gfx_h) / (ui_r * UI_H_FULL))))) * 16.0)) / 16.0);
+	UI_SCALE = (ui_r * ui_zoom);
+	if (!yes (UI_EMBED)) {
+		ui_scale_changed = (!same (UI_SCALE, ui_last_scale) ? 1.0 : 0.0);
+		ui_last_scale = UI_SCALE;
+	} else {
+		ui_scale_changed = 0.0;
+	}
+	HIDPI = ((UI_SCALE >= 1.5) ? 1.0 : 0.0);
+	(*gfx_mode) = 0.0;
+	(void) ({ double t_3313 = 1.0; double t_3314 = 1.0; double t_3315 = 1.0; double t_3316 = 1.0; double* t_3317[] = {&t_3313, &t_3314, &t_3315, &t_3316}; api (A_gfx_set, 4, t_3317); });
+	(*gfx_x) = 100.0;
+	(*gfx_y) = 100.0;
+	actual_width = ((*gfx_w) / UI_SCALE);
+	actual_height = ((*gfx_h) / UI_SCALE);
+	ui_key = ({ double t_3318 = 0.0; double* t_3319[] = {&t_3318}; api (A_gfx_getchar, 1, t_3319); });
+	if (ui_key > 0.0) {
+		AG_UserT = time_precise ();
+	}
+	ui_press = ((yes (band ((*mouse_cap), 1.0)) && !yes (band (ui_prev_cap, 1.0))) ? 1.0 : 0.0);
+	ui_rpress = ((yes (band ((*mouse_cap), 2.0)) && !yes (band (ui_prev_cap, 2.0))) ? 1.0 : 0.0);
+	if (yes (ui_scale_changed)) {
+		ui_press = (ui_rpress = 0.0);
+		if ((!same (ui_popup, 4.0) && !same (ui_popup, 5.0)) && !same (ui_popup, 8.0)) {
+			ui_popup = 0.0;
+		}
+		if (yes (band ((*mouse_cap), 1.0))) {
+			ui_block = 1.0;
+		}
+	}
+	if (!yes (band ((*mouse_cap), 1.0))) {
+		ui_block = 0.0;
+	}
+	if (!yes (band ((*mouse_cap), 1.0))) {
+		if (yes (ui_ddrag) && yes (ui_ddrag_moved)) {
+			notify_dyn_state (ui_ddrag_b);
+		}
+		button_focus = (-1.0);
+		ui_kd = (-1.0);
+		ui_rdrag = 0.0;
+		ui_ddrag = 0.0;
+	}
+	compact_width = ((actual_width < 600.0) ? 1.0 : 0.0);
+	compact_height = ((actual_height < 320.0) ? 1.0 : 0.0);
+	very_compact_width = ((actual_width < 300.0) ? 1.0 : 0.0);
+	very_compact_height = ((actual_height < 160.0) ? 1.0 : 0.0);
+	if (yes (UI_EMBED)) {
+		compact_width = (compact_height = (very_compact_width = (very_compact_height = 1.0)));
+	}
+	HEADER_H = (yes (very_compact_height) ? 0.0 : (yes (compact_height) ? floor (ui_pt (24.0)) : floor (ui_pt (34.0))));
+	top_margin = (same (HEADER_H, 0.0) ? floor (ui_pt (10.0)) : (HEADER_H + floor (((yes (compact_width) || yes (compact_height)) ? ui_pt (10.0) : ui_pt (16.0)))));
+	bottom_margin = (40.0 * UI_SCALE);
+	RAISED_BOTTOM = (176.0 * UI_SCALE);
+	if (yes (compact_width) || yes (compact_height)) {
+		bottom_margin = 0.0;
+	}
+	ui_dyn_panel = ((((selected_node >= 0.0) && yes (m (Band_Dyn_On + selected_node))) && yes (band_dyn_capable (m (Band_Type + selected_node)))) ? 1.0 : 0.0);
+	panel_w = floor ((yes (ui_dyn_panel) ? most (ui_pt (560.0), least (ui_pt (700.0), ((*gfx_w) - ui_pt (8.0)))) : ui_pt (560.0)));
+	panel_h = floor (ui_pt (146.0));
+	panel_x = floor ((((*gfx_w) / 2.0) - (panel_w / 2.0)));
+	panel_y = floor (((((*gfx_h) - bottom_margin) - ui_pt (44.0)) - panel_h));
+	ShowPanel = (((yes (PanelEnabled) && !yes (compact_width)) && !yes (compact_height)) ? 1.0 : 0.0);
+	ENABLE_RAISED_BOTTOM = ShowPanel;
+	left_margin = 0.0;
+	right_margin = 0.0;
+	spectrum.top_margin = top_margin;
+	spectrum.bottom_margin = bottom_margin;
+	spectrum.left_margin = left_margin;
+	spectrum.left_margin = right_margin;
+	UI_TILES = 16.0;
+	UI_TILE_COLS = 8.0;
+	(*gfx_clear) = (-1.0);
+	gd_t = time_precise ();
+	gd_bs = 0.0;
+	gd_i = 0.0;
+	for (int t_3320 = times (NUM_BANDS); t_3320 > 0; --t_3320) {
+		gd_bs += ((((((((m (Band_Gain + gd_i) * 1.3) + (m (Band_Frequency + gd_i) * 0.0007)) + (m (Band_Q + gd_i) * 2.9)) + (m (Band_Enabled + gd_i) * 5.0)) + (m (Band_Type + gd_i) * 7.0)) + (m (Band_Dyn_Gain + gd_i) * 11.0)) + (m (Band_Group + gd_i) * 13.0)) * (gd_i + 1.0));
+		gd_i += 1.0;
+	}
+	if ((!same ((*mouse_x), GDL_MX) || !same ((*mouse_y), GDL_MY)) || !same ((*mouse_cap), 0.0)) {
+		GDL_MX = (*mouse_x);
+		GDL_MY = (*mouse_y);
+		GDL_MOVT = gd_t;
+	}
+	gd_now = (((((((((((((!same ((*gfx_w), GD_W) || !same ((*gfx_h), GD_H)) || !same ((*mouse_cap), 0.0)) || (yes (mouse_within_window ()) && (((gd_t - GDL_MOVT) < 1.0) || ((gd_t - Gfx_SigT) < 3.0)))) || !same ((*mouse_wheel), GD_WH)) || !same ((*mouse_hwheel), GD_HW)) || !same (ui_popup, 0.0)) || !same (button_focus, (-1.0))) || !same (node_drag_mode, 0.0)) || ((ui_fraw > 0.0) && (ui_fraw < 1.0))) || yes (ui_sketch)) || yes (UI_EMBED)) || !yes (GD_Init)) ? 1.0 : 0.0);
+	gd_soon = (((((yes (mouse_within_window ()) || !same (Gfx_PV, GD_PV)) || !same (gd_bs, GDL_BSUM)) || ((gd_t - Gfx_SigT) < 3.0)) || ((gd_t - GDL_TIME) > 0.5)) ? 1.0 : 0.0);
+	gd_draw = ((yes (gd_now) || (yes (gd_soon) && ((gd_t - GDL_TIME) >= 0.045))) ? 1.0 : 0.0);
+	if (yes (gd_draw)) {
+		GD_W = (*gfx_w);
+		GD_H = (*gfx_h);
+		GD_WH = (*mouse_wheel);
+		GD_HW = (*mouse_hwheel);
+		GD_PV = Gfx_PV;
+		GDL_BSUM = gd_bs;
+		GDL_TIME = gd_t;
+		GD_Init = 1.0;
+		Gfx_Frames += 1.0;
+		theme_live ();
+		last_gfx_ext_retina = (*gfx_ext_retina);
+		(void) ({ double t_3321 = lit (82); double t_3322 = floor ((rscale (12.0, 20.0) + 0.5)); double t_3323 = 98.0; double* t_3324[] = {&FONT_BASE, &t_3321, &t_3322, &t_3323}; api (A_gfx_setfont, 4, t_3324); });
+		ui_th1 = (*gfx_texth);
+		ui_font (FONT_CAP, 10.0, 0.0);
+		ui_font (FONT_CAP_B, 10.0, 98.0);
+		ui_font (FONT_BODY, 12.0, 0.0);
+		ui_font (FONT_BODY_B, 12.0, 98.0);
+		ui_font (FONT_EMPH, 13.0, 98.0);
+		ui_font (FONT_DISPLAY, 15.0, 0.0);
+		ui_font (FONT_DISPLAY_B, 15.0, 98.0);
+		ui_font (FONT_NODE, 10.5, 98.0);
+		ui_font (FONT_SUP, 9.0, 98.0);
+		ui_font (FONT_LOGO, 30.0, 0.0);
+		ui_font (FONT_LOGO_B, 30.0, 98.0);
+		ui_font (FONT_LOGO_SUP, 17.0, 98.0);
+		(void) ({  double* t_3325[] = {&FONT_BASE}; api (A_gfx_setfont, 1, t_3325); });
+		update_visual_filters ();
+		gc_i = 0.0;
+		gc_pal = 0.0;
+		for (int t_3326 = times ((PAL_N * 4.0)); t_3326 > 0; --t_3326) {
+			gc_pal = ((gc_pal * 1.000003) + (m (Pal + gc_i) * (mod (gc_i, 7.0) + 1.0)));
+			gc_i += 1.0;
+		}
+		gc_lay = ((((((((((((*gfx_w) + ((*gfx_h) * 10007.0)) + (bottom_margin * 31.7)) + (HEADER_H * 3.1)) + ((*gfx_texth) * 0.13)) + (ui_pt (100.0) * 0.37)) + (compact_width * 3.0)) + (compact_height * 5.0)) + (very_compact_width * 7.0)) + (very_compact_height * 11.0)) + (HIDPI * 13.0)) + gc_pal);
+		if (!same (gc_lay, GC_BG)) {
+			GC_BG = gc_lay;
+			(void) ({ double t_3327 = 101.0; double t_3328 = 0.0; double t_3329 = 0.0; double* t_3330[] = {&t_3327, &t_3328, &t_3329}; api (A_gfx_setimgdim, 3, t_3330); });
+			(void) ({ double t_3331 = 101.0; double* t_3332[] = {&t_3331, &(*gfx_w), &(*gfx_h)}; api (A_gfx_setimgdim, 3, t_3332); });
+			(*gfx_dest) = 101.0;
+			(void) ({ double t_3333 = 0.0; double t_3334 = 0.0; double t_3335 = 0.0; double t_3336 = 1.0; double* t_3337[] = {&t_3333, &t_3334, &t_3335, &t_3336}; api (A_gfx_set, 4, t_3337); });
+			(void) ({ double t_3338 = 0.0; double t_3339 = 0.0; double* t_3340[] = {&t_3338, &t_3339, &(*gfx_w), &(*gfx_h)}; api (A_gfx_rect, 4, t_3340); });
+			ui_bg_h = most (((*gfx_h) - bottom_margin), 1.0);
+			ui_bgi = (T_GRAPH_BG * 4.0);
+			ui_bgj = (T_GRAPH_BG_LOW * 4.0);
+			(void) ({ double t_3341 = 0.0; double t_3342 = 0.0; double t_3343 = (m (Pal + ui_bgi) / 255.0); double t_3344 = (m (Pal + (ui_bgi + 1.0)) / 255.0); double t_3345 = (m (Pal + (ui_bgi + 2.0)) / 255.0); double t_3346 = 0.0; double t_3347 = 0.0; double t_3348 = 0.0; double t_3349 = 0.0; double t_3350 = (((m (Pal + ui_bgj) - m (Pal + ui_bgi)) / 255.0) / ui_bg_h); double t_3351 = (((m (Pal + (ui_bgj + 1.0)) - m (Pal + (ui_bgi + 1.0))) / 255.0) / ui_bg_h); double t_3352 = (((m (Pal + (ui_bgj + 2.0)) - m (Pal + (ui_bgi + 2.0))) / 255.0) / ui_bg_h); double t_3353 = 0.0; double* t_3354[] = {&t_3341, &t_3342, &(*gfx_w), &ui_bg_h, &t_3343, &t_3344, &t_3345, &m (Pal + (ui_bgi + 3.0)), &t_3346, &t_3347, &t_3348, &t_3349, &t_3350, &t_3351, &t_3352, &t_3353}; api (A_gfx_gradrect, 16, t_3354); });
+			(*gfx_dest) = (-1.0);
+		}
+		band_ = 0.0;
+		for (int t_3355 = times (NUM_BANDS); t_3355 > 0; --t_3355) {
+			ui_band_col (band_);
+			m (Band_Red + band_) = (*gfx_r);
+			m (Band_Green + band_) = (*gfx_g);
+			m (Band_Blue + band_) = (*gfx_b);
+			band_ += 1.0;
+		}
+		gc_sig = (((gc_lay + (DB_EQ_RANGE * 977.3)) + (DB_EQ_RANGE_STEPS * 131.1)) + (Gfx_CurveVer * 1.7));
+		gc_i = 0.0;
+		for (int t_3356 = times (NUM_BANDS); t_3356 > 0; --t_3356) {
+			gc_sig += (((m (Band_Enabled + gc_i) + (3.0 * m (Band_Group + gc_i))) * (gc_i + 1.0)) * 41.0);
+			gc_i += 1.0;
+		}
+		if (!same (gc_sig, GC_BASE)) {
+			GC_BASE = gc_sig;
+			GC_NBASE += 1.0;
+			(void) ({ double t_3357 = 102.0; double t_3358 = 0.0; double t_3359 = 0.0; double* t_3360[] = {&t_3357, &t_3358, &t_3359}; api (A_gfx_setimgdim, 3, t_3360); });
+			(void) ({ double t_3361 = 102.0; double* t_3362[] = {&t_3361, &(*gfx_w), &(*gfx_h)}; api (A_gfx_setimgdim, 3, t_3362); });
+			(*gfx_dest) = 102.0;
+			(*gfx_x) = ((*gfx_y) = 0.0);
+			(*gfx_a) = 1.0;
+			(*gfx_mode) = 2.0;
+			(void) ({ double t_3363 = 101.0; double t_3364 = 1.0; double t_3365 = 0.0; double* t_3366[] = {&t_3363, &t_3364, &t_3365}; api (A_gfx_blit, 3, t_3366); });
+			(*gfx_mode) = 0.0;
+			ht = ((((*gfx_h) - bottom_margin) - (*gfx_texth)) + 2.0);
+			ui_bgi = (T_GRAPH_SHADE * 4.0);
+			dst_a = (m (Pal + (ui_bgi + 3.0)) / ht);
+			(*gfx_r) = (m (Pal + ui_bgi) / 255.0);
+			(*gfx_g) = (m (Pal + (ui_bgi + 1.0)) / 255.0);
+			(*gfx_b) = (m (Pal + (ui_bgi + 2.0)) / 255.0);
+			gc_i = 0.0;
+			for (int t_3367 = times (floor ((ht / 2.0))); t_3367 > 0; --t_3367) {
+				(*gfx_a) = ((dst_a * 2.0) * (gc_i + 0.5));
+				(void) ({ double t_3368 = 0.0; double t_3369 = (floor ((ht / 2.0)) + gc_i); double t_3370 = 1.0; double* t_3371[] = {&t_3368, &t_3369, &(*gfx_w), &t_3370}; api (A_gfx_rect, 4, t_3371); });
+				gc_i += 1.0;
+			}
+			if (!yes (very_compact_height) && !yes (very_compact_width)) {
+				draw_grid ();
+			}
+			draw_filter_bands ();
+			(*gfx_dest) = (-1.0);
+		}
+		(*gfx_x) = ((*gfx_y) = 0.0);
+		(*gfx_a) = 1.0;
+		(*gfx_mode) = 2.0;
+		(void) ({ double t_3372 = 102.0; double t_3373 = 1.0; double t_3374 = 0.0; double* t_3375[] = {&t_3372, &t_3373, &t_3374}; api (A_gfx_blit, 3, t_3375); });
+		(*gfx_mode) = 0.0;
+		if (!same (Display_Mode, 2.0)) {
+			spectrum.bars = An_Bars;
+			spectrum_draw (0.0);
+			if (same (SPEC_MODE, 3.0) || same (SPEC_MODE, 6.0)) {
+				spectrum_draw (1.0);
+			}
+			if (yes (Show_PreEQ)) {
+				spectrum_draw (2.0);
+				if (same (SPEC_MODE, 3.0) || same (SPEC_MODE, 6.0)) {
+					spectrum_draw (3.0);
+				}
+			}
+			if (yes (do_listen) || !same (listen_node, (-1.0))) {
+				spectrum_draw (4.0);
+				if (same (SPEC_MODE, 3.0) || same (SPEC_MODE, 6.0)) {
+					spectrum_draw (5.0);
+				}
+			}
+		}
+		if (!yes (UI_EMBED)) {
+			ui_gb = ((yes (ui_ddrag) && yes (dyn_ghost_ok (ui_ddrag_b))) ? ui_ddrag_b : (yes (dyn_ghost_ok (selected_node)) ? selected_node : (yes (dyn_ghost_ok (Dyn_Listen)) ? Dyn_Listen : (-1.0))));
+			if (!same (ui_gb, Ghost_Band)) {
+				memset (spectrum.samples6, 0.0, spectrum.histsize);
+				memset (spectrum.bin_y6, 0.0, spectrum.max_buffer);
+				Ghost_Band = ui_gb;
+			}
+		}
+		if (Ghost_Band >= 0.0) {
+			ui_ghost_a = (same (Dyn_Listen, Ghost_Band) ? 1.0 : ui_fade);
+			if (ui_ghost_a > 0.01) {
+				draw_dyn_ghost (Ghost_Band, ui_ghost_a);
+			}
+		}
+		if (!yes (UI_EMBED) && !same (Display_Mode, 2.0)) {
+			ext_cc_ok = 0.0;
+			draw_ext_overlay ();
+			grab_find ();
+			col_find ();
+			draw_grab ();
+			draw_ext_legend ();
+		}
+		if (!yes (UI_EMBED)) {
+			grab_follow ();
+		}
+		if (!yes (UI_EMBED)) {
+			draw_eqm_preview ();
+		}
+		if ((yes (Show_Piano) && !yes (UI_EMBED)) && !yes (compact_height)) {
+			draw_piano_strip ();
+		}
+		band_ = 0.0;
+		for (int t_3376 = times (NUM_BANDS); t_3376 > 0; --t_3376) {
+			ui_band_col (band_);
+			m (Band_Red + band_) = (*gfx_r);
+			m (Band_Green + band_) = (*gfx_g);
+			m (Band_Blue + band_) = (*gfx_b);
+			band_ += 1.0;
+		}
+		drawMid = 0.0;
+		drawSide = 0.0;
+		drawLeft = 0.0;
+		drawRight = 0.0;
+		idx = 0.0;
+		for (int t_3377 = LOOPS; t_3377 > 0; --t_3377) {
+			if (same (m (Band_Enabled + idx), BAND_STATE_ENABLED)) {
+				if (same (m (Band_Group + idx), 1.0)) {
+					drawMid = 1.0;
+				} else if (same (m (Band_Group + idx), 2.0)) {
+					drawSide = 1.0;
+				} else if (same (m (Band_Group + idx), 3.0)) {
+					drawLeft = 1.0;
+				} else if (same (m (Band_Group + idx), 4.0)) {
+					drawRight = 1.0;
+				}
+			}
+			idx += 1.0;
+			if (!(idx < NUM_BANDS)) { break; }
+		}
+		if (yes (drawMid)) {
+			draw_filter_response (1.0, T_CURVE_MID);
+		}
+		if (yes (drawSide)) {
+			draw_filter_response (2.0, T_CURVE_SIDE);
+		}
+		if (yes (drawLeft)) {
+			draw_filter_response (3.0, T_CURVE_LEFT);
+		}
+		if (yes (drawRight)) {
+			draw_filter_response (4.0, T_CURVE_RIGHT);
+		}
+		draw_filter_response (0.0, T_CURVE);
+		if (yes (Phase_On)) {
+			draw_phase ();
+		}
+		if (((!yes (UI_EMBED) && yes (Scope_On)) && !yes (compact_width)) && !yes (compact_height)) {
+			draw_scope ();
+		}
+		if (yes (ui_sketch)) {
+			sk_draw ();
+			sk_bar ();
+		}
+		draw_dyn_static ();
+		ui_draw_header ();
+		ui_vis = (((((yes (mouse_within_window ()) || !same (button_focus, (-1.0))) || !same (node_drag_mode, 0.0)) || yes (is_box_dragging ())) || !same (ui_popup, 0.0)) ? 1.0 : 0.0);
+		ui_ft = time_precise ();
+		ui_fdt = least (most ((ui_ft - ui_flast), 0.0), 0.1);
+		ui_flast = ui_ft;
+		ui_fraw = (yes (ui_vis) ? least (1.0, (ui_fraw + (ui_fdt / 0.15))) : most (0.0, (ui_fraw - (ui_fdt / 0.3))));
+		ui_fade = ((ui_fraw * ui_fraw) * (3.0 - (2.0 * ui_fraw)));
+		ui_fading = (((ui_fade > 0.0) && (ui_fade < 1.0)) ? 1.0 : 0.0);
+		if (yes (ui_fading)) {
+			if (!same (ui_snap_w, (*gfx_w)) || !same (ui_snap_h, (*gfx_h))) {
+				(void) ({ double t_3378 = 100.0; double* t_3379[] = {&t_3378, &(*gfx_w), &(*gfx_h)}; api (A_gfx_setimgdim, 3, t_3379); });
+				ui_snap_w = (*gfx_w);
+				ui_snap_h = (*gfx_h);
+			}
+			(*gfx_dest) = 100.0;
+			(*gfx_x) = ((*gfx_y) = 0.0);
+			(*gfx_a) = 1.0;
+			(*gfx_mode) = 2.0;
+			(void) ({ double t_3380 = (-1.0); double t_3381 = 1.0; double t_3382 = 0.0; double* t_3383[] = {&t_3380, &t_3381, &t_3382}; api (A_gfx_blit, 3, t_3383); });
+			(*gfx_dest) = (-1.0);
+			(*gfx_mode) = 0.0;
+		}
+		if (ui_fade > 0.0) {
+			if (yes (do_listen) || !same (listen_node, (-1.0))) {
+				draw_listen_helper ();
+			}
+			if (!yes (very_compact_height) && !yes (very_compact_width)) {
+				draw_info_panel (0.0);
+			}
+			draw_dyn_range ();
+			draw_dyn_detectors ();
+			draw_nodes ();
+		} else {
+			ui_rh_on = 0.0;
+			if (!same (listen_node, (-1.0))) {
+				draw_listen_helper ();
+			}
+			if (!same (node_drag_mode, 0.0) || yes (is_box_dragging ())) {
+				draw_info_panel (0.0);
+				draw_nodes ();
+			}
+		}
+		if (yes (Corr_On)) {
+			draw_corr ();
+		}
+		if (same (initialise_gfx, 0.0)) {
+			initialise_gfx = 1.0;
+			spectrum_set_show_peaks (Show_Peaks);
+		}
+		glow_node_selection_halo ();
+		if ((yes (ui_press) || yes (ui_rpress)) && ((*mouse_y) < HEADER_H)) {
+			ui_chrome_press = 1.0;
+		}
+		if ((((yes (ui_press) || yes (ui_rpress)) && !yes (compact_width)) && !yes (compact_height)) && yes (ui_in (ui_dbb_x, ui_dbb_y, ui_dbb_w, ui_dbb_h))) {
+			ui_chrome_press = 1.0;
+		}
+		if ((((yes (ui_press) || yes (ui_rpress)) && !yes (compact_width)) && !yes (compact_height)) && yes (ui_in (ui_skb_x, ui_skb_y, ui_skb_w, ui_skb_h))) {
+			ui_chrome_press = 1.0;
+		}
+		if ((yes (ui_rpress) && (bottom_margin > 0.0)) && ((*mouse_y) >= ((*gfx_h) - bottom_margin))) {
+			ui_chrome_press = 1.0;
+		}
+		if (!yes (band ((*mouse_cap), 3.0))) {
+			ui_chrome_press = 0.0;
+		}
+		if (((((yes (ui_press) && (ui_fade > 0.0)) && yes (ui_free ())) && !yes (mouse_within_panel ())) && same (get_nearest_node (), (-1.0))) && ((ui_dh = dyn_det_hit ()) >= 0.0)) {
+			ui_ddrag = 1.0;
+			ui_ddrag_b = ui_dh;
+			ui_ddrag_off = (dyn_det_nx (ui_dh) - (*mouse_x));
+			button_focus = (-51.0);
+			ui_ddrag_moved = 0.0;
+			selected_node = ui_dh;
+			ui_select_only (ui_dh);
+		}
+		if (yes (ui_ddrag) && yes (band ((*mouse_cap), 1.0))) {
+			ui_df = least (most (scx_to_freq (((*mouse_x) + ui_ddrag_off)), 20.0), least (20000.0, (0.45 * srate)));
+			if (!same (ui_df, m (Band_Dyn_DetFreq + ui_ddrag_b))) {
+				m (Band_Dyn_DetFreq + ui_ddrag_b) = ui_df;
+				flag_filter_update (ui_ddrag_b);
+				ui_ddrag_moved = 1.0;
+			}
+		}
+		if ((((yes (ui_press) && yes (ui_rh_on)) && yes (ui_free ())) && !yes (mouse_within_panel ())) && ((square (((*mouse_x) - ui_rh_x)) + square (((*mouse_y) - ui_rh_y))) < square (ui_pt (7.0)))) {
+			ui_rdrag = 1.0;
+			ui_rdrag_b = ui_rh_b;
+			button_focus = (-50.0);
+			ui_rdrag_y = (*mouse_y);
+			ui_rdrag_r = m (Band_Dynamic_Range + ui_rh_b);
+		}
+		if (yes (ui_rdrag) && yes (band ((*mouse_cap), 1.0))) {
+			ui_rv = least (most ((floor ((((ui_rdrag_r + (y_to_db ((*mouse_y)) - y_to_db (ui_rdrag_y))) * 10.0) + 0.5)) / 10.0), (-DYN_RANGE_MAX)), DYN_RANGE_MAX);
+			if (!same (ui_rv, m (Band_Dynamic_Range + ui_rdrag_b))) {
+				sv_put (SV_RANGE, ui_rdrag_b, ui_rv);
+			}
+		}
+		if (((same (ui_popup, 0.0) && !yes (ui_block)) && same (node_drag_mode, 0.0)) && same (button_focus, (-1.0))) {
+			if (yes (ui_rpress) && ((ui_kh = sv_hit ()) >= 0.0)) {
+				sv_open (ui_kh);
+				ui_rpress = 0.0;
+			} else if (((ui_key >= 32.0) && (ui_key < 127.0)) && ((ui_kh = sv_hit ()) >= 0.0)) {
+				sv_open (ui_kh);
+				{ double t_3384 = s_sv_ch; double t_3385 = lit (104); double* t_3386[] = {&t_3384, &t_3385}; api (A_strcpy, 2, t_3386); };
+				(void) ({ double t_3387 = s_sv_ch; double t_3388 = 0.0; double* t_3389[] = {&t_3387, &t_3388, &ui_key}; api (A_str_setchar, 3, t_3389); });
+				(void) ({ double t_3390 = s_sv_text; double t_3391 = s_sv_ch; double* t_3392[] = {&t_3390, &t_3391}; api (A_strcpy, 2, t_3392); });
+				ui_key = 0.0;
+			}
+		}
+		do_general_mouse = (((((same (ui_popup, 0.0) && !yes (ui_block)) && !yes (ui_chrome_press)) && !yes (ui_rdrag)) && !yes (ui_ddrag)) ? 1.0 : 0.0);
+		if (yes (SK_Reset)) {
+			sk_clear ();
+			SK_Reset = 0.0;
+		}
+		if (yes (ui_sketch) && (yes (compact_width) || yes (compact_height))) {
+			ui_sketch = 0.0;
+		}
+		if (yes (ui_sketch) && yes (do_general_mouse)) {
+			if (yes (sk_mouse ())) {
+				do_general_mouse = 0.0;
+			}
+		}
+		if ((same (ui_popup, 0.0) && yes (ui_sketch)) && same (ui_key, 27.0)) {
+			ui_sketch = 0.0;
+			sk_clear ();
+		}
+		if (!yes (do_general_mouse)) {
+			click_held = 0.0;
+			last_wheel = (*mouse_wheel);
+			if (!yes (band ((*mouse_cap), 8.0)) && !same (do_listen, 0.0)) {
+				do_listen = 0.0;
+				ivf_bypass (listen_filter);
+			}
+		}
+		if (yes (do_general_mouse)) {
+			if (yes (band ((*mouse_cap), 2.0))) {
+				band_ = 0.0;
+				for (int t_3393 = LOOPS; t_3393 > 0; --t_3393) {
+					if (!same (m (Band_Enabled + band_), BAND_STATE_OFF) && yes (is_node_selected (band_))) {
+						if (!yes (m (Band_Selected + band_)) && !yes (band ((*mouse_cap), 4.0))) {
+							select_node_clear ();
+						}
+						select_node (band_);
+						selected_node = band_;
+						selected_node_group = m (Band_Group + band_);
+						if (!yes (compact_width) && !yes (compact_height)) {
+							ui_popup = 3.0;
+							ui_card_band = band_;
+							ui_card_x = (*mouse_x);
+							ui_card_y = (*mouse_y);
+							ui_pop_skip = 1.0;
+						} else {
+							{ double t_3394 = s_menu; double t_3395 = lit (1); double* t_3396[] = {&t_3394, &t_3395}; api (A_strcpy, 2, t_3396); };
+							if (same (m (Band_Enabled + band_), BAND_STATE_DISABLED)) {
+								{ double t_3397 = s_menu; double t_3398 = lit (654); double* t_3399[] = {&t_3397, &t_3398}; api (A_strcat, 2, t_3399); };
+							} else {
+								{ double t_3400 = s_menu; double t_3401 = lit (655); double* t_3402[] = {&t_3400, &t_3401}; api (A_strcat, 2, t_3402); };
+							}
+							{ double t_3403 = s_menu; double t_3404 = lit (656); double* t_3405[] = {&t_3403, &t_3404}; api (A_strcat, 2, t_3405); };
+							{ double t_3406 = s_menu; double t_3407 = lit (657); double* t_3408[] = {&t_3406, &t_3407}; api (A_strcat, 2, t_3408); };
+							{ double t_3409 = s_menu; double t_3410 = lit (658); double* t_3411[] = {&t_3409, &t_3410}; api (A_strcat, 2, t_3411); };
+							if (same (m (Band_Type + band_), 0.0)) {
+								{ double t_3412 = s_menu; double t_3413 = lit (339); double* t_3414[] = {&t_3412, &t_3413}; api (A_strcat, 2, t_3414); };
+							}
+							{ double t_3415 = s_menu; double t_3416 = lit (659); double* t_3417[] = {&t_3415, &t_3416}; api (A_strcat, 2, t_3417); };
+							if (same (m (Band_Type + band_), 1.0)) {
+								{ double t_3418 = s_menu; double t_3419 = lit (339); double* t_3420[] = {&t_3418, &t_3419}; api (A_strcat, 2, t_3420); };
+							}
+							{ double t_3421 = s_menu; double t_3422 = lit (660); double* t_3423[] = {&t_3421, &t_3422}; api (A_strcat, 2, t_3423); };
+							if (same (m (Band_Type + band_), 2.0)) {
+								{ double t_3424 = s_menu; double t_3425 = lit (339); double* t_3426[] = {&t_3424, &t_3425}; api (A_strcat, 2, t_3426); };
+							}
+							{ double t_3427 = s_menu; double t_3428 = lit (661); double* t_3429[] = {&t_3427, &t_3428}; api (A_strcat, 2, t_3429); };
+							if (same (m (Band_Type + band_), 12.0)) {
+								{ double t_3430 = s_menu; double t_3431 = lit (339); double* t_3432[] = {&t_3430, &t_3431}; api (A_strcat, 2, t_3432); };
+							}
+							{ double t_3433 = s_menu; double t_3434 = lit (662); double* t_3435[] = {&t_3433, &t_3434}; api (A_strcat, 2, t_3435); };
+							if (same (m (Band_Type + band_), 3.0)) {
+								{ double t_3436 = s_menu; double t_3437 = lit (339); double* t_3438[] = {&t_3436, &t_3437}; api (A_strcat, 2, t_3438); };
+							}
+							{ double t_3439 = s_menu; double t_3440 = lit (663); double* t_3441[] = {&t_3439, &t_3440}; api (A_strcat, 2, t_3441); };
+							if (same (m (Band_Type + band_), 4.0)) {
+								{ double t_3442 = s_menu; double t_3443 = lit (339); double* t_3444[] = {&t_3442, &t_3443}; api (A_strcat, 2, t_3444); };
+							}
+							{ double t_3445 = s_menu; double t_3446 = lit (664); double* t_3447[] = {&t_3445, &t_3446}; api (A_strcat, 2, t_3447); };
+							if (same (m (Band_Type + band_), 5.0)) {
+								{ double t_3448 = s_menu; double t_3449 = lit (339); double* t_3450[] = {&t_3448, &t_3449}; api (A_strcat, 2, t_3450); };
+							}
+							{ double t_3451 = s_menu; double t_3452 = lit (665); double* t_3453[] = {&t_3451, &t_3452}; api (A_strcat, 2, t_3453); };
+							if (same (m (Band_Type + band_), 6.0)) {
+								{ double t_3454 = s_menu; double t_3455 = lit (339); double* t_3456[] = {&t_3454, &t_3455}; api (A_strcat, 2, t_3456); };
+							}
+							{ double t_3457 = s_menu; double t_3458 = lit (666); double* t_3459[] = {&t_3457, &t_3458}; api (A_strcat, 2, t_3459); };
+							if (same (m (Band_Type + band_), 13.0)) {
+								{ double t_3460 = s_menu; double t_3461 = lit (339); double* t_3462[] = {&t_3460, &t_3461}; api (A_strcat, 2, t_3462); };
+							}
+							{ double t_3463 = s_menu; double t_3464 = lit (667); double* t_3465[] = {&t_3463, &t_3464}; api (A_strcat, 2, t_3465); };
+							if (same (m (Band_Type + band_), 7.0)) {
+								{ double t_3466 = s_menu; double t_3467 = lit (339); double* t_3468[] = {&t_3466, &t_3467}; api (A_strcat, 2, t_3468); };
+							}
+							{ double t_3469 = s_menu; double t_3470 = lit (668); double* t_3471[] = {&t_3469, &t_3470}; api (A_strcat, 2, t_3471); };
+							if (same (m (Band_Type + band_), 8.0)) {
+								{ double t_3472 = s_menu; double t_3473 = lit (339); double* t_3474[] = {&t_3472, &t_3473}; api (A_strcat, 2, t_3474); };
+							}
+							{ double t_3475 = s_menu; double t_3476 = lit (669); double* t_3477[] = {&t_3475, &t_3476}; api (A_strcat, 2, t_3477); };
+							if (same (m (Band_Type + band_), 9.0)) {
+								{ double t_3478 = s_menu; double t_3479 = lit (339); double* t_3480[] = {&t_3478, &t_3479}; api (A_strcat, 2, t_3480); };
+							}
+							{ double t_3481 = s_menu; double t_3482 = lit (670); double* t_3483[] = {&t_3481, &t_3482}; api (A_strcat, 2, t_3483); };
+							if (same (m (Band_Type + band_), 10.0)) {
+								{ double t_3484 = s_menu; double t_3485 = lit (339); double* t_3486[] = {&t_3484, &t_3485}; api (A_strcat, 2, t_3486); };
+							}
+							{ double t_3487 = s_menu; double t_3488 = lit (671); double* t_3489[] = {&t_3487, &t_3488}; api (A_strcat, 2, t_3489); };
+							if (same (m (Band_Type + band_), 11.0)) {
+								{ double t_3490 = s_menu; double t_3491 = lit (339); double* t_3492[] = {&t_3490, &t_3491}; api (A_strcat, 2, t_3492); };
+							}
+							{ double t_3493 = s_menu; double t_3494 = lit (672); double* t_3495[] = {&t_3493, &t_3494}; api (A_strcat, 2, t_3495); };
+							has_slope_menu = 0.0;
+							if (((same (m (Band_Type + band_), FILTER_LOW_CUT) || same (m (Band_Type + band_), FILTER_LOW_CUT_BUTTERWORTH)) || same (m (Band_Type + band_), FILTER_HIGH_CUT)) || same (m (Band_Type + band_), FILTER_HIGH_CUT_BUTTERWORTH)) {
+								{ double t_3496 = s_menu; double t_3497 = lit (673); double* t_3498[] = {&t_3496, &t_3497}; api (A_strcat, 2, t_3498); };
+								slope = 0.0;
+								for (int t_3499 = LOOPS; t_3499 > 0; --t_3499) {
+									(void) ({ double t_3500 = lit (674); double* t_3501[] = {&t_3500, &m (FilterSlopes + slope), &value}; api (A_match, 3, t_3501); });
+									if (same (m (Band_Slope + band_), ((value / 6.0) - 1.0))) {
+										{ double t_3502 = s_menu; double t_3503 = lit (339); double* t_3504[] = {&t_3502, &t_3503}; api (A_strcat, 2, t_3504); };
+									}
+									if (same (slope, (NumFilterSlopes - 1.0))) {
+										{ double t_3505 = s_menu; double t_3506 = lit (675); double* t_3507[] = {&t_3505, &t_3506}; api (A_strcat, 2, t_3507); };
+									}
+									{ double t_3508 = s_menu; double* t_3509[] = {&t_3508, &m (FilterSlopes + slope)}; api (A_strcat, 2, t_3509); };
+									{ double t_3510 = s_menu; double t_3511 = lit (676); double* t_3512[] = {&t_3510, &t_3511}; api (A_strcat, 2, t_3512); };
+									slope += 1.0;
+									if (!(slope < NumFilterSlopes)) { break; }
+								}
+								has_slope_menu = 1.0;
+							}
+							{ double t_3513 = s_menu; double t_3514 = lit (677); double* t_3515[] = {&t_3513, &t_3514}; api (A_strcat, 2, t_3515); };
+							if (same (m (Band_Group + band_), 0.0)) {
+								{ double t_3516 = s_menu; double t_3517 = lit (339); double* t_3518[] = {&t_3516, &t_3517}; api (A_strcat, 2, t_3518); };
+							}
+							{ double t_3519 = s_menu; double t_3520 = lit (678); double* t_3521[] = {&t_3519, &t_3520}; api (A_strcat, 2, t_3521); };
+							if (same (m (Band_Group + band_), 1.0)) {
+								{ double t_3522 = s_menu; double t_3523 = lit (339); double* t_3524[] = {&t_3522, &t_3523}; api (A_strcat, 2, t_3524); };
+							}
+							{ double t_3525 = s_menu; double t_3526 = lit (679); double* t_3527[] = {&t_3525, &t_3526}; api (A_strcat, 2, t_3527); };
+							if (same (m (Band_Group + band_), 2.0)) {
+								{ double t_3528 = s_menu; double t_3529 = lit (339); double* t_3530[] = {&t_3528, &t_3529}; api (A_strcat, 2, t_3530); };
+							}
+							{ double t_3531 = s_menu; double t_3532 = lit (680); double* t_3533[] = {&t_3531, &t_3532}; api (A_strcat, 2, t_3533); };
+							if (same (m (Band_Group + band_), 3.0)) {
+								{ double t_3534 = s_menu; double t_3535 = lit (339); double* t_3536[] = {&t_3534, &t_3535}; api (A_strcat, 2, t_3536); };
+							}
+							{ double t_3537 = s_menu; double t_3538 = lit (681); double* t_3539[] = {&t_3537, &t_3538}; api (A_strcat, 2, t_3539); };
+							if (same (m (Band_Group + band_), 4.0)) {
+								{ double t_3540 = s_menu; double t_3541 = lit (339); double* t_3542[] = {&t_3540, &t_3541}; api (A_strcat, 2, t_3542); };
+							}
+							{ double t_3543 = s_menu; double t_3544 = lit (682); double* t_3545[] = {&t_3543, &t_3544}; api (A_strcat, 2, t_3545); };
+							{ double t_3546 = s_menu; double t_3547 = lit (683); double* t_3548[] = {&t_3546, &t_3547}; api (A_strcat, 2, t_3548); };
+							(*gfx_x) = (*mouse_x);
+							(*gfx_y) = (*mouse_y);
+							last_clicked_item = ({ double t_3549 = s_menu; double* t_3550[] = {&t_3549}; api (A_gfx_showmenu, 1, t_3550); });
+							if (same (last_clicked_item, 1.0)) {
+								toggle_nodes_enabled (band_);
+							}
+							if (same (last_clicked_item, 2.0)) {
+								invert_nodes_gain ();
+							}
+							if (same (last_clicked_item, 3.0)) {
+								zero_nodes_gain ();
+							}
+							if ((last_clicked_item >= 4.0) && (last_clicked_item <= 17.0)) {
+								set_shape_selected_nodes ((last_clicked_item - 4.0), has_slope_menu);
+							}
+							if (yes (has_slope_menu)) {
+								if ((last_clicked_item >= 18.0) && (last_clicked_item <= 27.0)) {
+									(void) ({ double t_3551 = lit (674); double* t_3552[] = {&t_3551, &m (FilterSlopes + (last_clicked_item - 18.0)), &value}; api (A_match, 3, t_3552); });
+									set_slopes_selected_nodes (((value / 6.0) - 1.0));
+								}
+							} else {
+								last_clicked_item += 10.0;
+							}
+							if ((last_clicked_item >= 28.0) && (last_clicked_item <= 32.0)) {
+								stereo_selected_nodes ((last_clicked_item - 28.0));
+							}
+							if (same (last_clicked_item, 33.0)) {
+								split_selected_nodes ();
+							}
+							if (same (last_clicked_item, 34.0)) {
+								duplicate_selected_nodes ();
+							}
+							if (same (last_clicked_item, 35.0)) {
+								delete_selected_nodes ();
+							}
+						}
+						band_ = NUM_BANDS;
+					}
+					band_ += 1.0;
+					if (!(band_ < NUM_BANDS)) { break; }
+				}
+			}
+			if (!yes (band ((*mouse_cap), 1.0)) && yes (click_held)) {
+				box_region_drag_mode = 0.0;
+			}
+			if (!yes (band ((*mouse_cap), 1.0)) && same (click_held, 1.0)) {
+				band_ = get_nearest_node ();
+				if (!same (band_, (-1.0))) {
+					if (!yes (dont_deselect_node)) {
+						deselect_node (band_);
+					} else {
+						select_node (band_);
+					}
+				}
+				click_held = 0.0;
+				dont_deselect_node = 0.0;
+			}
+			if (!yes (band ((*mouse_cap), 1.0)) && same (click_held, 2.0)) {
+				band_ = get_nearest_node ();
+				if (!same (band_, (-1.0))) {
+					if (!yes (dont_deselect_node)) {
+						select_node_clear ();
+					}
+					select_node (band_);
+				}
+				click_held = 0.0;
+				dont_deselect_node = 0.0;
+			}
+			if (yes (band ((*mouse_cap), 1.0))) {
+				if (yes (band ((*mouse_cap), 4.0))) {
+					click_held = 1.0;
+				} else {
+					click_held = 2.0;
+				}
+				if (yes (click_up)) {
+					tm = time_precise ();
+					ui_sv_hit = sv_hit ();
+					if ((tm - click_time) < 0.4) {
+						if ((ui_sv_hit >= 0.0) && same (ui_sv_hit, ui_sv_click)) {
+							if (yes (band ((*mouse_cap), 16.0))) {
+								sv_open (ui_sv_hit);
+							} else {
+								sv_spec (ui_sv_hit, selected_node);
+								sv_set (ui_sv_hit, selected_node, sv_def);
+							}
+						} else if (((!yes (band ((*mouse_cap), 16.0)) && !same (selected_node, (-1.0))) && yes (mouse_within_panel ())) && yes (is_mouse_number_dial (dial_slope))) {
+							set_node_slope (selected_node, 1.0);
+							filters_to_sliders ();
+							flag_filter_update_all ();
+						} else if (!yes (mouse_within_panel ())) {
+							if (yes (band ((*mouse_cap), 16.0))) {
+								band_ = 0.0;
+								for (int t_3553 = LOOPS; t_3553 > 0; --t_3553) {
+									if (!same (m (Band_Enabled + band_), BAND_STATE_OFF) && yes (is_node_selected (band_))) {
+										selected_node = (-1.0);
+										listen_node = (-1.0);
+										m (Band_Enabled + band_) = BAND_STATE_OFF;
+										if (same (band_, 0.0)) {
+											ri_visual_off (gfx_band1.filter);
+										} else if (same (band_, 1.0)) {
+											ri_visual_off (gfx_band2.filter);
+										} else if (same (band_, 2.0)) {
+											ri_visual_off (gfx_band3.filter);
+										} else if (same (band_, 3.0)) {
+											ri_visual_off (gfx_band4.filter);
+										} else if (same (band_, 4.0)) {
+											ri_visual_off (gfx_band5.filter);
+										} else if (same (band_, 5.0)) {
+											ri_visual_off (gfx_band6.filter);
+										} else if (same (band_, 6.0)) {
+											ri_visual_off (gfx_band7.filter);
+										} else if (same (band_, 7.0)) {
+											ri_visual_off (gfx_band8.filter);
+										}
+										if (same (band_, 8.0)) {
+											ri_visual_off (gfx_band9.filter);
+										} else if (same (band_, 9.0)) {
+											ri_visual_off (gfx_band10.filter);
+										} else if (same (band_, 10.0)) {
+											ri_visual_off (gfx_band11.filter);
+										} else if (same (band_, 11.0)) {
+											ri_visual_off (gfx_band12.filter);
+										} else if (same (band_, 12.0)) {
+											ri_visual_off (gfx_band13.filter);
+										} else if (same (band_, 13.0)) {
+											ri_visual_off (gfx_band14.filter);
+										} else if (same (band_, 14.0)) {
+											ri_visual_off (gfx_band15.filter);
+										} else if (same (band_, 15.0)) {
+											ri_visual_off (gfx_band16.filter);
+										}
+										flag_filter_update (band_);
+										filters_to_sliders ();
+										band_ = NUM_BANDS;
+									}
+									band_ += 1.0;
+									if (!(band_ < NUM_BANDS)) { break; }
+								}
+							} else {
+								toggled_band = 0.0;
+								band_ = 0.0;
+								for (int t_3554 = LOOPS; t_3554 > 0; --t_3554) {
+									if (!same (m (Band_Enabled + band_), BAND_STATE_OFF) && yes (is_node_selected (band_))) {
+										if (same (m (Band_Enabled + band_), BAND_STATE_DISABLED)) {
+											m (Band_Enabled + band_) = BAND_STATE_ENABLED;
+										} else {
+											m (Band_Enabled + band_) = BAND_STATE_DISABLED;
+										}
+										toggled_band = 1.0;
+										band_ = NUM_BANDS;
+									}
+									band_ += 1.0;
+									if (!(band_ < NUM_BANDS)) { break; }
+								}
+								if (!yes (toggled_band) && ((*mouse_y) < (((*gfx_h) - bottom_margin) - (*gfx_texth)))) {
+									band_ = 0.0;
+									for (int t_3555 = LOOPS; t_3555 > 0; --t_3555) {
+										if (same (m (Band_Enabled + band_), BAND_STATE_OFF)) {
+											create_band (band_, ((*mouse_x) + 1.0), (*mouse_y));
+											band_ = NUM_BANDS;
+										}
+										band_ += 1.0;
+										if (!(band_ < NUM_BANDS)) { break; }
+									}
+								}
+							}
+						}
+					}
+					click_time = tm;
+					ui_sv_click = ui_sv_hit;
+				}
+				click_up = 0.0;
+				if (((!yes (mouse_within_panel ()) && same (node_drag_mode, 0.0)) && same (box_region_drag_mode, 0.0)) && same (button_focus, (-1.0))) {
+					band_ = get_nearest_node ();
+					if (!same (band_, (-1.0))) {
+						if (yes (is_node_group_selected (band_))) {
+							dont_deselect_node = 0.0;
+						} else {
+							dont_deselect_node = 1.0;
+						}
+						if (yes (band ((*mouse_cap), 4.0))) {
+							select_node (band_);
+						} else {
+							if (!yes (is_node_group_selected (band_))) {
+								select_node_clear ();
+							}
+							select_node (band_);
+						}
+						selected_node = band_;
+						selected_node_group = m (Band_Group + band_);
+						node_drag = band_;
+						node_drag_mode = 1.0;
+						node_drag_origy = (*mouse_y);
+						node_drag_offy = ((*mouse_y) - db_to_y (m (Band_Gain + band_)));
+						node_drag_offx = ((*mouse_x) - freq_to_scx (m (Band_Frequency + band_)));
+						node_drag_stablex = (*mouse_x);
+						node_drag_stabley = (*mouse_y);
+						set_node_drag_offsets (band_, (*mouse_x), (*mouse_y));
+						if (yes (band ((*mouse_cap), 4.0))) {
+							node_drag_lock = 1.0;
+						} else {
+							node_drag_lock = 0.0;
+						}
+					} else {
+						if ((yes (ui_grab) && yes (ui_press)) && yes (({ ui_grab_f_held = ui_grab_f; (({ double t_3556 = grab_press (); (t_3556 < NUM_BANDS); }) ? 1.0 : 0.0); }))) {
+							ui_grab = 0.0;
+						} else if (((*mouse_y) < (((*gfx_h) - bottom_margin) - (*gfx_texth))) && !yes (band ((*mouse_cap), 8.0))) {
+							if (!yes (band ((*mouse_cap), 4.0))) {
+								select_node_clear ();
+							}
+							selected_node = (-1.0);
+							if (!yes (box_region_drag_mode)) {
+								preserve_node_selected_states ();
+								if (yes (band ((*mouse_cap), 4.0))) {
+									box_region_drag_mode = 2.0;
+								} else {
+									box_region_drag_mode = 1.0;
+								}
+								select_box_x = (*mouse_x);
+								select_box_y = (*mouse_y);
+							}
+						}
+						listen_node = (-1.0);
+					}
+				}
+				if (yes (node_drag_mode)) {
+					if (yes (band ((*mouse_cap), 16.0))) {
+						if (same (node_drag_mouse_speed, 1.0)) {
+							set_node_drag_offsets (node_drag, (*mouse_x), (*mouse_y));
+							node_drag_stablex = (*mouse_x);
+							node_drag_stabley = (*mouse_y);
+						}
+						node_drag_mouse_speed = 6.0;
+					} else {
+						if (same (node_drag_mouse_speed, 6.0)) {
+							set_node_drag_offsets (node_drag, (*mouse_x), (*mouse_y));
+							node_drag_stablex = (*mouse_x);
+							node_drag_stabley = (*mouse_y);
+						}
+						node_drag_mouse_speed = 1.0;
+					}
+					if (yes (band ((*mouse_cap), 4.0))) {
+						node_drag_lock = 1.0;
+					} else {
+						if (!same (node_drag_lock, 0.0)) {
+							set_node_drag_offsets (node_drag, (*mouse_x), (*mouse_y));
+							node_drag_stablex = (*mouse_x);
+							node_drag_stabley = (*mouse_y);
+						}
+						node_drag_lock = 0.0;
+					}
+					if (same (node_drag_lock, 0.0)) {
+						if (!same ((*mouse_x), node_drag_stablex) || !same ((*mouse_y), node_drag_stabley)) {
+							dont_deselect_node = 1.0;
+						}
+						node_drag_origy = (*mouse_y);
+						diffx = ((((*mouse_x) - node_drag_stablex) / node_drag_mouse_speed) + ofx);
+						diffy = ((node_drag_stabley - (*mouse_y)) / node_drag_mouse_speed);
+						update_drag_nodes_position (node_drag_stablex, node_drag_stabley, diffx, diffy);
+					}
+					if (same (node_drag_lock, 1.0)) {
+						if (!same ((*mouse_x), node_drag_stablex) || !same ((*mouse_y), node_drag_stabley)) {
+							dont_deselect_node = 1.0;
+						}
+						diffx = (((*mouse_x) - node_drag_stablex) / node_drag_mouse_speed);
+						diffy = ((node_drag_stabley - (*mouse_y)) / node_drag_mouse_speed);
+						md = ((node_drag_origy - (*mouse_y)) / node_drag_mouse_speed);
+						node_drag_origy = (*mouse_y);
+						update_drag_nodes_Q (node_drag_stablex, node_drag_stabley, diffx, diffy, md);
+					}
+					flag_filter_update (node_drag);
+				}
+			} else {
+				node_drag_mode = 0.0;
+				node_drag_lock = 0.0;
+				click_up = 1.0;
+			}
+			if (yes (band ((*mouse_cap), 8.0)) && !yes (box_region_drag_mode)) {
+				if (same (do_listen, 0.0)) {
+					do_listen = 1.0;
+				}
+			} else if (!same (do_listen, 0.0)) {
+				do_listen = 0.0;
+				ivf_bypass (listen_filter);
+			}
+			mw = (*mouse_wheel);
+			md = ((-(mw - last_wheel)) / 120.0);
+			last_wheel = mw;
+			if (((!same (md, 0.0) && (ui_fade > 0.0)) && same (get_nearest_node (), (-1.0))) && ((ui_dh = dyn_det_hit ()) >= 0.0)) {
+				m (Band_Dyn_DetWidth + ui_dh) = least (most ((dyn_det_width (ui_dh) * power (2.0, (md * 0.15))), 0.25), 8.0);
+				flag_filter_update (ui_dh);
+				notify_dyn_state (ui_dh);
+				md = 0.0;
+			}
+			if (!same (md, 0.0)) {
+				done_band = 0.0;
+				band_ = get_nearby_node ();
+				if (!same (band_, (-1.0))) {
+					done_band = 1.0;
+					if (yes (band ((*mouse_cap), 4.0))) {
+						if (md < 0.0) {
+							md = (-1.0);
+						}
+						if (md > 0.0) {
+							md = 1.0;
+						}
+						if (yes (m (Band_Selected + band_))) {
+							update_selected_nodes_scroll_slope (md);
+						} else {
+							update_node_scroll_slope (band_, md);
+						}
+					} else if (yes (m (Band_Selected + band_))) {
+						update_selected_nodes_scroll_Q (md);
+					} else {
+						update_node_scroll_Q (band_, md);
+					}
+					flag_filter_update (band_);
+				}
+				if (yes (band ((*mouse_cap), 8.0)) && same (done_band, 0.0)) {
+					listen_width -= (md / 200.0);
+					listen_width = least (0.3, listen_width);
+					listen_width = most (0.01, listen_width);
+				}
+			}
+		}
+		if (yes (box_region_drag_mode)) {
+			ui_cola (T_HIGHLIGHT, 0.4);
+			box_x = least ((*mouse_x), select_box_x);
+			box_y = least ((*mouse_y), select_box_y);
+			box_xx = most ((*mouse_x), select_box_x);
+			box_yy = most ((*mouse_y), select_box_y);
+			box_yy = least (box_yy, (((*gfx_h) - bottom_margin) - (*gfx_texth)));
+			(void) ({ double t_3557 = (box_xx - box_x); double t_3558 = (box_yy - box_y); double* t_3559[] = {&box_x, &box_y, &t_3557, &t_3558}; api (A_gfx_rect, 4, t_3559); });
+			ui_cola (T_HIGHLIGHT, 0.8);
+			(*gfx_x) = box_x;
+			(*gfx_y) = box_y;
+			(void) ({  double* t_3560[] = {&box_xx, &box_y}; api (A_gfx_lineto, 2, t_3560); });
+			(void) ({  double* t_3561[] = {&box_xx, &box_yy}; api (A_gfx_lineto, 2, t_3561); });
+			(void) ({  double* t_3562[] = {&box_x, &box_yy}; api (A_gfx_lineto, 2, t_3562); });
+			(void) ({  double* t_3563[] = {&box_x, &box_y}; api (A_gfx_lineto, 2, t_3563); });
+			select_nodes_in_box (box_x, box_y, box_xx, box_yy, box_region_drag_mode);
+		}
+		if (((same (ui_popup, 1.0) || same (ui_popup, 2.0)) || same (ui_popup, 7.0)) && (((!yes (ShowPanel) || (selected_node < 0.0)) || same (m (Band_Enabled + selected_node), BAND_STATE_OFF)) || same (ui_key, 27.0))) {
+			ui_popup = 0.0;
+		}
+		if (same (ui_popup, 7.0) && !yes (ui_dyn_panel)) {
+			ui_popup = 0.0;
+		}
+		if ((Dyn_Listen >= 0.0) && !((yes (m (Band_Dyn_On + Dyn_Listen)) && yes (band_dyn_capable (m (Band_Type + Dyn_Listen)))) && !same (m (Band_Enabled + Dyn_Listen), BAND_STATE_OFF))) {
+			Dyn_Listen = (-1.0);
+		}
+		if (same (ui_popup, 3.0) && (((yes (compact_width) || yes (compact_height)) || same (m (Band_Enabled + ui_card_band), BAND_STATE_OFF)) || same (ui_key, 27.0))) {
+			ui_popup = 0.0;
+		}
+		if ((same (ui_popup, 4.0) || same (ui_popup, 5.0)) && ((yes (compact_height) || yes (compact_width)) || same (ui_key, 27.0))) {
+			ui_popup = 0.0;
+		}
+		if (same (ui_popup, 6.0) && ((yes (compact_width) || yes (compact_height)) || same (ui_key, 27.0))) {
+			ui_popup = 0.0;
+		}
+		if (same (ui_popup, 8.0) && (yes (UI_EMBED) || same (ui_key, 27.0))) {
+			ui_popup = 0.0;
+		}
+		if ((((same (ui_popup, 10.0) || same (ui_popup, 11.0)) || same (ui_popup, 20.0)) || same (ui_popup, 21.0)) && ((yes (compact_height) || yes (compact_width)) || same (ui_key, 27.0))) {
+			ui_popup = 0.0;
+			ui_inst_edit = 0.0;
+		}
+		if (same (ui_popup, 9.0) && (same (ui_key, 27.0) || !yes (sv_live (ui_sv_id, ui_sv_b)))) {
+			ui_popup = 0.0;
+		}
+		ui_t = time_precise ();
+		ui_dt = least (most ((ui_t - ui_last_t), 0.0), 0.5);
+		if ((ui_t - ui_last_t) > 0.5) {
+			out_pk0 = (out_pk1 = 0.0);
+			ui_pk0 = (ui_pk1 = 0.0);
+			in_pk0 = (in_pk1 = 0.0);
+			ui_ipk0 = (ui_ipk1 = 0.0);
+			ui_clipo_raw = (ui_clipi_raw = (ui_clipo_hold = (ui_clipi_hold = 0.0)));
+		}
+		ui_last_t = ui_t;
+		if (most (out_pk0, out_pk1) >= 1.0) {
+			ui_clipo_hold = 0.6;
+			ui_clipo_raw = least (1.0, (ui_clipo_raw + (ui_dt / 0.08)));
+		} else if (ui_clipo_hold > 0.0) {
+			ui_clipo_hold -= ui_dt;
+		} else {
+			ui_clipo_raw = most (0.0, (ui_clipo_raw - (ui_dt / 0.8)));
+		}
+		if (most (in_pk0, in_pk1) >= 1.0) {
+			ui_clipi_hold = 0.6;
+			ui_clipi_raw = least (1.0, (ui_clipi_raw + (ui_dt / 0.08)));
+		} else if (ui_clipi_hold > 0.0) {
+			ui_clipi_hold -= ui_dt;
+		} else {
+			ui_clipi_raw = most (0.0, (ui_clipi_raw - (ui_dt / 0.8)));
+		}
+		ui_clip_out = ((ui_clipo_raw * ui_clipo_raw) * (3.0 - (2.0 * ui_clipo_raw)));
+		ui_clip_in = ((ui_clipi_raw * ui_clipi_raw) * (3.0 - (2.0 * ui_clipi_raw)));
+		ui_pk0 = most (out_pk0, (ui_pk0 * power (10.0, ((-1.2) * ui_dt))));
+		ui_pk1 = most (out_pk1, (ui_pk1 * power (10.0, ((-1.2) * ui_dt))));
+		out_pk0 = (out_pk1 = 0.0);
+		ui_ipk0 = most (in_pk0, (ui_ipk0 * power (10.0, ((-1.2) * ui_dt))));
+		ui_ipk1 = most (in_pk1, (ui_ipk1 * power (10.0, ((-1.2) * ui_dt))));
+		in_pk0 = (in_pk1 = 0.0);
+		ui_top_h = 0.0;
+		ui_dyn_shown = 0.0;
+		if (ui_fade > 0.0) {
+			if (!yes (compact_height) && !yes (compact_width)) {
+				ui_draw_bar ();
+			}
+			if (!yes (compact_height) && !yes (compact_width)) {
+				ui_draw_top ();
+			}
+			if (yes (ShowPanel) && !same (selected_node, (-1.0))) {
+				ui_draw_panel ();
+			}
+			if (same (ui_popup, 3.0)) {
+				ui_draw_node_card ();
+			}
+			if (same (ui_popup, 4.0)) {
+				ui_draw_analyzer_pop ();
+			}
+			if (same (ui_popup, 5.0)) {
+				ui_draw_settings_pop ();
+			}
+			if (same (ui_popup, 6.0)) {
+				ui_draw_range_pop ();
+			}
+			if (same (ui_popup, 8.0)) {
+				ui_draw_credits ();
+			}
+			if (same (ui_popup, 9.0)) {
+				ui_draw_stepper ();
+				if ((same (ui_popup, 0.0) && same (ui_sv_id, SV_MSD)) && !same (ui_key, 27.0)) {
+					ui_popup = 20.0;
+					ui_pop_skip = 1.0;
+				}
+				if (((same (ui_popup, 0.0) && (ui_sv_id >= SV_MSRM)) && (ui_sv_id <= SV_MSRF)) && !same (ui_key, 27.0)) {
+					ui_popup = 21.0;
+					ui_pop_skip = 1.0;
+				}
+			}
+			if (same (ui_popup, 10.0)) {
+				ui_draw_inst_pop ();
+			}
+			if (same (ui_popup, 11.0)) {
+				ui_draw_proc_pop ();
+			}
+			if (same (ui_popup, 20.0)) {
+				ui_draw_msd_pop ();
+			}
+			if (same (ui_popup, 21.0)) {
+				ui_draw_msr_pop ();
+			}
+		}
+		if ((!yes (UI_EMBED) && yes (ui_help_on)) && yes (ui_help_hit)) {
+			(void) ({  double* t_3564[] = {&FONT_BODY}; api (A_gfx_setfont, 1, t_3564); });
+			(void) ({ double t_3565 = s_ui_help_txt; double* t_3566[] = {&t_3565, &ui_help_tw, &ui_help_th}; api (A_gfx_measurestr, 3, t_3566); });
+			ui_help_p = ui_pt (8.0);
+			ui_help_bx = least (most (ui_help_x, ui_pt (4.0)), ((((*gfx_w) - ui_help_tw) - (2.0 * ui_help_p)) - ui_pt (4.0)));
+			ui_help_by = ((ui_help_y + ui_help_h) + ui_pt (6.0));
+			if (((ui_help_by + ui_help_th) + (2.0 * ui_help_p)) > ((*gfx_h) - ui_pt (4.0))) {
+				ui_help_by = (((ui_help_y - ui_pt (6.0)) - ui_help_th) - (2.0 * ui_help_p));
+			}
+			ui_help_by = most (ui_help_by, ui_pt (4.0));
+			ui_cola (T_ACCENT_BORDER, 1.0);
+			(void) ({ double t_3567 = (floor (ui_help_x) - 1.0); double t_3568 = (floor (ui_help_y) - 1.0); double t_3569 = (floor (ui_help_w) + 1.0); double t_3570 = (floor (ui_help_h) + 1.0); double t_3571 = ui_pt (5.0); double t_3572 = 1.0; double* t_3573[] = {&t_3567, &t_3568, &t_3569, &t_3570, &t_3571, &t_3572}; api (A_gfx_roundrect, 6, t_3573); });
+			ui_box (ui_help_bx, ui_help_by, (ui_help_tw + (2.0 * ui_help_p)), (ui_help_th + (2.0 * ui_help_p)), ui_pt (6.0), T_POPOVER, 1.0, T_ACCENT_BORDER);
+			ui_cola (T_TEXT, 1.0);
+			(*gfx_x) = floor ((ui_help_bx + ui_help_p));
+			(*gfx_y) = floor ((ui_help_by + ui_help_p));
+			(void) ({ double t_3574 = s_ui_help_txt; double* t_3575[] = {&t_3574}; api (A_gfx_drawstr, 1, t_3575); });
+			(void) ({  double* t_3576[] = {&FONT_BASE}; api (A_gfx_setfont, 1, t_3576); });
+			(*gfx_a) = 1.0;
+		}
+		ui_help_hit = 0.0;
+		if (yes (ui_fading)) {
+			(*gfx_dest) = (-1.0);
+			(*gfx_x) = ((*gfx_y) = 0.0);
+			(*gfx_a) = (1.0 - ui_fade);
+			(*gfx_mode) = 2.0;
+			(void) ({ double t_3577 = 100.0; double t_3578 = 1.0; double t_3579 = 0.0; double* t_3580[] = {&t_3577, &t_3578, &t_3579}; api (A_gfx_blit, 3, t_3580); });
+			(*gfx_mode) = 0.0;
+			(*gfx_a) = 1.0;
+		}
+		gainDb = power (2.0, (Gain / 6.0));
+		gainIn = power (2.0, (InGain / 6.0));
+		gainML = power (2.0, (MLGain / 6.0));
+		gainSR = power (2.0, (SRGain / 6.0));
+		(*gfx_r) = ((*gfx_g) = ((*gfx_b) = ((*gfx_a) = 1.0)));
+		(*gfx_x) = 100.0;
+		(*gfx_y) = 120.0;
+		if (yes (UI_EMBED)) {
+			ui_on_node = ((!same (node_drag_mode, 0.0) || !same (get_nearest_node (), (-1.0))) ? 1.0 : 0.0);
+			(*gfx_ext_flags) = bor (bor (band ((*gfx_ext_flags), 255.0), 256.0), (yes (ui_on_node) ? 1024.0 : 512.0));
+		} else {
+			(*gfx_ext_flags) = bor (band ((*gfx_ext_flags), 255.0), 256.0);
+		}
+		ui_prev_cap = (*mouse_cap);
 	}
 }

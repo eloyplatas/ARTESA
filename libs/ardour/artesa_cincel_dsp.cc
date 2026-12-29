@@ -78,9 +78,19 @@ using std::ceil; using std::cos; using std::exp; using std::fabs; using std::flo
 using std::log10; using std::sin; using std::sqrt; using std::tan; using std::atan; using std::atan2;
 using std::asin; using std::acos;
 
+/* in the order of window_variables () */
+#define WINDOW_VARIABLES \
+	WINDOW_VARIABLE (gfx_r) WINDOW_VARIABLE (gfx_g) WINDOW_VARIABLE (gfx_b) WINDOW_VARIABLE (gfx_a) WINDOW_VARIABLE (gfx_a2) \
+	WINDOW_VARIABLE (gfx_w) WINDOW_VARIABLE (gfx_h) WINDOW_VARIABLE (gfx_x) WINDOW_VARIABLE (gfx_y) WINDOW_VARIABLE (gfx_mode) \
+	WINDOW_VARIABLE (gfx_clear) WINDOW_VARIABLE (gfx_texth) WINDOW_VARIABLE (gfx_dest) WINDOW_VARIABLE (gfx_ext_retina) \
+	WINDOW_VARIABLE (gfx_ext_flags) WINDOW_VARIABLE (mouse_x) WINDOW_VARIABLE (mouse_y) WINDOW_VARIABLE (mouse_cap) \
+	WINDOW_VARIABLE (mouse_wheel) WINDOW_VARIABLE (mouse_hwheel)
+const int N_WINDOW_VARIABLES = 20;
+
 #include "cincel/cincel_types.inc"
 
 struct Code {
+	typedef Engine::Window Window;
 	double* M;
 	uint32_t size;
 	double  nowhere;
@@ -92,8 +102,37 @@ struct Code {
 
 	double srate = 0, samplesblock = 0, play_state = 0, play_position = 0, beat_position = 0, tempo = 120, ts_num = 4, ts_denom = 4;
 	double num_ch = 2, pdc_delay = 0, pdc_bot_ch = 0, pdc_top_ch = 0, pdc_midi = 0, ext_noinit = 0, ext_nodenorm = 0, ext_tail_size = 0;
-	double trigger = 0, mouse_cap = 0, mouse_x = 0, mouse_y = 0, mouse_wheel = 0, mouse_hwheel = 0;
-	double gfx_w = 0, gfx_h = 0, gfx_ext_flags = 0, gfx_ext_retina = 1;
+	double trigger = 0;
+
+	/* what the window has, while there is one */
+	double  no_window[N_WINDOW_VARIABLES];
+#define WINDOW_VARIABLE(x) double* x = 0;
+	WINDOW_VARIABLES
+#undef WINDOW_VARIABLE
+	Window* window = 0;
+	char    instance_name[64];
+
+	void set_window (Window* w)
+	{
+		double* v[N_WINDOW_VARIABLES];
+		for (int i = 0; i < N_WINDOW_VARIABLES; ++i) { v[i] = w ? w->variable (i) : &no_window[i]; }
+		int i = 0;
+#define WINDOW_VARIABLE(x) x = v[i++];
+		WINDOW_VARIABLES
+#undef WINDOW_VARIABLE
+		window = w;
+	}
+	double api (int function, int n, double** a) { return window ? window->call (function, n, a) : 0; }
+	static double lit (int n) { return TEXTS + n; }
+
+	double name_size () { return strnlen (instance_name, sizeof (instance_name)); }
+	double name_char (double i) { return i >= 0 && i < sizeof (instance_name) ? (double) (unsigned char) instance_name[(int) i] : 0; }
+
+	enum {
+#define API(x) A_##x,
+#include "cincel/cincel_api.inc"
+#undef API
+	};
 
 #include "cincel/cincel_state.inc"
 
@@ -131,7 +170,9 @@ struct Code {
 	}
 
 	/* FFT: WDL's, the one the JSFX uses */
-	std::vector<double> scratch;
+	/* where the FFT puts things in order: the window has its own, since both threads do this at once */
+	std::vector<double> scratch, window_scratch;
+	static inline thread_local bool drawing = false;
 
 	int bits (double n)
 	{
@@ -157,7 +198,7 @@ struct Code {
 	{
 		int const b = bits (n); int64_t const a = (int64_t) (at + 0.0001); int const len = 1 << b;
 		if (b < 2 || !inside (a, (int64_t) 2 * len)) { return at; }
-		double* d = M + a; double* t = &scratch[0];
+		double* d = M + a; double* t = drawing ? &window_scratch[0] : &scratch[0];
 		::memcpy (t, d, 2 * len * sizeof (double));
 		for (int x = 0; x < len; ++x) {
 			int const y = WDL_fft_permute (len, x);
@@ -187,9 +228,6 @@ struct Code {
 		for (int i = 0; i < c; ++i) { if (!file_var (m (at + i))) { return i; } }
 		return c;
 	}
-	double file_string (std::string&) { return 0; }
-
-	double str_char (std::string const& s, double i) { return i >= 0 && i < s.size () ? (double) (unsigned char) s[(size_t) i] : 0; }
 
 	uint32_t seed;
 	double   random (double n) { seed = seed * 1664525u + 1013904223u; return n * (seed / 4294967296.0); }
@@ -228,12 +266,14 @@ struct Engine::Impl {
 		code->M = (double*) calloc (MEMORY_SIZE, sizeof (double));
 		if (!code->M) { delete code; throw std::bad_alloc (); }
 		code->size = MEMORY_SIZE;
-		code->scratch.resize (2 * 32768);
+		code->scratch.resize (2 * 32768); code->window_scratch.resize (2 * 32768);
 		code->io = 0; code->seed = (uint32_t) (uintptr_t) this ^ (uint32_t) (time_precise () * 1e6);
 		std::fill (slider, slider + 257, (double*) 0);
 #define SLIDER(id, var, normal, lower, upper, step, label, choices) slider[id] = &code->var; code->var = normal;
 #include "cincel/cincel_sliders.inc"
 #undef SLIDER
+		code->set_window (0);
+		*code->gfx_ext_retina = 1;
 		code->srate = rate; code->samplesblock = 1024;
 		code->run_init ();
 		changed = true;
@@ -251,10 +291,7 @@ Engine::process (float const* const* in, float* const* out, uint32_t n_samples)
 	if (n_samples == 0) { return; }
 	c.samplesblock = n_samples;
 	c.num_ch = n_in;
-	if (_impl->changed) {
-		_impl->changed = false;
-		c.run_slider ();
-	}
+	update ();
 	c.run_block ();
 
 	const double denormal = c.ext_nodenorm > 0.5 ? 0 : 0.0000000000000001; // as the JSFX host adds
@@ -283,14 +320,20 @@ uint32_t Engine::latency () const { double const l = _impl->code->pdc_delay; ret
 double Engine::rate () const { return _impl->code->srate; }
 
 void
+Engine::update ()
+{
+	if (_impl->changed) {
+		_impl->changed = false;
+		_impl->code->run_slider ();
+	}
+}
+
+void
 Engine::save (State& s)
 {
 	Code& c (*_impl->code);
-	if (_impl->changed) {
-		/* the state has both the sliders and what is made from them */
-		_impl->changed = false;
-		c.run_slider ();
-	}
+	/* the state has both the sliders and what is made from them */
+	update ();
 	s.data.clear (); s.sliders.clear ();
 	c.io = &s.data; c.io_at = 0; c.io_writing = true;
 	c.run_serialize ();
@@ -315,6 +358,82 @@ void
 Engine::replaces (Engine const& old)
 {
 	_impl->code->Pub_RT = old._impl->code->Pub_RT;
+}
+
+std::vector<char const*> const&
+Engine::Window::functions ()
+{
+	static std::vector<char const*> const v = {
+#define API(x) #x,
+#include "cincel/cincel_api.inc"
+#undef API
+	};
+	return v;
+}
+
+std::vector<char const*> const&
+Engine::Window::variables ()
+{
+	static std::vector<char const*> const v = {
+#define WINDOW_VARIABLE(x) #x,
+	WINDOW_VARIABLES
+#undef WINDOW_VARIABLE
+	};
+	return v;
+}
+
+std::vector<char const*> const&
+Engine::Window::texts ()
+{
+	static std::vector<char const*> const v = {
+#define TEXT(x) x,
+#include "cincel/cincel_text.inc"
+#undef TEXT
+	};
+	return v;
+}
+
+int Engine::Window::first_text () { return (int) Code::TEXTS; }
+int Engine::Window::width () { return Code::WINDOW_WIDTH; }
+int Engine::Window::height () { return Code::WINDOW_HEIGHT; }
+
+void
+Engine::set_window (Window* w)
+{
+	Code& c (*_impl->code);
+	double const flags = *c.gfx_ext_flags;
+	c.set_window (w);
+	*c.gfx_ext_flags = flags;
+	if (w) {
+		*c.gfx_ext_retina = 1;
+		c.run_texts ();
+		w->set_text ((int) Code::s_instance_name, c.instance_name);
+	}
+}
+
+void
+Engine::draw ()
+{
+	Code& c (*_impl->code);
+	if (!c.window) { return; }
+	Code::drawing = true;
+	c.run_gfx ();
+	Code::drawing = false;
+	set_name (c.window->text ((int) Code::s_instance_name));
+}
+
+bool Engine::typing () const { return _impl->code->ui_popup == 9 || _impl->code->ui_inst_edit != 0; }
+std::string Engine::name () const { return std::string (_impl->code->instance_name, (size_t) _impl->code->name_size ()); }
+
+void
+Engine::set_name (std::string const& s)
+{
+	Code& c (*_impl->code);
+	if (s != name ()) {
+		/* the audio thread reads it, a letter at a time */
+		strncpy (c.instance_name, s.c_str (), sizeof (c.instance_name) - 1);
+		if (c.window) { c.window->set_text ((int) Code::s_instance_name, c.instance_name); }
+	}
 }
 
 double*

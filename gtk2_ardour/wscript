@@ -228,6 +228,7 @@ gtk2_ardour_sources = [
         'plugin_selector.cc',
         'plugin_ui.cc',
         'artesa_ir_plugin_ui.cc',
+        'artesa_cincel_ui.cc',
         'artesa_previo_ui.cc',
         'jsfx_plugin_ui.cc',
         'windows_bridge_ui.cc',
@@ -666,7 +667,8 @@ def build(bld):
     # operate on copy to avoid adding sources twice
     obj.source    = list(gtk2_ardour_sources)
     obj.target    = bld.env['PROGRAM_NAME'].lower() + '-' + bld.env['VERSION']
-    obj.includes  = ['.']
+    obj.includes  = ['.', '../libs/ysfx/include']
+    # Artesa: ysfx itself is in libardour. A second one here would stand in for part of it.
 
     # at this point, "obj" refers to either the normal native executable
     # OR the shared library built for use with wine on linux.
@@ -682,7 +684,6 @@ def build(bld):
                      'libwidgets',
                           'libytk',
                      'libytkmm',
-                     'libysfx',
                      'libartesa_ai',
                      'libartesa_restore',
                      ]

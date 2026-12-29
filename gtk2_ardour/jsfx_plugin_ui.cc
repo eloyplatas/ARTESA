@@ -53,21 +53,47 @@ JSFXPluginUI::JSFXPluginUI (std::shared_ptr<PlugInsertBase> pib, std::shared_ptr
 	, _reload_button (_("Reload"))
 	, _applied_buttons (0)
 	, _in_gfx (false)
+	, _window_state_changed (false)
+	, _size_changed (false)
 	, _scale (std::max (1.f, UIConfiguration::instance ().get_ui_scale ()))
+{
+	setup ();
+}
+
+JSFXPluginUI::JSFXPluginUI (std::shared_ptr<PlugInsertBase> pib)
+	: PlugUIBase (pib)
+	, _width (0)
+	, _height (0)
+	, _buttons (0)
+	, _mouse_over (false)
+	, _visible (false)
+	, _reload_button (_("Reload"))
+	, _applied_buttons (0)
+	, _in_gfx (false)
+	, _window_state_changed (false)
+	, _size_changed (false)
+	, _scale (std::max (1.f, UIConfiguration::instance ().get_ui_scale ()))
+{
+}
+
+void
+JSFXPluginUI::setup ()
 {
 	_ardour_buttons_box.set_spacing (6);
 	_ardour_buttons_box.set_border_width (6);
 	add_common_widgets (&_ardour_buttons_box);
 
-	_reload_button.set_name ("generic button");
-	set_tooltip (_reload_button, _("Recompile this JSFX from disk, keeping its state.\nEdited JSFX files are also reloaded automatically."));
-	_reload_button.signal_clicked.connect (sigc::mem_fun (*this, &JSFXPluginUI::reload_clicked));
-	_ardour_buttons_box.pack_end (_reload_button, false, false);
+	if (has_code ()) {
+		_reload_button.set_name ("generic button");
+		set_tooltip (_reload_button, _("Recompile this JSFX from disk, keeping its state.\nEdited JSFX files are also reloaded automatically."));
+		_reload_button.signal_clicked.connect (sigc::mem_fun (*this, &JSFXPluginUI::reload_clicked));
+		_ardour_buttons_box.pack_end (_reload_button, false, false);
 
-	_jsfx->Reloaded.connect (_reload_connection, invalidator (*this), std::bind (&JSFXPluginUI::reloaded, this, std::placeholders::_1), gui_context ());
+		_jsfx->Reloaded.connect (_reload_connection, invalidator (*this), std::bind (&JSFXPluginUI::reloaded, this, std::placeholders::_1), gui_context ());
+	}
 
 	uint32_t w, h;
-	_jsfx->gfx_dim (w, h);
+	gfx_dim (w, h);
 	w = rint (w * _scale);
 	h = rint (h * _scale);
 	_canvas.set_size_request (w, h);
@@ -103,22 +129,39 @@ JSFXPluginUI::JSFXPluginUI (std::shared_ptr<PlugInsertBase> pib, std::shared_ptr
 
 JSFXPluginUI::~JSFXPluginUI ()
 {
+	if (_jsfx) {
+		close ();
+	}
+}
+
+void
+JSFXPluginUI::close ()
+{
 	_update_connection.disconnect ();
-	if (ysfx_t* fx = _jsfx->ysfx ()) {
+	if (ysfx_t* f = fx ()) {
 		/* detach our framebuffer and callbacks (ysfx does not accept NULL) */
-		ysfx_gfx_set_window_state (fx, false, false, false);
+		ysfx_gfx_set_window_state (f, false, false, false);
 		ysfx_gfx_config_t gc;
 		memset (&gc, 0, sizeof (gc));
 		gc.scale_factor = 1.0;
-		ysfx_gfx_setup (fx, &gc);
+		ysfx_gfx_setup (f, &gc);
 	}
 }
+
+/* what a JSFX is asked */
+
+ysfx_t* JSFXPluginUI::fx () const { return _jsfx->ysfx (); }
+void    JSFXPluginUI::gfx_dim (uint32_t& w, uint32_t& h) const { _jsfx->gfx_dim (w, h); }
+bool    JSFXPluginUI::draw () { return ysfx_gfx_run (fx ()); }
+void    JSFXPluginUI::before_draw () { _jsfx->flush_slider_changes (); }
+uint32_t JSFXPluginUI::frames_per_second () const { return ysfx_get_requested_framerate (fx ()); }
+bool    JSFXPluginUI::has_code () const { return true; }
 
 gint
 JSFXPluginUI::get_preferred_height ()
 {
 	uint32_t w, h;
-	_jsfx->gfx_dim (w, h);
+	gfx_dim (w, h);
 	return rint (h * _scale) + 40;
 }
 
@@ -126,7 +169,7 @@ gint
 JSFXPluginUI::get_preferred_width ()
 {
 	uint32_t w, h;
-	_jsfx->gfx_dim (w, h);
+	gfx_dim (w, h);
 	return std::max<gint> (rint (w * _scale), 400);
 }
 
@@ -134,6 +177,9 @@ int
 JSFXPluginUI::package (Gtk::Window& win)
 {
 	win.signal_map_event ().connect (sigc::mem_fun (*this, &JSFXPluginUI::start_updating));
+	/* before the window looks at its shortcuts */
+	win.signal_key_press_event ().connect (sigc::mem_fun (*this, &JSFXPluginUI::window_key), false);
+	win.signal_key_release_event ().connect (sigc::mem_fun (*this, &JSFXPluginUI::window_key), false);
 	win.signal_unmap_event ().connect (sigc::mem_fun (*this, &JSFXPluginUI::stop_updating));
 	return 0;
 }
@@ -165,7 +211,7 @@ JSFXPluginUI::setup_gfx (uint32_t w, uint32_t h, bool force)
 	gc.show_menu     = &JSFXPluginUI::show_menu;
 	gc.set_cursor    = &JSFXPluginUI::set_cursor;
 	gc.get_drop_file = &JSFXPluginUI::get_drop_file;
-	ysfx_gfx_setup (_jsfx->ysfx (), &gc);
+	ysfx_gfx_setup (fx (), &gc);
 }
 
 bool
@@ -173,21 +219,22 @@ JSFXPluginUI::start_updating (GdkEventAny*)
 {
 	_visible = true;
 	_update_connection.disconnect ();
-	uint32_t fps = ysfx_get_requested_framerate (_jsfx->ysfx ());
+	uint32_t fps = frames_per_second ();
 	if (fps < 1 || fps > 120) {
 		fps = 30;
 	}
 	_update_connection = Glib::signal_timeout ().connect (sigc::mem_fun (*this, &JSFXPluginUI::tick), 1000 / fps);
-	ysfx_gfx_set_window_state (_jsfx->ysfx (), _canvas.has_focus (), true, _mouse_over);
+	window_state_changed ();
 	return false;
 }
 
 bool
 JSFXPluginUI::stop_updating (GdkEventAny*)
 {
-	_visible = false;
+	_visible    = false;
+	_mouse_over = false;
 	_update_connection.disconnect ();
-	ysfx_gfx_set_window_state (_jsfx->ysfx (), false, false, false);
+	window_state_changed ();
 	return false;
 }
 
@@ -195,23 +242,53 @@ bool
 JSFXPluginUI::tick ()
 {
 	/* deliver sliderchange()/slider_automate() from the JSFX code to Ardour */
-	_jsfx->flush_slider_changes ();
+	before_draw ();
 
 	if (_in_gfx) {
 		/* re-entered from a nested main loop (e.g. gfx_showmenu) */
 		return true;
 	}
 
+	deliver_waiting ();
 	deliver_mouse ();
 
 	if (_width > 0 && _height > 0) {
 		_in_gfx = true;
-		if (ysfx_gfx_run (_jsfx->ysfx ())) {
+		if (draw ()) {
 			_canvas.queue_draw ();
 		}
 		_in_gfx = false;
+		deliver_waiting ();
 	}
 	return true;
+}
+
+void
+JSFXPluginUI::window_state_changed ()
+{
+	_window_state_changed = true;
+	deliver_waiting ();
+}
+
+void
+JSFXPluginUI::deliver_waiting ()
+{
+	if (_in_gfx) {
+		return;
+	}
+	if (_size_changed) {
+		_size_changed = false;
+		setup_gfx (_canvas.get_width (), _canvas.get_height ());
+	}
+	if (_window_state_changed) {
+		_window_state_changed = false;
+		ysfx_gfx_set_window_state (fx (), _visible && _canvas.has_focus (), _visible, _mouse_over);
+	}
+	while (!_key_queue.empty ()) {
+		KeyEvent const k = _key_queue.front ();
+		_key_queue.pop_front ();
+		ysfx_gfx_add_key (fx (), k.mods, k.key, k.press);
+	}
 }
 
 void
@@ -235,7 +312,7 @@ JSFXPluginUI::deliver_mouse ()
 	while (!_mouse_queue.empty ()) {
 		MouseEvent ev = _mouse_queue.front ();
 		_mouse_queue.pop_front ();
-		ysfx_gfx_update_mouse (_jsfx->ysfx (), ev.mods, ev.x, ev.y, ev.buttons, ev.wheel, ev.hwheel);
+		ysfx_gfx_update_mouse (fx (), ev.mods, ev.x, ev.y, ev.buttons, ev.wheel, ev.hwheel);
 		const bool transition = ev.buttons != _applied_buttons;
 		_applied_buttons      = ev.buttons;
 		if (transition) {
@@ -267,6 +344,10 @@ JSFXPluginUI::canvas_expose (GdkEventExpose* ev)
 void
 JSFXPluginUI::canvas_size_allocate (Gtk::Allocation& a)
 {
+	if (_in_gfx) {
+		_size_changed = true;
+		return;
+	}
 	setup_gfx (a.get_width (), a.get_height ());
 }
 
@@ -330,8 +411,14 @@ bool
 JSFXPluginUI::canvas_crossing (GdkEventCrossing* ev)
 {
 	_mouse_over = ev->type == GDK_ENTER_NOTIFY;
-	ysfx_gfx_set_window_state (_jsfx->ysfx (), _canvas.has_focus (), _visible, _mouse_over);
+	window_state_changed ();
 	return false;
+}
+
+bool
+JSFXPluginUI::window_key (GdkEventKey* ev)
+{
+	return typing () && canvas_key (ev);
 }
 
 bool
@@ -365,7 +452,9 @@ JSFXPluginUI::canvas_key (GdkEventKey* ev)
 	if (key == 0) {
 		return false;
 	}
-	ysfx_gfx_add_key (_jsfx->ysfx (), mods_from_state (ev->state), key, ev->type == GDK_KEY_PRESS);
+	KeyEvent const k = { mods_from_state (ev->state), key, ev->type == GDK_KEY_PRESS };
+	_key_queue.push_back (k);
+	deliver_waiting ();
 	return true;
 }
 
@@ -447,7 +536,9 @@ JSFXPluginUI::show_menu (void* user_data, const char* menu_spec, int32_t /*xpos*
 
 	root->signal_deactivate ().connect (sigc::bind (sigc::ptr_fun (&menu_done), &mr));
 	root->popup (1, gtk_get_current_event_time ());
-	g_main_loop_run (mr.loop);
+	if (GTK_MENU_SHELL (root->gobj ())->active) {
+		g_main_loop_run (mr.loop);
+	} /* else the mouse belongs to somebody else, and there is no menu */
 	/* let the activate signal of the chosen item be delivered */
 	while (Gtk::Main::events_pending ()) {
 		Gtk::Main::iteration (false);

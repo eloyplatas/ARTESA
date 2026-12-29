@@ -26,6 +26,8 @@
 #include <utility>
 #include <vector>
 
+#include "ardour/libardour_visibility.h"
+
 namespace ARDOUR { namespace ArtesaCincel {
 
 struct Slider {
@@ -73,6 +75,41 @@ public:
 	/** This one takes the place of another: before load (). Instances know each other by a number, and one
 	 * that finds its own in use by somebody else takes a new one. */
 	void replaces (Engine const&);
+
+	/** Where the code of the window draws. The functions, the variables and the texts are those of the JSFX
+	 * host: a text is known by its number. All of this is for the thread that draws. */
+	class LIBARDOUR_API Window
+	{
+	public:
+		virtual ~Window () {}
+		virtual double      call (int function, int n_args, double** args) = 0;
+		virtual double*     variable (int) = 0;
+		virtual std::string text (int) = 0;
+		virtual void        set_text (int, std::string const&) = 0;
+
+		static std::vector<char const*> const& functions (); ///< their names, as call () wants them
+		static std::vector<char const*> const& variables (); ///< their names, as variable () wants them
+		static std::vector<char const*> const& texts ();     ///< to be set before set_window ()
+		static int                             first_text ();
+		static int                             width ();     ///< as it is made for, in points
+		static int                             height ();
+	};
+
+	/** what set () changed since the last process (), worked out now: for when nobody calls process () */
+	void update ();
+
+	/** null: no window */
+	void set_window (Window*);
+
+	/** One frame. It can go on while another thread is in process (), as in the JSFX. */
+	void draw ();
+
+	/** a value or a name is being typed in the window */
+	bool typing () const;
+
+	/** what the other instances see */
+	std::string name () const;
+	void        set_name (std::string const&);
 
 	/** for the tests: a variable of the code by its slider or array name, or null */
 	double* memory (char const* array, uint32_t index);

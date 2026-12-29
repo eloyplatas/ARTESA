@@ -7,6 +7,7 @@
 #include <iostream>
 #include <limits>
 #include <random>
+#include <set>
 #include <sstream>
 #include <thread>
 
@@ -20,6 +21,7 @@
 
 #include "ardour/ardour.h"
 #include "ardour/artesa_cincel_plugin.h"
+#include "ardour/artesa_cincel_window.h"
 #include "ardour/audio_buffer.h"
 #include "ardour/audio_track.h"
 #include "ardour/audioengine.h"
@@ -29,6 +31,8 @@
 #include "ardour/plugin_manager.h"
 #include "ardour/process_thread.h"
 #include "ardour/session.h"
+
+#include "ysfx.h"
 
 using namespace ARDOUR;
 typedef std::vector<float> V;
@@ -343,6 +347,74 @@ main (int argc, char** argv)
 		check (f, "random changes and states while it plays: finite");
 	}
 
+	/* --- the window: a click on a curve's node and a drag, while it plays */
+	{
+		PluginPtr a = info->load (*s);
+		a->set_parameter (P (18), 2, 0); a->set_parameter (P (21), 1000, 0); a->set_parameter (P (22), 6, 0);
+		a->set_parameter (P (237), 1, 0); /* linear phase: FFTs in both threads */
+		a->activate ();
+		ArtesaCincelPlugin&  c (*std::dynamic_pointer_cast<ArtesaCincelPlugin> (a));
+		ArtesaCincel::Canvas canvas;
+		int const            w = ArtesaCincel::Canvas::width (), h = ArtesaCincel::Canvas::height ();
+		std::vector<uint32_t> px (w * h, 0);
+		ysfx_gfx_config_t    gc;
+		memset (&gc, 0, sizeof (gc));
+		gc.pixel_width = w; gc.pixel_height = h; gc.pixels = (uint8_t*) px.data (); gc.scale_factor = 1;
+		gc.show_menu = [] (void*, const char*, int32_t, int32_t) -> int32_t { return 0; };
+		gc.set_cursor = [] (void*, int32_t) {};
+		gc.get_drop_file = [] (void*, int32_t) -> const char* { return 0; };
+		ysfx_gfx_setup (canvas.ysfx (), &gc);
+		ysfx_gfx_set_window_state (canvas.ysfx (), true, true, true);
+
+		std::atomic<bool> stop (false), good (true);
+		float             peak = 0;
+		std::thread th ([&] {
+			Run ra (*a, 2); std::vector<V> const x = sound (48000, 11);
+			while (!stop) {
+				std::vector<V> const y = ra (x, 256);
+				if (!finite (y)) { good = false; }
+				for (float f : y[0]) { if (fabsf (f) > peak) { peak = fabsf (f); } }
+			}
+		});
+		int      x = 10, y = 300;
+		uint32_t b = 0;
+		auto     frames = [&] (int n) { while (n--) { ysfx_gfx_update_mouse (canvas.ysfx (), 0, x, y, b, 0, 0); c.draw (canvas, b != 0); g_usleep (20000); } };
+		int      changes = 0, starts = 0, ends = 0;
+		PBD::ScopedConnectionList cl;
+		c.ParameterChangedExternally.connect_same_thread (cl, [&] (uint32_t, float) { ++changes; });
+		c.StartTouch.connect_same_thread (cl, [&] (uint32_t) { ++starts; });
+		c.EndTouch.connect_same_thread (cl, [&] (uint32_t) { ++ends; });
+		frames (20);
+		size_t colours = std::set<uint32_t> (px.begin (), px.end ()).size ();
+		check (colours > 300, "the window draws: " + std::to_string (colours) + " colours");
+		check (changes == 0, "and changes nothing by itself");
+		/* the node: 1 kHz is at 644 of 1120, +6 dB at 150 of the graph */
+		x = 644; y = 150; frames (10);
+		b = ysfx_button_left; frames (3);
+		for (int i = 0; i < 20; ++i) { x += 5; y -= 1; frames (1); }
+		b = 0; frames (3);
+		float const f = c.get_parameter (P (21)), g2 = c.get_parameter (P (22));
+		snprintf (t, sizeof t, "a node dragged: %.0f Hz, %+.1f dB; %d changes told, touched %d, let go %d", f, g2, changes, starts, ends);
+		check (f > 1500 && g2 > 7 && changes > 10 && starts >= 2 && starts == ends, t);
+		c.set_parameter (P (22), -9, 0);
+		frames (5);
+		check (c.get_parameter (P (22)) == -9, "a change from outside stays");
+		std::string const st = state_of (c, "CincelState");
+		c.activate (); frames (3);
+		XMLNode* n = &c.get_state (); c.set_parameter (P (22), 3, 0); frames (2); c.set_state (*n, PBD::Stateful::current_state_version); delete n; frames (2);
+		check (alike (st, state_of (c, "CincelState")), "off, on and an old state, with the window open");
+		stop = true; th.join ();
+		snprintf (t, sizeof t, "the sound, meanwhile: finite, and no louder than %.1f", peak);
+		check (good && peak < 4, t);
+	}
+
+	/* --- a sidechain */
+	{
+		PluginPtr a = info->load (*s);
+		check (a->input_streams ().n_audio () == 8 && !a->describe_io_port (DataType::AUDIO, true, 1).is_sidechain && a->describe_io_port (DataType::AUDIO, true, 2).is_sidechain,
+		       "three stereo sidechains: " + a->describe_io_port (DataType::AUDIO, true, 2).name + "...");
+	}
+
 	/* --- presets and copies */
 	{
 		PluginPtr a = info->load (*s);
@@ -362,6 +434,7 @@ main (int argc, char** argv)
 		std::shared_ptr<Route> r = l.front ();
 		std::shared_ptr<PluginInsert> pi (new PluginInsert (*s, *s, info->load (*s)));
 		check (r->add_processor (pi, PreFader, 0, true) == 0 && pi->enabled (), "in a stereo track, turned on");
+		check (pi->sidechain_input_pins ().n_audio () == 6 && r->add_sidechain (pi) && pi->sidechain_input ()->n_ports ().n_audio () == 6, "its sidechain can be added: 6 channels");
 		pi->plugin ()->set_parameter (P (18), 2, 0); pi->plugin ()->set_parameter (P (21), 777, 0); pi->plugin ()->set_parameter (P (237), 1, 0);
 		g_usleep (500000);
 		samplecnt_t const lat = pi->signal_latency ();

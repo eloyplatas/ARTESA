@@ -30,11 +30,13 @@
 
 #include "ardour/artesa_cincel_dsp.h"
 #include "ardour/artesa_cincel_plugin.h"
+#include "ardour/artesa_cincel_window.h"
 #include "ardour/audio_buffer.h"
 #include "ardour/audioengine.h"
 #include "ardour/buffer_set.h"
 #include "ardour/filesystem_paths.h"
 #include "ardour/session.h"
+#include "ardour/session_object.h"
 #include "ardour/utils.h"
 
 #include "pbd/i18n.h"
@@ -194,6 +196,9 @@ ArtesaCincelPlugin::init ()
 	}
 	_any_dirty  = false;
 	_ran        = false;
+	_runs       = 0;
+	_runs_seen  = 0;
+	_held       = false;
 	_n_channels = 0;
 	_latency    = 0;
 	_rate       = _engine.sample_rate ();
@@ -328,20 +333,29 @@ ArtesaCincelPlugin::make_engine (ArtesaCincel::State const& s) const
 void
 ArtesaCincelPlugin::use_engine (EnginePtr e)
 {
-	/* some silence, for the latency to be known before anything is played */
-	std::vector<float>  silence (512, 0.f), trash (512);
-	float const*        in[ArtesaCincel::Engine::n_in] = { silence.data (), silence.data () };
-	float*              out[2]                         = { trash.data (), trash.data () };
+	/* for the latency to be known before anything is played */
 	apply_changes (*e);
-	e->process (in, out, silence.size ());
-	e->process (in, out, silence.size ());
+	settle (*e, 1024);
 	{
 		PBD::Mutex::Lock lm (_lock);
 		_dsp.swap (e);
 		_latency = _dsp->latency ();
 		_ran     = false;
 	}
-	/* the old one is deleted here, without the lock */
+	/* the old one is deleted here, without the lock, or when the window's frame is done */
+}
+
+/** Play some silence */
+void
+ArtesaCincelPlugin::settle (ArtesaCincel::Engine& e, samplecnt_t n) const
+{
+	std::vector<float> silence (512, 0.f), trash (512);
+	float const*       in[ArtesaCincel::Engine::n_in] = { silence.data (), silence.data () };
+	float*             out[2]                         = { trash.data (), trash.data () };
+	e.set_play_state (0);
+	for (; n > 0; n -= silence.size ()) {
+		e.process (in, out, silence.size ());
+	}
 }
 
 /** Everything as it is now */
@@ -369,14 +383,40 @@ void
 ArtesaCincelPlugin::activate ()
 {
 	double const rate = _engine.sample_rate ();
-	if (_dsp && !_ran && rate == _rate) {
+	if (_dsp && rate == _rate) {
+		if (_ran) {
+			/* start without what was heard before it was turned off. (Not with a new engine: the
+			 * window's undo is in this one.) */
+			PBD::Mutex::Lock lm (_lock);
+			settle (*_dsp, rate / 2);
+			_ran = false;
+		}
 		return;
 	}
-	/* a new one each time: start without what was heard before it was turned off */
 	ArtesaCincel::State s;
 	current_state (s);
-	_rate = rate;
-	use_engine (make_engine (s));
+	std::string const n = _dsp ? _dsp->name () : _name;
+	_rate               = rate;
+	EnginePtr e (make_engine (s));
+	e->set_name (n);
+	use_engine (e);
+	name_engine ();
+}
+
+/** The other instances see the name of the track, unless it was given another in the window */
+void
+ArtesaCincelPlugin::name_engine ()
+{
+	if (!_dsp) {
+		return;
+	}
+	std::string const now = _dsp->name ();
+	std::string const n   = owner () ? owner ()->name () : std::string ();
+	if ((now.empty () || now == _track_name) && now != n) {
+		_dsp->set_name (n);
+		/* it may be too long */
+		_track_name = _dsp->name ();
+	}
 }
 
 /* ****************************************************************************
@@ -393,7 +433,6 @@ ArtesaCincelPlugin::match_variable_io (ChanCount& in, ChanCount& aux_in, ChanCou
 	_output_configs.clear ();
 	_output_configs.insert (n);
 	in = out = ChanCount (DataType::AUDIO, n);
-	aux_in   = ChanCount ();
 	return true;
 }
 
@@ -405,10 +444,23 @@ ArtesaCincelPlugin::reconfigure_io (ChanCount in, ChanCount /*aux_in*/, ChanCoun
 		return false;
 	}
 	if (_info) {
-		_info->n_inputs = _info->n_outputs = ChanCount (DataType::AUDIO, n);
+		_info->n_outputs = ChanCount (DataType::AUDIO, n);
+		_info->n_inputs  = ChanCount (DataType::AUDIO, n + n_side);
 	}
 	_n_channels = n;
 	return true;
+}
+
+Plugin::IOPortDescription
+ArtesaCincelPlugin::describe_io_port (DataType dt, bool input, uint32_t id) const
+{
+	uint32_t const nc = _n_channels ? _n_channels.load () : 2;
+	if (dt == DataType::AUDIO && input && id >= nc) {
+		/* three stereo ones: SC 1 to SC 3 in the window */
+		uint32_t const s = (id - nc) / 2, c = (id - nc) % 2;
+		return IOPortDescription (string_compose (_("Sidechain %1 %2"), s + 1, c ? _("right") : _("left")), true, string_compose (_("Sidechain %1"), s + 1), c, s + 1);
+	}
+	return Plugin::describe_io_port (dt, input, id);
 }
 
 /** inf or NaN. A bit test, since the build uses -ffast-math */
@@ -457,8 +509,17 @@ ArtesaCincelPlugin::connect_and_run (BufferSet& bufs,
 		}
 	}
 
+	float const* side[n_side];
+	bool         any_side = false;
+	for (uint32_t c = 0; c < n_side; ++c) {
+		bool           valid;
+		uint32_t const idx = in_map.get (DataType::AUDIO, nc + c, &valid);
+		side[c]            = valid ? bufs.get_audio (idx).data (offset) : 0;
+		any_side |= valid;
+	}
+
 	pframes_t const chunk = 1024;
-	float           ib[2][chunk], ob[2][chunk];
+	float           ib[2][chunk], ob[2][chunk], sb[n_side][chunk];
 
 	for (pframes_t done = 0; done < nframes;) {
 		pframes_t const n = std::min<pframes_t> (chunk, nframes - done);
@@ -472,6 +533,16 @@ ArtesaCincelPlugin::connect_and_run (BufferSet& bufs,
 		/* a mono track is a stereo one with the same on both sides */
 		float const* in[ArtesaCincel::Engine::n_in] = { ib[0], ib[nc - 1] };
 		float*       out[2]                         = { ob[0], ob[1] };
+		for (uint32_t c = 0; any_side && c < n_side; ++c) {
+			if (!side[c]) {
+				continue;
+			}
+			for (pframes_t i = 0; i < n; ++i) {
+				float const x = side[c][done + i];
+				sb[c][i]      = invalid (x) ? 0.f : x;
+			}
+			in[2 + c] = sb[c];
+		}
 		dsp.process (in, out, n);
 		for (uint32_t c = 0; c < nc; ++c) {
 			if (!dst[c]) {
@@ -485,6 +556,7 @@ ArtesaCincelPlugin::connect_and_run (BufferSet& bufs,
 	}
 
 	_ran     = true;
+	++_runs;
 	_latency = dsp.latency ();
 	return 0;
 }
@@ -518,7 +590,11 @@ ArtesaCincelPlugin::add_state (XMLNode* root) const
 	ArtesaCincel::State s;
 	current_state (s);
 
-	XMLNode* sn = new XMLNode (X_("CincelState"));
+	XMLNode*          sn = new XMLNode (X_("CincelState"));
+	std::string const n  = _dsp ? _dsp->name () : _name;
+	if (!n.empty () && n != _track_name) {
+		sn->set_property (X_("name"), n);
+	}
 	for (auto const& i : s.sliders) {
 		XMLNode* c = new XMLNode (X_("Slider"));
 		c->set_property (X_("index"), i.first - 1);
@@ -559,17 +635,102 @@ ArtesaCincelPlugin::set_state (const XMLNode& node, int version)
 				}
 			}
 		}
-		if (_dsp) {
+		std::string n;
+		sn->get_property (X_("name"), n);
+		if (_dsp && !s.data.empty ()) {
+			/* into the engine that is there, for the window to keep its undo */
+			PBD::Mutex::Lock lm (_lock);
+			show_values_of (s);
+			_dsp->load (s);
+			_dsp->update ();
+		} else if (_dsp) {
 			EnginePtr e (make_engine (s));
 			/* what was set before belongs to the old state */
 			show_values_of (s);
-			use_engine (std::move (e));
+			use_engine (e);
 		} else {
 			*_state = s;
 			show_values_of (s);
 		}
+		if (_dsp) {
+			_dsp->set_name (n);
+			_track_name.clear ();
+			name_engine ();
+		}
+		_name = n;
 	}
 	return Plugin::set_state (node, version);
+}
+
+/* ****************************************************************************
+ * the window
+ */
+
+bool
+ArtesaCincelPlugin::draw (ArtesaCincel::Canvas& canvas, bool held)
+{
+	if (!_dsp) {
+		activate ();
+	}
+	/* a menu runs the GUI's loop in the middle of a frame, where anything can happen */
+	EnginePtr const e (_dsp);
+	name_engine ();
+
+	if (_any_dirty && _runs == _runs_seen) {
+		/* nobody plays: show what is set, all the same */
+		PBD::Mutex::Lock lm (_lock);
+		apply_changes (*e);
+		e->update ();
+	}
+	_runs_seen = _runs;
+
+	std::vector<Param> const& ps (params ());
+	_sliders.resize (ps.size ());
+	for (size_t i = 0; i < ps.size (); ++i) {
+		_sliders[i] = e->get (ps[i].slider);
+	}
+
+	bool const drawn = canvas.draw (e);
+
+	if (e != _dsp) {
+		return drawn;
+	}
+
+	for (size_t i = 0; i < ps.size (); ++i) {
+		double const v = e->get (ps[i].slider);
+		if (v == _sliders[i] || _dirty[i]) {
+			continue;
+		}
+		float const now = ps[i].shown (v), before = _values[i];
+		if (fabsf (now - before) <= 1e-6f * fabsf (before)) {
+			/* automation, which came in meanwhile */
+			continue;
+		}
+		if (held && _touched.insert (i).second) {
+			StartTouch (i); /* EMIT SIGNAL */
+		}
+		_values[i] = now;
+		Plugin::parameter_changed_externally (i, now);
+	}
+
+	if (_held && !held) {
+		for (auto const& i : _touched) {
+			EndTouch (i); /* EMIT SIGNAL */
+		}
+		_touched.clear ();
+
+		/* what has no parameter */
+		ArtesaCincel::State s;
+		current_state (s);
+		if (s.data != _data) {
+			if (!_data.empty ()) {
+				_session.set_dirty ();
+			}
+			_data.swap (s.data);
+		}
+	}
+	_held = held;
+	return drawn;
 }
 
 /* presets: one XML file for each */
@@ -658,7 +819,7 @@ ArtesaCincelPluginInfo::ArtesaCincelPluginInfo ()
 	creator   = "Eloy Platas";
 	path      = "/NOPATH";
 	category  = "EQ";
-	n_inputs  = ChanCount (DataType::AUDIO, 2);
+	n_inputs  = ChanCount (DataType::AUDIO, 2 + 6); // with the sidechains
 	n_outputs = ChanCount (DataType::AUDIO, 2);
 }
 

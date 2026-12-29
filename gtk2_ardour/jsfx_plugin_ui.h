@@ -32,6 +32,8 @@ namespace ARDOUR {
 	class JSFXPlugin;
 }
 
+typedef struct ysfx_s ysfx_t;
+
 class JSFXPluginUI : public PlugUIBase, public Gtk::VBox
 {
 public:
@@ -47,6 +49,24 @@ public:
 	bool stop_updating (GdkEventAny*);
 
 	void grab_focus ();
+
+protected:
+	/** for a window that is like that of a JSFX, but has none: it calls setup () when it can answer the
+	 * functions below, and close () before it no longer can */
+	JSFXPluginUI (std::shared_ptr<ARDOUR::PlugInsertBase>);
+	void setup ();
+	void close ();
+
+	virtual ysfx_t* fx () const;
+	virtual void    gfx_dim (uint32_t& w, uint32_t& h) const;
+	virtual uint32_t frames_per_second () const;///< 0: as usual
+	virtual bool    draw ();          ///< a frame; true if there is something new
+	virtual void    before_draw ();
+	virtual bool    has_code () const; ///< that can be loaded again
+
+	virtual bool    typing () const { return false; } ///< take all keys, also those that Artesa has a use for
+
+	uint32_t buttons () const { return _applied_buttons; }
 
 private:
 	std::shared_ptr<ARDOUR::JSFXPlugin> _jsfx;
@@ -70,6 +90,18 @@ private:
 	bool                   _in_gfx;
 	void queue_mouse (uint32_t mods, double x, double y, double wheel, double hwheel);
 	void deliver_mouse ();
+
+	/* A menu runs the main loop in the middle of a frame, and ysfx is locked until that frame is done:
+	 * whatever comes in then has to wait, or the program would wait for itself. */
+	struct KeyEvent {
+		uint32_t mods, key;
+		bool     press;
+	};
+	std::deque<KeyEvent> _key_queue;
+	bool                 _window_state_changed;
+	bool                 _size_changed;
+	void window_state_changed ();
+	void deliver_waiting ();
 	PBD::ScopedConnection    _reload_connection;
 	double                   _scale;
 
@@ -95,6 +127,7 @@ private:
 	bool canvas_scroll (GdkEventScroll*);
 	bool canvas_crossing (GdkEventCrossing*);
 	bool canvas_key (GdkEventKey*);
+	bool window_key (GdkEventKey*);
 
 	static uint32_t mods_from_state (guint state);
 

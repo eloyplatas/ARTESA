@@ -19,6 +19,7 @@
 
 #include <atomic>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -29,15 +30,16 @@
 namespace ARDOUR {
 
 namespace ArtesaCincel {
+class Canvas;
 class Engine;
 struct State;
 }
 
 /** The parameters are the sliders of the JSFX that can be heard, with frequencies in Hz and Q as it is.
  * What only changes the display, and what the JSFX keeps without a slider, is in the state, which is the same
- * as that of the JSFX.
+ * as that of the JSFX. The window changes both.
  *
- * The engine is made when the plugin is turned on for the first time: one that is never used costs nothing.
+ * The engine is made when the plugin is turned on, or its window opened, for the first time: one that is never used costs nothing.
  */
 class LIBARDOUR_API ArtesaCincelPlugin : public ARDOUR::Plugin
 {
@@ -89,14 +91,21 @@ public:
 	std::string do_save_preset (std::string);
 	void        do_remove_preset (std::string);
 
-	bool has_editor () const { return false; }
+	IOPortDescription describe_io_port (DataType, bool input, uint32_t id) const;
+
+	bool has_editor () const { return true; }
+
+	/** One frame of the window, in the GUI's thread. False if nothing was drawn.
+	 * @param held a mouse button is down: what changes is being touched */
+	bool draw (ArtesaCincel::Canvas&, bool held);
 
 	/** the parameter of one of the JSFX's sliders (1...), or -1 */
 	static int parameter_of_slider (int slider);
 
 private:
 	struct Param;
-	typedef std::unique_ptr<ArtesaCincel::Engine> EnginePtr;
+	static const uint32_t n_side = 6;
+	typedef std::shared_ptr<ArtesaCincel::Engine> EnginePtr;
 
 	static std::vector<Param> const& params ();
 	static std::string preset_dir ();
@@ -110,6 +119,8 @@ private:
 	void      apply_changes (ArtesaCincel::Engine&) const;
 	EnginePtr make_engine (ArtesaCincel::State const&) const;
 	void      use_engine (EnginePtr);
+	void      settle (ArtesaCincel::Engine&, samplecnt_t) const;
+	void      name_engine ();
 	void      current_state (ArtesaCincel::State&) const;
 	void      show_values_of (ArtesaCincel::State const&);
 
@@ -119,13 +130,23 @@ private:
 	PluginOutputConfiguration                    _output_configs;
 	std::atomic<uint32_t>                        _n_channels;
 	std::atomic<samplecnt_t>                     _latency;
-	std::atomic<bool>                            _ran; ///< since the engine was made
+	std::atomic<bool>                            _ran;  ///< since the engine was made, or silent
+	std::atomic<uint32_t>                        _runs; ///< blocks played
 	double                                       _rate;
 
 	/** Held by the audio thread while it runs. The others hold it for some microseconds: engines are made,
 	 * loaded and deleted without it. */
 	mutable PBD::Mutex                           _lock;
 	EnginePtr                                    _dsp;
+
+	/* the window */
+	uint32_t                                     _runs_seen;
+	bool                                         _held;
+	std::set<uint32_t>                           _touched;
+	std::vector<double>                          _sliders; ///< before a frame
+	std::string                                  _data;    ///< the state after the last touch
+	std::string                                  _track_name;
+	std::string                                  _name; ///< while there is no engine
 	mutable std::unique_ptr<ArtesaCincel::State> _state; ///< while there is no engine
 };
 

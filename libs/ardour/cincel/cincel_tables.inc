@@ -1,4 +1,4 @@
-// Made by tools/cincel/jsfx2cpp.py from Cincel.jsfx 1.2.2. Don't change it here: change the JSFX and run it again.
+// Made by tools/cincel/jsfx2cpp.py from Cincel.jsfx 1.2.3. Don't change it here: change the JSFX and run it again.
 
 double cs_data_0 (double ptr)
 {
