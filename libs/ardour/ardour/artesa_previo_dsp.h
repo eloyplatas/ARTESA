@@ -37,20 +37,16 @@ enum Kind {
 };
 
 enum Engine {
-	Standard,  ///< waveshapers
-	Reduced,   ///< "Circuit": a simplified circuit
-	CircuitHQ, ///< every component, at 2x or more
+	Standard, ///< waveshapers
+	Reduced,  ///< "Circuit": a simplified circuit
 };
 
 /** What needs another Core when it changes */
 struct LIBARDOUR_API Setup {
 	int  kind         = Brit;
 	int  engine       = Standard;
-	int  oversampling = 1; ///< 1, 2, 4 or 8, as chosen
+	int  oversampling = 1; ///< 1, 2, 4 or 8
 	bool linear       = false;
-
-	/** what is used */
-	int factor () const { return engine == CircuitHQ && oversampling < 2 ? 2 : oversampling; }
 
 	bool operator== (Setup const& o) const
 	{
@@ -64,8 +60,7 @@ struct LIBARDOUR_API Setup {
 LIBARDOUR_API uint32_t latency (double sample_rate, int factor, bool linear);
 
 /** A preamp with its oversampling, for one or two channels. Creating one is
- *  not for the audio thread, and takes up to a second for a circuit that is
- *  used for the first time. Everything else is realtime safe. */
+ *  not for the audio thread. Everything else is realtime safe. */
 class LIBARDOUR_API Core
 {
 public:
@@ -80,8 +75,8 @@ public:
 	void reset (float drive_db);
 
 	/** @param wet the input, replaced by the output of the preamp
-	 *  @param dry the same input, replaced by what the preamp was given, with its
-	 *  delay and the phase of the oversampling filters
+	 *  @param dry the same input, replaced by what the preamp was given, with the
+	 *  delay and the phase of the oversampling filters and of the preamp
 	 *  @param drive_db gain into the preamp, it is followed smoothly
 	 *  @param n up to max_samples */
 	void run (float* const* wet, float* const* dry, uint32_t n_channels, uint32_t n, float drive_db);

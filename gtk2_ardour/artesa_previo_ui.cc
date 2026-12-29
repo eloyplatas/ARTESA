@@ -51,6 +51,7 @@ static float const meter_high = 6;
 ArtesaPrevioUI::ArtesaPrevioUI (std::shared_ptr<PlugInsertBase> pib, std::shared_ptr<ArtesaPrevioPlugin> previo)
 	: PlugUIBase (pib)
 	, _previo (previo)
+	, _match_stale (false)
 	, _scale (std::max (1.f, UIConfiguration::instance ().get_ui_scale ()))
 {
 	for (auto& v : _values) {
@@ -83,7 +84,7 @@ ArtesaPrevioUI::ArtesaPrevioUI (std::shared_ptr<PlugInsertBase> pib, std::shared
 
 	Gtk::HBox* toggles = manage (new Gtk::HBox (true));
 	toggles->set_spacing (6);
-	for (Gtk::Widget* w : { toggle (P::Comp, _("Gain Comp")), toggle (P::Delta, _("Delta")), toggle (P::Invert, "Ø") }) {
+	for (Gtk::Widget* w : { toggle (P::Comp, _("Gain Comp")), match_button (), toggle (P::Delta, _("Delta")), toggle (P::Invert, "Ø") }) {
 		toggles->pack_start (*w, true, true);
 	}
 
@@ -109,6 +110,7 @@ ArtesaPrevioUI::ArtesaPrevioUI (std::shared_ptr<PlugInsertBase> pib, std::shared
 	if (_pi) {
 		_pi->ActiveChanged.connect (_changes, invalidator (*this), std::bind (&ArtesaPrevioUI::update_status, this), gui_context ());
 	}
+	_match_stale = false; /* building it was no change */
 	update_status ();
 	show_all ();
 }
@@ -214,6 +216,24 @@ ArtesaPrevioUI::toggle (uint32_t p, string const& text)
 	return c.get ();
 }
 
+/** measures, the value goes into a parameter: it is saved, and can be undone by hand */
+Gtk::Widget*
+ArtesaPrevioUI::match_button ()
+{
+	_match.set_text (_("Match Gain"));
+	_match.set_name ("mouse mode button");
+	_match.set_size_request (-1, 26 * _scale);
+	_match.signal_clicked.connect ([this] () {
+		_previo->measure (!_previo->measuring ());
+		update_status ();
+	});
+	set_tooltip (_match, _previo->get_parameter_docs (P::Match));
+	if (std::shared_ptr<AutomationControl> ac = control_for (P::Match)) {
+		ac->Changed.connect (_changes, invalidator (*this), std::bind (&ArtesaPrevioUI::update_status, this), gui_context ());
+	}
+	return &_match;
+}
+
 Gtk::Widget*
 ArtesaPrevioUI::meter (bool output)
 {
@@ -257,6 +277,11 @@ bool
 ArtesaPrevioUI::stop_updating (GdkEventAny*)
 {
 	_tick_connection.disconnect ();
+	if (_previo->measuring ()) {
+		/* nobody is there to take it */
+		_previo->measure (false);
+		update_status ();
+	}
 	return false;
 }
 
@@ -280,6 +305,18 @@ ArtesaPrevioUI::tick ()
 			_meter[i].queue_draw ();
 		}
 	}
+	float db;
+	if (_previo->take_match (db)) {
+		std::shared_ptr<AutomationControl> match = control_for (P::Match), comp = control_for (P::Comp);
+		if (match && comp) {
+			match->set_value (db, PBD::Controllable::NoGroup);
+			comp->set_value (1, PBD::Controllable::NoGroup);
+		}
+		_match_stale = false;
+		update_status ();
+	} else if (_previo->measuring ()) {
+		update_status ();
+	}
 	return true;
 }
 
@@ -299,6 +336,9 @@ ArtesaPrevioUI::parameter_changed (uint32_t p)
 			_values[p]->set_text (t);
 		}
 	}
+	if (p == P::Type || p == P::Engine || p == P::Pad || p == P::Gain) {
+		_match_stale = true;
+	}
 	update_status ();
 }
 
@@ -312,20 +352,22 @@ ArtesaPrevioUI::update_status ()
 	for (ArdourButton* b : _choices[P::Filter]) {
 		b->set_sensitive (factor > 1);
 	}
-	/* Circuit HQ does not run without */
-	bool const hq = (int)_previo->get_parameter (P::Engine) == ArtesaPrevio::CircuitHQ;
-	_choices[P::Oversampling][0]->set_sensitive (!hq);
-	for (size_t i = 0; i < _choices[P::Oversampling].size (); ++i) {
-		_choices[P::Oversampling][i]->set_active_state ((1 << i) == factor ? Gtkmm2ext::ExplicitActive : Gtkmm2ext::Off);
-	}
 
 	char b[64];
 	snprintf (b, sizeof (b), "%+.1f dB", _previo->drive ());
 	string t = string_compose (_("%1 into the preamp"), b);
 	t += string (" · ") + string_compose (_("latency %1 samples"), _previo->signal_latency ());
-	if (hq) {
-		t += string (" · ") + _("needs a lot of CPU");
+	if (_previo->measuring ()) {
+		snprintf (b, sizeof (b), "%.0f %%", 100 * _previo->measured ());
+		t = string_compose (_("Match Gain: play something, %1"), b);
+	} else if (_previo->get_parameter (P::Comp) > .5f) {
+		snprintf (b, sizeof (b), "%+.1f dB", _previo->compensation ());
+		t += string (" · ") + string_compose (_("compensation %1"), b);
+		if (_match_stale && _previo->get_parameter (P::Match) != 0) {
+			t += string (" · ") + _("changed, match again");
+		}
 	}
+	_match.set_active_state (_previo->measuring () ? Gtkmm2ext::ExplicitActive : Gtkmm2ext::Off);
 	if (_pi && !_pi->active ()) {
 		t = string (_("Off")) + " · " + t;
 	}

@@ -35,6 +35,9 @@ namespace ARDOUR {
  *   input - pad and gain - preamp, oversampled - compensation - output
  *         - delta (minus the input) - phase - dry/wet
  *
+ * The compensation is what the gain says, and Match: what is still missing to
+ * the loudness of the input. It is measured once, when asked to, and stays.
+ *
  * The preamps themselves are made in a thread that all instances share, the
  * first time that the plugin is turned on: one that is never used costs nothing.
  */
@@ -53,6 +56,7 @@ public:
 		Invert,
 		Oversampling,
 		Filter,
+		Match, ///< with Comp: dB, measured
 		N_Parameters
 	};
 
@@ -110,13 +114,31 @@ public:
 
 	/** gain into the preamp in dB, with the pad */
 	float drive () const;
-	/** oversampling that is used, Circuit HQ needs some */
-	int factor () const { return wanted ().factor (); }
+	int factor () const { return wanted ().oversampling; }
+	/** what is taken off or added after the preamp, in dB */
+	float compensation () const { return comp_target (); }
 
 	/** highest sample since the last call. For one reader. */
 	float peak (bool output, uint32_t channel) { return _peak[output ? 1 : 0][channel & 1].exchange (0); }
 
 	uint32_t n_channels () const { return _n_channels; }
+
+	/* Match, from the GUI */
+	static constexpr float match_time = 3; ///< seconds of sound that are measured
+
+	void  measure (bool yn) { _match_progress = 0; _match_state = yn ? Asked : Idle; }
+	bool  measuring () const { int const s = _match_state; return s == Asked || s == Measuring; }
+	float measured () const { return _match_progress; } ///< how much of it, 0 to 1
+	/** once, when it is done: for the parameter Match */
+	bool  take_match (float& db)
+	{
+		int done = Done;
+		if (!_match_state.compare_exchange_strong (done, Idle)) {
+			return false;
+		}
+		db = _match_db;
+		return true;
+	}
 
 private:
 	friend class ArtesaPrevioBuilder;
@@ -134,7 +156,7 @@ private:
 	void  want_core ();
 	void  build_core ();
 	void  take_core ();
-	float comp_target () const { return on (Comp) ? -drive () : 0; }
+	float comp_target () const { return on (Comp) ? value (Match) - drive () : 0; }
 
 	static ParameterDescriptor const* descriptors ();
 	static std::string preset_dir ();
@@ -153,6 +175,11 @@ private:
 	PBD::RingBuffer<Core*> _retired;
 	std::atomic<bool>      _clear_request;
 	std::atomic<float>     _peak[2][2];
+
+	enum MatchState { Idle, Asked, Measuring, Done };
+	std::atomic<int>       _match_state;
+	std::atomic<float>     _match_db;
+	std::atomic<float>     _match_progress;
 
 	/* the builder's */
 	ArtesaPrevio::Setup _built;
@@ -185,7 +212,26 @@ private:
 		}
 	};
 
+	/** K-weighting (ITU-R BS.1770) */
+	struct Loudness {
+		double c[2][5];
+		double z[2][4]; ///< wet, dry
+
+		void   design (double rate);
+		double weigh (int which, double);
+	};
+
+	void match_run (float* const* wet, float* const* dry, uint32_t n_channels, uint32_t n);
+	void match_restart ();
+
 	/* audio thread */
+	Loudness _loudness[2];
+	double   _match_sum[2];   ///< wet, dry
+	double   _match_block[2]; ///< of the current 100 ms
+	uint32_t _match_pos;
+	uint32_t _match_wait;
+	uint32_t _match_len;
+	float    _match_drive;
 	Core*    _cur;
 	Core*    _next;
 	uint32_t _fade_pos;

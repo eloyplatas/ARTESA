@@ -134,7 +134,6 @@ libardour_sources = [
         'artesa_oversampler.cc',
         'artesa_ir_dsp.cc',
         'artesa_ir_plugin.cc',
-        'artesa_previo_circuits.cc',
         'artesa_previo_dsp.cc',
         'artesa_previo_plugin.cc',
         'jsfx_plugin.cc',

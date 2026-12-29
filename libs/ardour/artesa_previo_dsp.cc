@@ -27,7 +27,6 @@
 #include <mutex>
 #include <vector>
 
-#include "ardour/artesa_previo_circuits.h"
 #include "ardour/artesa_previo_dsp.h"
 
 using namespace ARDOUR::ArtesaPrevio;
@@ -530,8 +529,11 @@ public:
 				return fsf (in * g, on);
 			default: {
 				double const x = in * g;
-				return _r[0].step (x, tanh (1.4 * x) / 1.4 + 0.03 * x * fabs (x),
-				                   log_cosh (1.4 * x) / (1.4 * 1.4) + 0.01 * x * x * fabs (x), 1.0, on);
+				/* Previo has 0.03 x |x|, which has no end: with a lot of gain it got louder
+				 * and cleaner again. This is the same until the preamp clips. */
+				double const k = 0.5, t = tanh (k * x) / k;
+				return _r[0].step (x, tanh (1.4 * x) / 1.4 + 0.03 * t * fabs (t),
+				                   log_cosh (1.4 * x) / (1.4 * 1.4) + 0.03 * (fabs (x) - fabs (t)) / (k * k), 1.0, on);
 			}
 		}
 	}
@@ -586,8 +588,11 @@ private:
 		double const w1 = 0.62, k1 = 1.15, w2 = 0.38, k2 = 2.2;
 		double const norm = w1 * k1 + w2 * k2;
 		double const asym = 0.06, drive = 1.35, out_asym = 0.08;
-		double const y = _r[0].step (s, (w1 * tanh (k1 * s) + w2 * tanh (k2 * s)) / norm + asym * s * s,
-		                             (w1 * log_cosh (k1 * s) / k1 + w2 * log_cosh (k2 * s) / k2) / norm + asym * s * s * s / 3.0, 1.0, on);
+		/* asym s^2 in Previo, which has no end: with a lot of gain it folded over and
+		 * went to +12 dB. This is the same until the transformer saturates. */
+		double const t = tanh (s);
+		double const y = _r[0].step (s, (w1 * tanh (k1 * s) + w2 * tanh (k2 * s)) / norm + asym * t * t,
+		                             (w1 * log_cosh (k1 * s) / k1 + w2 * log_cosh (k2 * s) / k2) / norm + asym * (s - t), 1.0, on);
 		return _r[1].step (y, tanh (drive * y) / drive + out_asym * y * fabs (y),
 		                   log_cosh (drive * y) / (drive * drive) + out_asym * y * y * fabs (y) / 3.0, 1.0, on);
 	}
@@ -965,110 +970,45 @@ private:
 };
 
 /* ****************************************************************************
- * engine "Circuit HQ"
+ * the dry sound
  */
 
-/** Butterworth, 8th order */
-struct Lowpass8 {
-	double b0[4], b1[4], a1[4], a2[4], z1[4], z2[4];
-
-	void design (double fs, double fc)
-	{
-		static double const q[4] = { 0.50979558, 0.60134489, 0.89997622, 2.56291545 };
-		double const        w0   = 2.0 * M_PI * std::min (fc, 0.49 * fs) / fs;
-		double const        cw = cos (w0), sw = sin (w0);
-		for (int i = 0; i < 4; ++i) {
-			double const al = sw / (2.0 * q[i]);
-			double const a0 = 1.0 + al;
-			b0[i]           = (1.0 - cw) * 0.5 / a0;
-			b1[i]           = (1.0 - cw) / a0;
-			a1[i]           = -2.0 * cw / a0;
-			a2[i]           = (1.0 - al) / a0;
-			z1[i] = z2[i] = 0;
-		}
-	}
-	double process (double x)
-	{
-		for (int i = 0; i < 4; ++i) {
-			double const y = b0[i] * x + z1[i];
-			z1[i]          = b1[i] * x - a1[i] * y + z2[i];
-			z2[i]          = b0[i] * x - a2[i] * y;
-			x              = y;
-		}
-		return x;
-	}
-};
-
-/** One channel of the engine "Circuit HQ". The circuit runs at some 96 kHz,
- *  with filters around it when that is not the rate of the oversampling. */
-class CircuitPreamp
+/** The stages of the engine "Standard" delay the sound by half a sample each, at
+ *  the rate of the oversampling. The dry sound goes the same way, or some of the
+ *  treble is lost in a mix of both, and delta does not cancel. */
+class StraightPath
 {
 public:
-	/** @return false if there is no such circuit */
-	bool setup (int kind, double rate)
+	void setup (int kind)
 	{
-		Circuit const* const c = Circuit::get (kind);
-		if (!c) {
-			return false;
-		}
-		_circuit.reset (c->clone ());
-		_rate  = rate;
-		_decim = std::max (1, (int)rint (rate / Circuit::rate));
-		return true;
+		static int const stages[] = { 0, 3, 4, 2, 1 };
+		_n = stages[kind];
 	}
-
 	void clear ()
 	{
-		double const internal = _rate / _decim;
-		_circuit->restore_dc_at (internal);
-		_down.design (_rate, 0.4 * internal);
-		_up.design (_rate, 0.4 * internal);
-		_last_gain = 0;
-		_phase     = 0;
+		for (int i = 0; i < 4; ++i) {
+			_x[i] = _y[i] = 0;
+		}
 	}
-
-	double process (double in, double g)
+	void run (float* v, uint32_t n)
 	{
-		double const x = in * std::min (g, 1.0);
-		if (_decim == 1) {
-			return step (x, g);
+		for (int s = 0; s < _n; ++s) {
+			double x = _x[s], y = _y[s];
+			for (uint32_t i = 0; i < n; ++i) {
+				/* as in Residual */
+				double const in = v[i];
+				y               = (1.0 / 3.0) * (in - y) + x;
+				x               = in;
+				v[i]            = y;
+			}
+			_x[s] = x;
+			_y[s] = fabs (y) < 1e-30 ? 0 : y;
 		}
-		double const xf = _down.process (x);
-		double       up = 0;
-		if (_phase == 0) {
-			up = step (xf, g) * _decim;
-		}
-		if (++_phase >= _decim) {
-			_phase = 0;
-		}
-		return _up.process (up);
 	}
 
 private:
-	/** the circuit gives what gain it can, the rest is applied to its input */
-	double step (double x, double g)
-	{
-		double const gain = std::max (g, 1.0);
-		double const cg   = std::min (gain, _circuit->max_gain ());
-		if (fabs (cg - _last_gain) > 1e-4 * _last_gain) {
-			_circuit->set_gain (cg);
-			_last_gain = cg;
-		}
-		double const y = _circuit->process (x * (gain / cg));
-		if (!std::isfinite (y)) {
-			_circuit->restore_dc ();
-			_last_gain = 0;
-			return 0;
-		}
-		return y;
-	}
-
-	std::unique_ptr<Circuit> _circuit;
-	Lowpass8                 _down, _up;
-	double                   _rate      = 0;
-	double                   _last_gain = 0;
-	int                      _decim     = 1;
-	int                      _phase     = 0;
+	int    _n = 0;
+	double _x[4], _y[4];
 };
 
 } // namespace
@@ -1091,7 +1031,7 @@ struct Core::Impl {
 	Rate           wet[2], dry[2];
 	StandardPreamp standard[2];
 	ReducedPreamp  reduced[2];
-	CircuitPreamp  circuit[2];
+	StraightPath   straight[2]; ///< of the dry sound
 	bool           invert;
 
 	/* the gain, in small steps */
@@ -1130,7 +1070,7 @@ Core::Core (double sample_rate, Setup const& s)
 	: _p (new Impl)
 {
 	_p->setup  = s;
-	_p->factor = s.factor ();
+	_p->factor = s.oversampling;
 	_p->rate   = sample_rate * _p->factor;
 	_p->coef   = 1.f - (float)exp (-1.0 / (_p->rate * 0.04)); /* single precision, as in Previo */
 
@@ -1142,16 +1082,15 @@ Core::Core (double sample_rate, Setup const& s)
 		}
 	}
 	for (int c = 0; c < 2; ++c) {
-		if (s.engine == CircuitHQ && !_p->circuit[c].setup (s.kind, _p->rate)) {
-			_p->setup.engine = Standard; /* does not happen */
-		}
 		_p->standard[c].setup (s.kind, _p->rate);
 		if (s.engine == Reduced) {
 			_p->reduced[c].setup (Coefficients::get (s.kind, sample_rate, _p->factor));
+		} else {
+			_p->straight[c].setup (s.kind);
 		}
 	}
 	/* this circuit inverts. Previo does not, dry/wet and delta need that. */
-	_p->invert = s.kind == NType && _p->setup.engine != Standard;
+	_p->invert = s.kind == NType && s.engine == Reduced;
 	reset (0);
 }
 
@@ -1174,9 +1113,8 @@ Core::reset (float drive_db)
 	for (int c = 0; c < 2; ++c) {
 		_p->wet[c].clear ();
 		_p->dry[c].clear ();
-		if (_p->setup.engine == CircuitHQ) {
-			_p->circuit[c].clear ();
-		} else if (_p->setup.engine == Reduced) {
+		_p->straight[c].clear ();
+		if (_p->setup.engine == Reduced) {
 			_p->reduced[c].clear ();
 		} else {
 			_p->standard[c].clear ();
@@ -1196,8 +1134,12 @@ Core::run (float* const* wet, float* const* dry, uint32_t n_channels, uint32_t n
 	if (over > 1) {
 		for (uint32_t c = 0; c < n_channels; ++c) {
 			x[c] = p.wet[c].up (wet[c], n);
-			p.dry[c].up (dry[c], n);
+			p.straight[c].run (p.dry[c].up (dry[c], n), n * over);
 			p.dry[c].down (dry[c], n);
+		}
+	} else {
+		for (uint32_t c = 0; c < n_channels; ++c) {
+			p.straight[c].run (dry[c], n);
 		}
 	}
 
@@ -1209,9 +1151,6 @@ Core::run (float* const* wet, float* const* dry, uint32_t n_channels, uint32_t n
 			double const in = x[c][i];
 			double       y;
 			switch (p.setup.engine) {
-				case CircuitHQ:
-					y = p.circuit[c].process (in, g);
-					break;
 				case Reduced:
 					y = p.reduced[c].process (in * g);
 					break;

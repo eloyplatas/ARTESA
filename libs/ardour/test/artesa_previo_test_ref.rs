@@ -14,7 +14,7 @@ fn main() {
     let a: Vec<String> = std::env::args().collect();
     let sr: f64 = a[1].parse().unwrap();
     let kind: usize = a[2].parse().unwrap();
-    let mode = [Mode::Standard, Mode::Circuit, Mode::Hq][a[3].parse::<usize>().unwrap()];
+    let mode = [Mode::Standard, Mode::Circuit][a[3].parse::<usize>().unwrap()];
     let factor = effective_factor(a[4].parse().unwrap(), mode);
     let linear = a[5] == "1";
     let gains: [f32; 2] = [a[6].parse().unwrap(), a[7].parse().unwrap()];

@@ -108,7 +108,7 @@ private:
 /* ****************************************************************************/
 
 static const char* const symbols[] = {
-	"type", "engine", "pad", "gain", "comp", "output", "mix", "delta", "invert", "os", "osfilter"
+	"type", "engine", "pad", "gain", "comp", "output", "mix", "delta", "invert", "os", "osfilter", "match"
 };
 
 static const float pad_gain[] = { -20, 0, 10 };
@@ -150,7 +150,7 @@ ArtesaPrevioPlugin::descriptors ()
 			d[p].update_steps ();
 		};
 		choice (Type, _("Type"), 0, { "Brit", "N-Type", "FSF", "A-Type" });
-		choice (Engine, _("Engine"), 0, { "Standard", "Circuit", "Circuit HQ" });
+		choice (Engine, _("Engine"), 0, { "Standard", "Circuit" });
 		choice (Pad, _("Pad"), 1, { "-20 dB", "Unity", "+10 dB" });
 		range (Gain, _("Gain"), -12, 24, 0, "%.1f dB");
 		toggle (Comp, _("Gain Comp"));
@@ -160,6 +160,7 @@ ArtesaPrevioPlugin::descriptors ()
 		toggle (Invert, _("Invert Phase"));
 		choice (Oversampling, _("Oversampling"), 0, { "1x", "2x", "4x", "8x" });
 		choice (Filter, _("Oversampling Filter"), 0, { "IIR", "FIR" });
+		range (Match, _("Match Gain"), -36, 36, 0, "%+.1f dB");
 	});
 	return d;
 }
@@ -213,10 +214,16 @@ ArtesaPrevioPlugin::init ()
 	_ran         = false;
 	_fade_pos    = 0;
 	_comp        = 0;
+	_match_state    = Idle;
+	_match_db       = 0;
+	_match_progress = 0;
 
 	_rate        = _session.nominal_sample_rate ();
 	_fade_len    = _rate * .02;
 	_comp_coef   = 1. - exp (-1. / (.04 * _rate));
+	_loudness[0].design (_rate);
+	_loudness[1].design (_rate);
+	match_restart ();
 	_max_latency = 0;
 	for (int i = 0; i < 4; ++i) {
 		for (int linear = 0; linear < 2; ++linear) {
@@ -244,13 +251,13 @@ ArtesaPrevioPlugin::get_parameter_docs (uint32_t p) const
 		case Type:
 			return _("Brit: clean until it clips. N-Type: transistors and transformers, more harmonics. FSF: transformers, thick. A-Type: forward, with punch.");
 		case Engine:
-			return _("Standard: the lightest one. Circuit: a simplified circuit, light too. Circuit HQ: every component. It needs a lot of CPU and at least 2x oversampling.");
+			return _("Standard: the lightest one. Circuit: a simplified circuit, light too.");
 		case Pad:
 			return _("Added to the gain into the preamp.");
 		case Gain:
 			return _("How hard the preamp is driven.");
 		case Comp:
-			return _("Takes gain and pad off again after the preamp, so that you hear the colour and not the level.");
+			return _("Takes gain and pad off again after the preamp, so that you hear the colour and not the level. Match Gain adds what is lost when it saturates.");
 		case Output:
 			return _("Level of the processed sound. The dry one does not change.");
 		case Mix:
@@ -263,6 +270,8 @@ ArtesaPrevioPlugin::get_parameter_docs (uint32_t p) const
 			return _("Less aliasing with a lot of gain, for more CPU.");
 		case Filter:
 			return _("IIR: some samples of latency. FIR: keeps the phase, with more latency.");
+		case Match:
+			return _("Measures some seconds of sound and sets Gain Comp so that the processed sound is as loud as the dry one. It does not move afterwards: measure again when you change type, engine or gain.");
 		default:
 			break;
 	}
@@ -340,10 +349,10 @@ ArtesaPrevioPlugin::get_scale_points (uint32_t p) const
 std::set<Evoral::Parameter>
 ArtesaPrevioPlugin::automatable () const
 {
-	/* not what changes the latency */
+	/* not what changes the latency, nor what is measured */
 	std::set<Evoral::Parameter> rv;
 	for (uint32_t i = 0; i < N_Parameters; ++i) {
-		if (i != Engine && i != Oversampling && i != Filter) {
+		if (i != Engine && i != Oversampling && i != Filter && i != Match) {
 			rv.insert (rv.end (), Evoral::Parameter (PluginAutomation, 0, i));
 		}
 	}
@@ -602,6 +611,10 @@ ArtesaPrevioPlugin::connect_and_run (BufferSet& bufs,
 			}
 		}
 
+		if (measuring ()) {
+			match_run (wet, dry, nc, n);
+		}
+
 		for (uint32_t i = 0; i < n; ++i) {
 			_comp += (comp - _comp) * _comp_coef;
 			float const g = dB_to_coefficient (_comp + _output.next ());
@@ -638,6 +651,106 @@ ArtesaPrevioPlugin::connect_and_run (BufferSet& bufs,
 }
 
 /* ****************************************************************************
+ * Match Gain
+ */
+
+void
+ArtesaPrevioPlugin::Loudness::design (double rate)
+{
+	{
+		double const G = 3.999843853973347, Q = 0.7071752369554196, f = 1681.974450955533;
+		double const K = tan (M_PI * f / rate), Vh = pow (10., G / 20.), Vb = pow (Vh, 0.4996667741545416);
+		double const a0 = 1 + K / Q + K * K;
+		c[0][0]         = (Vh + Vb * K / Q + K * K) / a0;
+		c[0][1]         = 2 * (K * K - Vh) / a0;
+		c[0][2]         = (Vh - Vb * K / Q + K * K) / a0;
+		c[0][3]         = 2 * (K * K - 1) / a0;
+		c[0][4]         = (1 - K / Q + K * K) / a0;
+	}
+	{
+		double const Q = 0.5003270373238773, f = 38.13547087602444;
+		double const K = tan (M_PI * f / rate), a0 = 1 + K / Q + K * K;
+		c[1][0]        = 1;
+		c[1][1]        = -2;
+		c[1][2]        = 1;
+		c[1][3]        = 2 * (K * K - 1) / a0;
+		c[1][4]        = (1 - K / Q + K * K) / a0;
+	}
+}
+
+double
+ArtesaPrevioPlugin::Loudness::weigh (int which, double x)
+{
+	for (int s = 0; s < 2; ++s) {
+		double const* const k = c[s];
+		double* const       q = z[which] + 2 * s;
+		double const        y = k[0] * x + q[0];
+		q[0]                  = k[1] * x - k[3] * y + q[1];
+		q[1]                  = k[2] * x - k[4] * y;
+		x                     = y;
+	}
+	return x;
+}
+
+void
+ArtesaPrevioPlugin::match_restart ()
+{
+	for (auto& l : _loudness) {
+		std::fill (&l.z[0][0], &l.z[0][0] + 8, 0);
+	}
+	_match_sum[0] = _match_sum[1] = _match_block[0] = _match_block[1] = 0;
+	_match_pos = _match_len = 0;
+	_match_wait             = _rate * .2; /* until gain and preamp have settled */
+	_match_drive            = drive ();
+	_match_progress         = 0;
+}
+
+/** Audio thread: the loudness of the preamp and of the dry sound. Quiet parts
+ *  (below -60) do not count; a change of the preamp starts again. */
+void
+ArtesaPrevioPlugin::match_run (float* const* wet, float* const* dry, uint32_t nc, uint32_t n)
+{
+	int asked = Asked;
+	if (_match_state.compare_exchange_strong (asked, Measuring) || _next || _dirty || _building || _match_drive != drive ()) {
+		match_restart ();
+	}
+	uint32_t const block = _rate * .1;
+	for (uint32_t i = 0; i < n; ++i) {
+		for (uint32_t c = 0; c < nc; ++c) {
+			double const w = _loudness[c].weigh (0, wet[c][i] + 1e-20);
+			double const d = _loudness[c].weigh (1, dry[c][i] + 1e-20);
+			_match_block[0] += w * w;
+			_match_block[1] += d * d;
+		}
+		if (_match_wait > 0) {
+			if (--_match_wait == 0) {
+				_match_block[0] = _match_block[1] = 0;
+			}
+			continue;
+		}
+		if (++_match_pos < block) {
+			continue;
+		}
+		if (_match_block[1] > 1e-6 * block * nc && _match_block[0] > 0) {
+			_match_sum[0] += _match_block[0];
+			_match_sum[1] += _match_block[1];
+			++_match_len;
+		}
+		_match_block[0] = _match_block[1] = 0;
+		_match_pos                        = 0;
+		_match_progress                   = std::min (1.f, _match_len * .1f / match_time);
+		if (_match_len >= rintf (match_time * 10)) {
+			/* _match_sum[0] is without the compensation */
+			float const db = 10 * log10 (_match_sum[1] / _match_sum[0]) + _match_drive;
+			_match_db      = std::max (-36.f, std::min (36.f, db));
+			int now        = Measuring; /* or it was given up, or asked for again */
+			_match_state.compare_exchange_strong (now, Done);
+			return;
+		}
+	}
+}
+
+/* ****************************************************************************
  * state
  */
 
@@ -659,6 +772,7 @@ ArtesaPrevioPlugin::set_state (const XMLNode& node, int version)
 		error << string_compose (_("%1: bad node sent to set_state"), name ()) << endmsg;
 		return -1;
 	}
+	_values[Match] = 0; /* not in older ones */
 	for (auto const& c : node.children ()) {
 		std::string symbol;
 		float       v;
@@ -667,6 +781,9 @@ ArtesaPrevioPlugin::set_state (const XMLNode& node, int version)
 		}
 		for (uint32_t p = 0; p < N_Parameters; ++p) {
 			ParameterDescriptor const& d = descriptors ()[p];
+			if (p == Engine && symbol == symbols[p] && v == 2) {
+				v = ArtesaPrevio::Reduced; /* there was Circuit HQ */
+			}
 			if (symbol == symbols[p] && v >= d.lower && v <= d.upper) {
 				_values[p] = d.integer_step ? rintf (v) : v;
 			}

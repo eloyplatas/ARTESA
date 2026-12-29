@@ -25,5 +25,5 @@ EOF
 (cd "$tmp" && cargo build --release -q 2>/dev/null)
 # the flags of an optimised build of Artesa
 g++ -std=c++17 -O3 -ffast-math -fno-finite-math-only -msse2 -mfpmath=sse -I"$here/.." \
-	"$here/artesa_previo_test.cc" "$here/../artesa_previo_dsp.cc" "$here/../artesa_previo_circuits.cc" -o "$tmp/test"
+	"$here/artesa_previo_test.cc" "$here/../artesa_previo_dsp.cc" -o "$tmp/test"
 cd "$tmp" && ./test "$tmp/target/release/previo-ref"

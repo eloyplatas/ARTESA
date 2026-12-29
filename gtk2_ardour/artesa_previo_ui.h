@@ -61,6 +61,7 @@ private:
 	Gtk::Widget* choice (uint32_t param, std::string const& label);
 	Gtk::Widget* knob (uint32_t param);
 	Gtk::Widget* toggle (uint32_t param, std::string const& text);
+	Gtk::Widget* match_button ();
 	Gtk::Widget* meter (bool output);
 
 	void parameter_changed (uint32_t);
@@ -78,6 +79,8 @@ private:
 	Gtk::DrawingArea _meter[2];
 	float            _level[2][2]; ///< in, out; dB
 	float            _max[2];
+	ArdourWidgets::ArdourButton _match;
+	bool             _match_stale; ///< type, engine or gain changed since
 	float            _scale;
 
 	sigc::connection          _tick_connection;

@@ -741,15 +741,22 @@ ITO-Master a 6·10⁻⁸ y cadena de efectos a 4·10⁻⁶ de dasp-pytorch/torch
 ### Previo
 
 El plugin Previo 0.4 de Eloy Platas, pasado a C++ y dentro del programa: no hace falta tener el VST3 ni Rust. Los mismos cuatro previos
-(Brit, N-Type, FSF, A-Type), tres motores (Standard, Circuit, Circuit HQ), sobremuestreo de 1x a 8x, compensación, delta, fase y dry/wet.
+(Brit, N-Type, FSF, A-Type), dos motores (Standard, Circuit), sobremuestreo de 1x a 8x, compensación, delta, fase y dry/wet.
 *Bypass* no está: es el botón del propio plugin en el canal. Los ajustes guardados con el VST3 no se cargan aquí.
 
-- `libs/ardour/artesa_previo_dsp.cc` (señal), `artesa_previo_circuits.cc` (circuitos de Circuit HQ), `artesa_previo_plugin.cc` (plugin) y
+- `libs/ardour/artesa_previo_dsp.cc` (señal), `artesa_previo_plugin.cc` (plugin) y
   `gtk2_ardour/artesa_previo_ui.cc` (ventana). Los previos se preparan en un hilo que comparten todas las instancias, la primera vez que se
   activa cada una, y se cambian con un fundido de 20 ms.
 - `libs/ardour/test/artesa_previo_test.sh <código de Previo>` lo compara con el original.
-- Circuit HQ con mucha ganancia: cuando Brit y FSF recortan fuerte, el circuito original deja de converger en algunas muestras y puede
-  crujir. Le pasa igual al VST3.
+- Diferencias con el VST3:
+  - No está Circuit HQ: gastaba demasiada CPU. Las sesiones que lo usaban se abren con Circuit.
+  - En Standard, el sonido limpio lleva el mismo retardo que el previo (medio sample por etapa). Sin eso, dry/wet perdía agudos y delta no se
+    cancelaba.
+  - FSF y A-Type en Standard tienen techo. Sus curvas llevaban un término cuadrático sin límite, y con mucha ganancia volvían a subir (hasta
+    +12 dB). Hasta que saturan suenan igual.
+  - *Match Gain* mide 3 s de sonoridad (ponderación K) del limpio y del procesado, y guarda la diferencia en un parámetro que se suma a
+    *Gain Comp*. No sigue al sonido.
+- `libs/ardour/test/artesa_previo_session_test.sh` prueba el plugin en una sesión: dry/wet, delta, techo, Match Gain y sesiones antiguas.
 
 Los previos vienen de HybridEQ y los filtros de sobremuestreo, de OpenPluginSDK (MIT / Apache-2.0):
 
