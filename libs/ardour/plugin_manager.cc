@@ -82,6 +82,7 @@
 #include "ardour/luascripting.h"
 #include "ardour/luaproc.h"
 #include "ardour/artesa_ir_plugin.h"
+#include "ardour/artesa_cincel_plugin.h"
 #include "ardour/artesa_previo_plugin.h"
 #include "ardour/jsfx_plugin.h"
 #include "ardour/lv2_plugin.h"
@@ -3218,6 +3219,7 @@ PluginManager::artesa_plugin_info ()
 		_artesa_plugin_info->push_back (PluginInfoPtr (new ArtesaIRPluginInfo (ArtesaIRPlugin::Pantalla)));
 		_artesa_plugin_info->push_back (PluginInfoPtr (new ArtesaIRPluginInfo (ArtesaIRPlugin::Reverb)));
 		_artesa_plugin_info->push_back (PluginInfoPtr (new ArtesaPrevioPluginInfo ()));
+		_artesa_plugin_info->push_back (PluginInfoPtr (new ArtesaCincelPluginInfo ()));
 		for (auto const& i : *_artesa_plugin_info) {
 			set_tags (i->type, i->unique_id, i->category, i->name, FromPlug);
 		}

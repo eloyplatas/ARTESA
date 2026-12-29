@@ -777,6 +777,24 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## Cincel
+
+El ecualizador Cincel 1.2.2 de Eloy Platas, pasado a C++ y dentro del programa. Por ahora solo el sonido: se abre con los controles
+genéricos de Artesa, sin su ventana, y no se pone solo en las pistas nuevas.
+
+- El código sale de `tools/cincel/Cincel.jsfx`, que sigue siendo el original. Para cambiar el sonido se cambia ahí y se ejecuta
+  `tools/cincel/jsfx2cpp.py tools/cincel/Cincel.jsfx libs/ardour/cincel`. Los ficheros de `libs/ardour/cincel` no se editan a mano.
+- `libs/ardour/artesa_cincel_dsp.cc` sostiene ese código (memoria, FFT, estado) y `artesa_cincel_plugin.cc` es el plugin. El primero se
+  compila sin `-ffast-math`, para que dé lo mismo que el JSFX.
+- La frecuencia y el Q de cada banda se ven y se automatizan en Hz y en Q reales. Lo que cambia la latencia (*Oversampling*, *Lookahead*,
+  *Processing Mode* y *Linear Phase Resolution*) no se automatiza.
+- Lo que en el JSFX no tiene slider (Delta, los modos de Auto Gain, Char, los offsets, el modo espectral, la entrada lateral de cada banda...)
+  se guarda con la sesión, pero no se puede cambiar hasta que tenga ventana. Las entradas laterales tampoco se conectan todavía.
+- El motor se crea al activar el plugin por primera vez: sin usar no gasta nada. Al desactivarlo y activarlo empieza de cero.
+- `libs/ardour/test/artesa_cincel_test.sh` lo compara muestra a muestra con el JSFX dentro de una sesión.
+
+Licencias (MIT) de Cincel, de ReEQ2 y de los filtros de Yuriy Ivantsov: `libs/ardour/cincel/LICENSE`.
+
 ## Pantalla y Reverb IR (respuestas a impulso)
 
 Dos efectos propios, dentro del programa. Salen en el selector de plugins (filtro *Artesa*) y no añaden latencia. No traen impulsos:

@@ -22,6 +22,7 @@ libardour_sources = [
         'audio_playlist.cc',
         'audio_playlist_source.cc',
         'audio_port.cc',
+        'artesa_cincel_plugin.cc',
         'artesa_clips.cc',
         'artesa_comp.cc',
         'artesa_compare.cc',
@@ -404,6 +405,16 @@ def build(bld):
     if bld.env['build_target'] == 'mingw':
         class asm(Task.classes['asm']): run_str = '${AS} ${ASFLAGS} ${ASMPATH_ST:INCPATHS} ${AS_SRC_F}${SRC} ${AS_TGT_F}${TGT}'
 
+    # Artesa: the sound of Cincel, generated code that needs real IEEE arithmetic.
+    # The FFT is that of ysfx.
+    cincel              = bld.stlib(features = 'cxx cxxstlib', source = ['artesa_cincel_dsp.cc'])
+    cincel.name         = 'artesa-cincel'
+    cincel.target       = 'artesa-cincel'
+    cincel.includes     = ['.', '../ysfx/thirdparty/WDL/source']
+    cincel.defines      = ['WDL_FFT_REALSIZE=8']
+    cincel.cxxflags     = [bld.env['compiler_flags_dict']['pic'], '-O2', '-fno-fast-math', '-fvisibility=hidden', '-w']
+    cincel.install_path = None
+
     # operate on copy to avoid adding sources twice
     sources = list(libardour_sources)
 
@@ -434,6 +445,7 @@ def build(bld):
                         'staffpad',
                         'zita-resampler',
                         'zita-convolver',
+                        'artesa-cincel',
                         'libysfx',
                         ]
     if bld.env['build_target'] not in ['mingw', 'msvc']:

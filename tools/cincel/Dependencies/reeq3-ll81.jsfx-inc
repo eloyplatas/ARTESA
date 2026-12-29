@@ -1,0 +1,303 @@
+desc: ReEQ3 output transformers (BBC LL/81 MSC, Neve LO1166)
+/*
+  ReEQ3: a model of the BBC LL/81 MSC, the 1:1 10k bridging transformer (mu-metal core, mu-metal
+  screening can, 26 x 24 mm) used in BBC desks. "LL" is the BBC's own designation, not Lundahl's.
+
+  The equivalent circuit, referred to the primary (1:1), per channel:
+
+    source (40 ohm) - Rp (316 ohm) -+- leakage L - Rs (405 ohm) -+- 10k load
+                                    |                            |
+                          magnetising L (core)            winding/load C
+
+  Measured (ex-BBC units): primary inductance 49 H, primary DCR 316-320 ohm, secondary 405-411 ohm,
+  ratio 1:1, 10k:10k bridging. Not published, so estimated: the core's saturation curve, fitted so the
+  distortion matches a mu-metal 10k bridging transformer of the same class (Sowter 3575: 0.05% at
+  +20 dBu and 0.5% at +26 dBu, 50 Hz, 40 ohm source); leakage inductance 8 mH and capacitance 150 pF.
+
+  Two stages, as their time scales are far apart (the core's corner is about 1 Hz, the leakage
+  resonance about 150 kHz):
+  - the core: flux linkage lambda, d lambda/dt = v_A, with the magnetising current i(lambda) from a
+    mu-metal curve (a knee of power 3.5 and a hard saturation), solved implicitly (trapezoidal, Newton)
+    every sample;
+  - the leakage and capacitance: a second order low pass, its poles from the analogue ones and its
+    magnitude matched to the analogue at DC, fs/4 and Nyquist (Vicanek's matched second order filters),
+    so it doesn't cramp near Nyquist even though its resonance is far above it.
+
+  Level: 0 dBFS (a full scale sine) is +18 dBu, the EBU R68 alignment the BBC used. The drive raises
+  the level into the transformer and the same amount comes off after it, so only its colour changes.
+
+  MIT License, (c) 2026 Eloy Platas.
+*/
+
+@init
+
+/*
+ * Leakage inductance Ll and capacitance C (referred to the primary) with the series resistance Rser into
+ * the load RL: H(s) = RL / (s^2 Ll RL C + s (Ll + Rser RL C) + Rser + RL), DC gain taken out, as a second
+ * order low pass matched to the analogue at DC, fs/4 and Nyquist. Sets TXH_A1, TXH_A2, TXH_B0..TXH_B2.
+ */
+function tx_hf(sr, Ll, C, Rser, RL) local(w0, zt, wd, T, e, Hsq, f, s2r, dr, di, A0, A1, A2, B0, B1, B2, W, ph, HM, HN) (
+  w0 = sqrt((Rser + RL) / (Ll * RL * C));
+  zt = (Ll + Rser * RL * C) / (Ll * RL * C) / (2 * w0);
+  T = 1 / sr;
+  e = exp(-zt * w0 * T);
+  zt < 1 ? (
+    wd = w0 * sqrt(1 - zt * zt);
+    TXH_A1 = -2 * e * cos(wd * T);
+  ) : (
+    wd = w0 * sqrt(zt * zt - 1);
+    TXH_A1 = -2 * e * 0.5 * (exp(wd * T) + exp(-wd * T));
+  );
+  TXH_A2 = e * e;
+  f = sr / 4; ph = 0;
+  loop(2,
+    s2r = -sqr(2 * $pi * f);
+    dr = (s2r * Ll * RL * C + Rser + RL) / (Rser + RL);
+    di = (2 * $pi * f) * (Ll + Rser * RL * C) / (Rser + RL);
+    Hsq = 1 / (dr * dr + di * di);
+    ph == 0 ? HM = Hsq : HN = Hsq;
+    f = sr / 2; ph = 1;
+  );
+  A0 = sqr(1 + TXH_A1 + TXH_A2); A1 = sqr(1 - TXH_A1 + TXH_A2); A2 = -4 * TXH_A2;
+  B0 = A0; B1 = A1 * HN;
+  B2 = HM * (A0 * 0.5 + A1 * 0.5 + A2) - B0 * 0.5 - B1 * 0.5;
+  W = 0.5 * (sqrt(B0) + sqrt(B1));
+  TXH_B0 = 0.5 * (W + sqrt(max(W * W + B2, 0)));
+  TXH_B1 = 0.5 * (sqrt(B0) - sqrt(B1));
+  TXH_B2 = -B2 / (4 * TXH_B0);
+);
+
+function tx_setup(sr) (
+  TX_L0 = 49; TX_RP = 316; TX_RS = 405; TX_RSRC = 40; TX_RL = 10000;
+  TX_R1 = TX_RSRC + TX_RP; TX_R2 = TX_RS + TX_RL; TX_G = 1 / TX_R1 + 1 / TX_R2;
+  TX_VFS = 0.7746 * 10 ^ (18 / 20) * sqrt(2);
+  // The core: knee flux (1.11 x the peak flux of +26 dBu at 50 Hz), its power, and hard saturation
+  TX_LK = 1.11 * 0.7746 * 10 ^ (26 / 20) * sqrt(2) / (2 * $pi * 50);
+  TX_P = 3.5;
+  TX_LS = 3 * TX_LK;
+  TX_T = 1 / sr;
+  TX_NORM = (TX_R1 + TX_R2) / TX_R2;
+
+  tx_hf(sr, 0.008, 0.00000000015, TX_R1 + TX_RS, TX_RL);
+  TX_A1 = TXH_A1; TX_A2 = TXH_A2; TX_B0 = TXH_B0; TX_B1 = TXH_B1; TX_B2 = TXH_B2;
+);
+
+// The magnetising current and its slope
+function tx_i(l) local(a, s) (
+  a = abs(l) / TX_LK; s = max(1 - sqr(l / TX_LS), 0.02);
+  l / TX_L0 * (1 + a ^ TX_P) / s;
+);
+function tx_di(l) local(a, s, ap) (
+  a = abs(l) / TX_LK; ap = a ^ TX_P; s = 1 - sqr(l / TX_LS);
+  s > 0.02 ? (1 + (1 + TX_P) * ap) / (TX_L0 * s) + l * (1 + ap) / TX_L0 * (2 * l / sqr(TX_LS)) / (s * s)
+           : (1 + (1 + TX_P) * ap) / (TX_L0 * 0.02);
+);
+
+// ReEQ3 3.9: the current and its slope together (they share the powers), a^3.5 as a^3 sqrt(a) rather
+// than a pow, for the solver below
+function tx_idi(l) local(a, s, ap, q) (
+  a = abs(l) / TX_LK; ap = a * a * a * sqrt(a); q = l / TX_LS; s = 1 - q * q;
+  s > 0.02 ? (
+    TXI = l / TX_L0 * (1 + ap) / s;
+    TXD = (1 + (1 + TX_P) * ap) / (TX_L0 * s) + l * (1 + ap) / TX_L0 * (2 * l / (TX_LS * TX_LS)) / (s * s);
+  ) : (
+    TXI = l / TX_L0 * (1 + ap) / 0.02;
+    TXD = (1 + (1 + TX_P) * ap) / (TX_L0 * 0.02);
+  );
+);
+
+/*
+ * One sample of one channel (its state in the instance): x in, the transformed sample out, at the same
+ * level. g is the drive as a gain. ReEQ3 3.9: Newton stops as soon as its step is below 1e-12 of the knee
+ * flux (one or two steps for most samples; at most three, as before).
+ */
+function tx_tick(x, g) instance(lam, vp, x1, x2, y1, y2) local(vs, base, l, f, fp, va, y, n, dl, ht) (
+  vs = x * TX_VFS * g;
+  ht = TX_T * 0.5 / TX_G;
+  base = lam + TX_T * 0.5 * vp;
+  l = lam + TX_T * vp;
+  n = 0;
+  while (
+    tx_idi(l);
+    f = l - base - ht * (vs / TX_R1 - TXI);
+    fp = 1 + ht * TXD;
+    dl = f / fp; l -= dl; n += 1;
+    n < 3 && abs(dl) > TX_LK * 0.000000000001;
+  );
+  lam = l;
+  // ReEQ3 3.11: the current at the final flux from the last evaluation and its slope (the step is tiny
+  // by then), not a fourth evaluation
+  TXI += TXD * -dl;
+  va = (vs / TX_R1 - TXI) / TX_G;
+  vp = va;
+  va *= TX_NORM / (TX_VFS * g);
+  // Leakage and capacitance
+  y = TX_B0 * va + TX_B1 * x1 + TX_B2 * x2 - TX_A1 * y1 - TX_A2 * y2;
+  x2 = x1; x1 = va; y2 = y1; y1 = y;
+  y;
+);
+
+function tx_reset() instance(lam, vp, x1, x2, y1, y2) (
+  lam = vp = x1 = x2 = y1 = y2 = 0;
+);
+
+function ne_i0(l) local(a, s) (
+  a = abs(l) / NE_LK; s = max(1 - sqr(l / NE_LS), 0.02);
+  l / NE_L0 * (1 + a ^ NE_P) / s;
+);
+function ne_di0(l) local(a, s, ap) (
+  a = abs(l) / NE_LK; ap = a ^ NE_P; s = 1 - sqr(l / NE_LS);
+  s > 0.02 ? (1 + (1 + NE_P) * ap) / (NE_L0 * s) + l * (1 + ap) / NE_L0 * (2 * l / sqr(NE_LS)) / (s * s)
+           : (1 + (1 + NE_P) * ap) / (NE_L0 * 0.02);
+);
+
+/*
+  Neve LO1166 (Marinair; Carnhill VTB1148 is the drop-in equivalent), the output transformer of the
+  1073/1084 era, driven by the BA283 output stage.
+
+  The BA283 is single ended class A: a 2N3055 with the LO1166 primary as its collector load, so the
+  standing current, about 60 mA, flows through the primary all the time. The core is gapped (0.003")
+  so that the DC doesn't saturate it, but the operating point still sits off centre on the B-H curve:
+  the flux swings further into the knee on one half cycle than on the other, which gives the even (2nd)
+  harmonic the 1073 is known for, rising at low frequencies. Feedback is taken from the primary, so the
+  stage looks like a source of roughly 90 ohm; it clips asymmetrically (the 3055 bottoms out harder than
+  it goes over the top), at about +28 dBm.
+
+  Referred to the primary: ratio 1:1.673 (200:600), 600 ohm load = 214 ohm, primary DCR 6+6 ohm,
+  secondary 20+20 ohm (Carnhill VTB1148), primary inductance 1.22 H (CJ's measurement, quoted by PRR).
+  Estimated: the steel's knee (3.5 x the bias flux, power 6, hard saturation at 1.5 x the knee), so the
+  transformer gives about 0.2% (mostly 2nd) at +20 dBu, 50 Hz; leakage 1 mH and 2 nF; the stage's own
+  curvature (0.05% 2nd at +20 dBu) and clipping knees.
+*/
+function ne_setup(sr) local(l, k) (
+  NE_N = 1.673; NE_L0 = 1.22; NE_IDC = 0.06;
+  NE_R1 = 90 + 12; NE_R2 = (40 + 600) / sqr(NE_N); NE_G = 1 / NE_R1 + 1 / NE_R2;
+  NE_LK = 3.5 * NE_L0 * NE_IDC; NE_P = 6; NE_LS = 1.5 * NE_LK;
+  NE_T = 1 / sr; NE_NORM = (NE_R1 + NE_R2) / NE_R2;
+  // the bias flux: i(l0) = Idc
+  l = NE_IDC * NE_L0;
+  k = 0; loop(60, l -= (ne_i0(l) - NE_IDC) / ne_di0(l); );
+  NE_L0B = l;
+  // the coupling of the stage (its DC servo), about 3 Hz
+  NE_HP = exp(-2 * $pi * 3 / sr);
+  NE_MK = 1 - exp(-1 / (0.3 * sr));
+  tx_hf(sr, 0.001, 0.000000002, NE_R1 + 40 / sqr(NE_N), 600 / sqr(NE_N));
+  NE_A1 = TXH_A1; NE_A2 = TXH_A2; NE_B0 = TXH_B0; NE_B1 = TXH_B1; NE_B2 = TXH_B2;
+);
+
+// The BA283 stage: its curvature, then asymmetric clipping (hard at the bottom, softer at the top)
+function ne_amp(v) local(c, k) (
+  v += v * v / 6550;
+  v > 0 ? (c = 19; k = 5) : (c = 16.5; k = 10);
+  v / (1 + abs(v / c) ^ k) ^ (1 / k);
+);
+
+// ReEQ3 3.9: the BA283 stage as a table (32768 points over +-NE_AAV volts, linear between them; the
+// error is below -110 dB of the signal), instead of two pows a sample
+function ne_amp_t(v) local(u, i) (
+  u = (v + NE_AAV) * NE_ATI;
+  u <= 0 ? ne_amp(v) : u >= NE_ATN - 1 ? ne_amp(v) : (i = floor(u); NE_AT[i] + (u - i) * (NE_AT[i + 1] - NE_AT[i]));
+);
+
+/*
+ * ReEQ3 3.8 antiderivative anti-aliasing (ADAA) of the BA283 stage, after Parker, Zavalishin and Le
+ * Bivic (DAFx 2016) and Bilbao et al. (IEEE SPL 2017), as Jatin Chowdhury's notes present it: the
+ * stage's departure from a straight line, g(v) = amp(v) - v, is replaced by the difference quotient of
+ * its antiderivative, (G(v[n]) - G(v[n-1])) / (v[n] - v[n-1]); the straight part goes through a
+ * half-sample all-pass (Thiran, a = 1/3) so the two stay lined up, and quiet material is untouched.
+ * G is a table over +-NE_AAV volts (Hermite between its points, with g as the slopes), extended past it
+ * with the stage held at its ends.
+ */
+function ne_aa_setup() local(i, v, h, a, b) (
+  NE_AAN = 16384; NE_AAV = 400; h = 2 * NE_AAV / (NE_AAN - 1); NE_AAH = h;
+  // The stage's small signal slope goes to the linear (half sample) path, so ADAA's two tap average
+  // only touches what the stage adds, and the small signal response stays that of the circuit
+  NE_AAK = (ne_amp(0.001) - ne_amp(-0.001)) / 0.002;
+  i = 0;
+  loop(NE_AAN, v = -NE_AAV + i * h; NE_AAG[i] = ne_amp(v) - NE_AAK * v; i += 1);
+  // G by Simpson on each step (the midpoint evaluated), from -NE_AAV
+  NE_AAF[0] = 0; i = 1;
+  loop(NE_AAN - 1,
+    v = -NE_AAV + (i - 0.5) * h;
+    NE_AAF[i] = NE_AAF[i - 1] + h / 6 * (NE_AAG[i - 1] + 4 * (ne_amp(v) - NE_AAK * v) + NE_AAG[i]);
+    i += 1;
+  );
+);
+function ne_G(v) local(u, i, t, t2, t3, f0, f1, g0, g1, va, vb, aa, ab) (
+  u = (v + NE_AAV) / NE_AAH;
+  u < 0 ? (
+    // Below the table: the stage holds amp(-NE_AAV)
+    vb = -NE_AAV; ab = ne_amp(vb);
+    NE_AAF[0] + ab * (v - vb) - 0.5 * NE_AAK * (v * v - vb * vb);
+  ) : u >= NE_AAN - 1 ? (
+    va = NE_AAV; aa = ne_amp(va);
+    NE_AAF[NE_AAN - 1] + aa * (v - va) - 0.5 * NE_AAK * (v * v - va * va);
+  ) : (
+    i = floor(u); t = u - i; t2 = t * t; t3 = t2 * t;
+    f0 = NE_AAF[i]; f1 = NE_AAF[i + 1]; g0 = NE_AAG[i] * NE_AAH; g1 = NE_AAG[i + 1] * NE_AAH;
+    (2 * t3 - 3 * t2 + 1) * f0 + (t3 - 2 * t2 + t) * g0 + (-2 * t3 + 3 * t2) * f1 + (t3 - t2) * g1;
+  );
+);
+function ne_amp_aa(v) instance(v1, ax1, ay1) local(d, r, lin) (
+  d = v - v1;
+  r = abs(d) > 0.0001 ? (ne_G(v) - ne_G(v1)) / d : ne_amp_t(0.5 * (v + v1)) - NE_AAK * 0.5 * (v + v1);
+  lin = 0.3333333333333333 * v + ax1 - 0.3333333333333333 * ay1;
+  ax1 = v; ay1 = lin; v1 = v;
+  NE_AAK * lin + r;
+);
+
+// ReEQ3 3.9: the same for the LO1166's core (power 6: multiplications)
+function ne_idi(l) local(a, s, a2, ap, q) (
+  a = abs(l) / NE_LK; a2 = a * a; ap = a2 * a2 * a2; q = l / NE_LS; s = 1 - q * q;
+  s > 0.02 ? (
+    NEI = l / NE_L0 * (1 + ap) / s;
+    NED = (1 + (1 + NE_P) * ap) / (NE_L0 * s) + l * (1 + ap) / NE_L0 * (2 * l / (NE_LS * NE_LS)) / (s * s);
+  ) : (
+    NEI = l / NE_L0 * (1 + ap) / 0.02;
+    NED = (1 + (1 + NE_P) * ap) / (NE_L0 * 0.02);
+  );
+);
+function ne_tick(x, g) instance(lam, vp, x1, x2, y1, y2, hx, hy, pu, pc) local(vs, base, l, f, fp, va, y, n, dl, ht) (
+  vs = x * TX_VFS * g / NE_N;
+  pu = vs * vs;
+  vs = ADAA_On && OS_Q == 0 ? this.aa.ne_amp_aa(vs) : ne_amp_t(vs);
+  pc = vs * vs;
+  hy = NE_HP * (hy + vs - hx); hx = vs; vs = hy;
+  ht = NE_T * 0.5 / NE_G;
+  base = lam + NE_T * 0.5 * vp;
+  l = lam + NE_T * vp;
+  n = 0;
+  while (
+    ne_idi(l + NE_L0B);
+    f = l - base - ht * (vs / NE_R1 - (NEI - NE_IDC));
+    fp = 1 + ht * NED;
+    dl = f / fp; l -= dl; n += 1;
+    n < 3 && abs(dl) > NE_LK * 0.000000000001;
+  );
+  lam = l;
+  NEI += NED * -dl;
+  va = (vs / NE_R1 - (NEI - NE_IDC)) / NE_G;
+  vp = va;
+  va *= NE_NORM * NE_N / (TX_VFS * g);
+  y = NE_B0 * va + NE_B1 * x1 + NE_B2 * x2 - NE_A1 * y1 - NE_A2 * y2;
+  x2 = x1; x1 = va; y2 = y1; y1 = y;
+  y;
+);
+
+function ne_reset() instance(lam, vp, x1, x2, y1, y2, hx, hy, pu, pc) (
+  lam = vp = x1 = x2 = y1 = y2 = hx = hy = pu = pc = 0;
+  this.aa.v1 = this.aa.ax1 = this.aa.ay1 = 0;
+);
+
+/*
+ * Make-up for the stage's clipping: the drive is taken off again after the transformer, but once the
+ * BA283 clips, its ceiling would make the output drop by every dB of drive past it. So the power lost in
+ * the clipping (before against after, both channels, about 300 ms) is given back, slowly, as a pushed
+ * console channel would be ridden down by hand rather than pulled down by the drive. Below the clip it
+ * stays at 0 dB. Call once per sample after both channels' ne_tick.
+ */
+function ne_makeup(u, c) instance(eu, ec, gm) (
+  eu += NE_MK * (u - eu); ec += NE_MK * (c - ec);
+  gm = ec > 0.0000000001 ? min(max(sqrt(eu / ec), 1), 31.6) : 1;
+);
+
