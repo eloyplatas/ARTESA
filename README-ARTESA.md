@@ -730,13 +730,13 @@ mismos tokens que `tokenizers`, embeddings de CLAP a 4·10⁻⁷, sonoridad igua
 pyloudnorm (10⁻¹⁴ LU), `firwin2` y `filtfilt` iguales que scipy, normalización de
 ITO-Master a 6·10⁻⁸ y cadena de efectos a 4·10⁻⁶ de dasp-pytorch/torchcomp.
 
-## Pistas nuevas: Previo y fader a -18 dB
+## Pistas nuevas: Previo, Cincel y fader a -18 dB
 
 - **Fader:** las pistas nuevas, de audio o MIDI con instrumento, empiezan a -18 dB. Los buses empiezan a 0 dB, para no bajar dos veces lo
   mismo. En una pista MIDI sin instrumento el fader escala la velocidad, así que también se queda a 0 dB. El valor es
   `Session::new_track_fader_db`. *Bounce Track* con procesado deja la pista nueva a 0 dB, porque el nivel del fader ya está en el audio.
-- **Previo:** cada pista de audio nueva, mono o estéreo, lleva Previo como primer plugin, desactivado. Desactivado no gasta CPU ni añade
-  latencia. Las plantillas y las pistas duplicadas conservan lo suyo, y las sesiones que ya existen no cambian.
+- **Previo y Cincel:** cada pista de audio nueva, mono o estéreo, lleva Previo y, detrás, Cincel, los dos desactivados. Desactivados no
+  gastan CPU ni añaden latencia. Las plantillas y las pistas duplicadas conservan lo suyo, y las sesiones que ya existen no cambian.
 
 ### Previo
 
@@ -779,8 +779,7 @@ SOFTWARE.
 
 ## Cincel
 
-El ecualizador Cincel 1.2.3 de Eloy Platas, pasado a C++ y dentro del programa, con la misma ventana que el JSFX. No se pone solo en
-las pistas nuevas.
+El ecualizador Cincel 1.2.3 de Eloy Platas, pasado a C++ y dentro del programa, con la misma ventana que el JSFX.
 
 - El código, sonido y ventana, sale de `tools/cincel/Cincel.jsfx`, que sigue siendo el original. Para cambiar algo se cambia ahí y se
   ejecuta `tools/cincel/jsfx2cpp.py tools/cincel/Cincel.jsfx libs/ardour/cincel`. Los ficheros de `libs/ardour/cincel` no se editan a mano.

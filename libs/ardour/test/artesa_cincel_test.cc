@@ -428,6 +428,31 @@ main (int argc, char** argv)
 		check (state_of (*a, "CincelState") == state_of (c, "CincelState") && c.get_parameter (P (18)) == 2, "a copy has the same state");
 	}
 
+	/* --- new tracks */
+	for (int nc = 1; nc <= 2; ++nc) {
+		std::list<std::shared_ptr<AudioTrack> > l = s->new_audio_track (nc, 2, 0, 1, "New", PresentationInfo::max_order, Normal, true);
+		std::shared_ptr<Route> r = l.front ();
+		std::string            what;
+		bool                   off = true;
+		for (uint32_t i = 0; auto p = r->nth_plugin (i); ++i) {
+			std::shared_ptr<PluginInsert> q = std::dynamic_pointer_cast<PluginInsert> (p);
+			what += q->plugin ()->unique_id () + " ";
+			off &= !q->enabled () && q->signal_latency () == 0 && !q->sidechain_input ();
+		}
+		check (what == "artesa:previo artesa:cincel " && off, "a new track of " + std::to_string (nc) + ": Previo and Cincel, turned off");
+		std::shared_ptr<PluginInsert> q = std::dynamic_pointer_cast<PluginInsert> (r->nth_plugin (1));
+		q->plugin ()->set_parameter (P (21), 321, 0);
+		std::shared_ptr<Plugin> c = PlugInsertBase::plugin_factory (q->plugin ());
+		check (c && fabs (c->get_parameter (P (21)) - 321) < .01, "and an insert can make another one of it");
+		RouteList d = s->new_route_from_template (1, PresentationInfo::max_order, r->get_template (), "Copy", NewPlaylist);
+		uint32_t n = 0;
+		while (!d.empty () && d.front ()->nth_plugin (n)) { ++n; }
+		check (n == 2, "a copy of the track has them once");
+		q->activate ();
+		g_usleep (200000);
+		check (q->enabled () && q->get_count () == 1, "Cincel, turned on there");
+	}
+
 	/* --- in a track, saved with the session */
 	{
 		std::list<std::shared_ptr<AudioTrack> > l = s->new_audio_track (2, 2, 0, 1, "Cincel", PresentationInfo::max_order, Normal, true);
@@ -454,7 +479,7 @@ main (int argc, char** argv)
 		for (auto const& rt : *s->get_routes ()) {
 			for (uint32_t i = 0; auto p = rt->nth_plugin (i); ++i) {
 				std::shared_ptr<PluginInsert> q = std::dynamic_pointer_cast<PluginInsert> (p);
-				if (q && q->plugin ()->unique_id () == "artesa:cincel") {
+				if (q && q->plugin ()->unique_id () == "artesa:cincel" && fabs (q->plugin ()->get_parameter (P (21)) - 777) < .01) { // not those that came with the tracks
 					found = true;
 					g_usleep (300000);
 					check (q->enabled () && q->signal_latency () == lat && fabs (q->plugin ()->get_parameter (P (21)) - 777) < .01, "the session, opened again, has it with its settings");

@@ -24,6 +24,7 @@
 #include "ardour/ladspa_plugin.h"
 #include "ardour/luaproc.h"
 #include "ardour/artesa_ir_plugin.h"
+#include "ardour/artesa_cincel_plugin.h"
 #include "ardour/artesa_previo_plugin.h"
 #include "ardour/jsfx_plugin.h"
 #include "ardour/lv2_plugin.h"
@@ -246,6 +247,7 @@ PlugInsertBase::plugin_factory (std::shared_ptr<Plugin> other)
 	std::shared_ptr<JSFXPlugin> jsfx;
 	std::shared_ptr<ArtesaIRPlugin> air;
 	std::shared_ptr<ArtesaPrevioPlugin> previo;
+	std::shared_ptr<ArtesaCincelPlugin> cincel;
 	std::shared_ptr<LV2Plugin> lv2p;
 #ifdef WINDOWS_VST_SUPPORT
 	std::shared_ptr<WindowsVSTPlugin> vp;
@@ -273,6 +275,8 @@ PlugInsertBase::plugin_factory (std::shared_ptr<Plugin> other)
 		return std::shared_ptr<Plugin> (new ArtesaIRPlugin (*air));
 	} else if ((previo = std::dynamic_pointer_cast<ArtesaPrevioPlugin> (other)) != 0) {
 		return std::shared_ptr<Plugin> (new ArtesaPrevioPlugin (*previo));
+	} else if ((cincel = std::dynamic_pointer_cast<ArtesaCincelPlugin> (other)) != 0) {
+		return std::shared_ptr<Plugin> (new ArtesaCincelPlugin (*cincel));
 	} else if ((lv2p = std::dynamic_pointer_cast<LV2Plugin> (other)) != 0) {
 		return std::shared_ptr<Plugin> (new LV2Plugin (*lv2p));
 #ifdef WINDOWS_VST_SUPPORT

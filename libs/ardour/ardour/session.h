@@ -806,11 +806,11 @@ public:
 	/** Artesa: fader of a new track, in dB. Buses start at 0 dB. */
 	static constexpr float new_track_fader_db = -18;
 
-	/** Artesa: Previo, turned off, as the first plugin of new audio tracks */
-	void add_previo_to_new_tracks (RouteList const&);
+	/** Artesa: Previo and Cincel, turned off, as the first plugins of new audio tracks */
+	void add_plugins_to_new_tracks (RouteList const&);
 
 	/* Call this repeatedly with different track name templates and finally call add_routes
-	 * and add_previo_to_new_tracks.
+	 * and add_plugins_to_new_tracks.
 	 * useful for speeding up imports of various kinds that involve lots of tracks */
 	bool new_audio_routes_tracks_bulk (
 		RouteList& routes,

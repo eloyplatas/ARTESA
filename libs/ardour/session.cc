@@ -67,6 +67,7 @@
 #include "ardour/artesa_modulation.h"
 #include "ardour/amp.h"
 #include "ardour/analyser.h"
+#include "ardour/artesa_cincel_plugin.h"
 #include "ardour/artesa_previo_plugin.h"
 #include "ardour/async_midi_port.h"
 #include "ardour/audio_buffer.h"
@@ -3273,27 +3274,29 @@ Session::new_audio_track (int input_channels, int output_channels, std::shared_p
 
 	if (!routes.empty ()) {
 		add_routes (routes, input_auto_connect, true, order);
-		add_previo_to_new_tracks (routes);
+		add_plugins_to_new_tracks (routes);
 	}
 
 	return tracks;
 }
 
 void
-Session::add_previo_to_new_tracks (RouteList const& new_routes)
+Session::add_plugins_to_new_tracks (RouteList const& new_routes)
 {
 	for (auto const& r : new_routes) {
 		uint32_t const n = r->n_inputs ().n_audio ();
 		if (n < 1 || n > 2) {
 			continue;
 		}
-		PluginPtr plugin = ArtesaPrevioPluginInfo ().load (*this);
-		if (!plugin) {
-			continue;
-		}
-		std::shared_ptr<Processor> pi (new PluginInsert (*this, *r, plugin));
-		if (r->add_processor (pi, PreFader, 0, false)) {
-			warning << string_compose (_("Cannot add Previo to \"%1\""), r->name ()) << endmsg;
+		/* each one goes behind the one before */
+		for (auto const& plugin : { ArtesaPrevioPluginInfo ().load (*this), ArtesaCincelPluginInfo ().load (*this) }) {
+			if (!plugin) {
+				continue;
+			}
+			std::shared_ptr<Processor> pi (new PluginInsert (*this, *r, plugin));
+			if (r->add_processor (pi, PreFader, 0, false)) {
+				warning << string_compose (_("Cannot add %1 to \"%2\""), plugin->name (), r->name ()) << endmsg;
+			}
 		}
 	}
 }

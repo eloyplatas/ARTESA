@@ -1523,7 +1523,7 @@ Editor::drop_regions (const Glib::RefPtr<Gdk::DragContext>& context,
 			}
 			if (!routes.empty ()) {
 				_session->add_routes (routes, true, true, PresentationInfo::max_order);
-				_session->add_previo_to_new_tracks (routes);
+				_session->add_plugins_to_new_tracks (routes);
 			}
 		}
 
