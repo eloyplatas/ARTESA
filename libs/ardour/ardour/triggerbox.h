@@ -351,7 +351,7 @@ class LIBARDOUR_API Trigger : public PBD::Stateful {
 	                                   Temporal::BBT_Argument& t_bbt, Temporal::Beats& t_beats, samplepos_t& t_samples,
 	                                   Temporal::TempoMap::SharedPtr const & tmap, Temporal::BBT_Offset const & q, Temporal::Beats const & offset = Temporal::Beats());
 
-	pframes_t compute_next_transition (samplepos_t start_sample, Temporal::Beats const & start, Temporal::Beats const & end, pframes_t nframes,
+	bool compute_next_transition (samplepos_t start_sample, Temporal::Beats const & start, Temporal::Beats const & end, pframes_t nframes,
 	                                   Temporal::BBT_Argument& t_bbt, Temporal::Beats& t_beats, samplepos_t& t_samples,
 	                                   Temporal::TempoMap::SharedPtr const & tmap);
 
@@ -376,6 +376,8 @@ class LIBARDOUR_API Trigger : public PBD::Stateful {
 	virtual void jump_stop (BufferSet& bufs, pframes_t dest_offset);
 	void begin_stop (bool explicit_stop = false);
 	void begin_switch (TriggerPtr);
+	/* Artesa: about to start without waiting for its quantization: a loop going round */
+	bool starts_at_once () const { return _state == WaitingToStart && _start_quantization < Temporal::BBT_Offset (0, 0, 0); }
 
 	bool explicitly_stopped() const { return _explicitly_stopped; }
 	void set_scene_switch (bool yn);
@@ -456,6 +458,7 @@ class LIBARDOUR_API Trigger : public PBD::Stateful {
 	uint32_t                  _loop_cnt; /* how many times in a row has this played */
 	void*                     _ui;
 	bool                      _explicitly_stopped;
+	bool                      _stop_pending; /* Artesa: stop asked for just when the next pass is about to start */
 	bool                      _scene_switch;
 	gain_t                    _pending_velocity_gain;
 	gain_t                    _velocity_gain;
@@ -495,6 +498,11 @@ class LIBARDOUR_API Trigger : public PBD::Stateful {
 	PBD::ScopedConnection      region_connection;
 
 	void when_stopped_during_run (BufferSet& bufs, pframes_t dest_offset);
+	/* Artesa: the piece that Repeat plays over and over; false if it plays the whole clip */
+	bool repeat_extent (Temporal::BBT_Offset&) const;
+	/* Artesa: where the last pass ended, for the next one to start exactly there */
+	virtual Temporal::Beats last_end () const = 0;
+	virtual void cut_notes (BufferSet&, pframes_t) {}
 	void set_region_internal (std::shared_ptr<Region>);
 	virtual void retrigger();
 	virtual void _startup (BufferSet&, pframes_t dest_offset, Temporal::BBT_Offset const &);
@@ -589,7 +597,11 @@ class LIBARDOUR_API AudioTrigger : public Trigger {
 
 		size_type n_channels() const { return size(); }
 
+		/* writes to one channel; advance() once all of them are written */
 		samplecnt_t append (Sample const * src, samplecnt_t cnt, uint32_t chan);
+		void advance (samplecnt_t cnt) { _length = std::min (_length + cnt, capacity); }
+		samplecnt_t space () const { return capacity - _length; }
+		samplecnt_t size_allocated () const { return capacity; }
 		void alloc (samplecnt_t cnt, uint32_t nchans);
 		void reset () { _length = 0; read_offset = 0; }
 		void drop ();
@@ -620,6 +632,7 @@ class LIBARDOUR_API AudioTrigger : public Trigger {
 
   protected:
 	void retrigger ();
+	Temporal::Beats last_end () const { return _end_beats; }
 	PendingSwap* pending_factory() const;
 	int load_pending_data (PendingSwap&);
 
@@ -729,6 +742,8 @@ class LIBARDOUR_API MIDITrigger : public Trigger {
 
   protected:
 	void retrigger ();
+	Temporal::Beats last_end () const { return final_beat; }
+	void cut_notes (BufferSet&, pframes_t);
 	void _arm (Temporal::BBT_Offset const &);
 	void adjust_bounds (Temporal::timepos_t const & start, Temporal::timepos_t const & end, Temporal::timecnt_t const & length, Temporal::timecnt_t const & region_length, bool from_region);
 	int load_pending_data (PendingSwap&);
@@ -868,7 +883,16 @@ struct SlotArmInfo {
 
 	void reset (Trigger&);
 
+	/* Artesa: which part of what was captured is the clip: @p front samples to skip, then
+	 * @p len. Returns false if there is nothing left (stopped during the count-in) */
+	bool extent (samplecnt_t total, samplecnt_t latency, samplecnt_t& front, samplecnt_t& len) const;
+
 	Trigger* slot;
+	Temporal::BBT_Offset duration;  /* as asked for; zero: until stopped */
+	samplecnt_t extra;              /* captured after the end, to make up for latency */
+	samplepos_t limit_samples;      /* until stopped: the last bar that fits in the buffer */
+	bool complete;                  /* reached end_samples */
+	bool rolling;                   /* the transport still rolls: play the clip */
 	Temporal::Beats start_beats;
 	Temporal::Beats pre_start_beats;
 	Temporal::Beats count_in_beats;
@@ -1054,13 +1078,16 @@ class LIBARDOUR_API TriggerBox : public Processor, public std::enable_shared_fro
 	/* return start time for capture; only valid if is_set is true upon return */
 	Temporal::Beats start_time (bool& is_set) const;
 
-	void finish_recording ();
+	/* Artesa: from any thread; the process thread does it */
+	void finish_recording () { _requests.finish_recording = true; }
 
   private:
 	struct Requests {
 		std::atomic<bool> stop_all;
+		std::atomic<bool> stop_all_quantized;
+		std::atomic<bool> finish_recording;
 
-		Requests () : stop_all (false) {}
+		Requests () : stop_all (false), stop_all_quantized (false), finish_recording (false) {}
 	};
 
 	static Temporal::BBT_Offset _assumed_trigger_duration;
@@ -1088,6 +1115,9 @@ class LIBARDOUR_API TriggerBox : public Processor, public std::enable_shared_fro
 
 	void maybe_capture (BufferSet& bufs, samplepos_t start_sample, samplepos_t end_sample, double speed, pframes_t nframes);
 	void set_armed (SlotArmInfo*);
+	void do_finish_recording (bool rolling, bool complete);
+	void compute_capture_limit (SlotArmInfo&, samplepos_t now);
+	void do_stop_all_quantized ();
 
 	/* These four are accessed (read/write) only from process() context */
 

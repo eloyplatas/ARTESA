@@ -323,4 +323,4 @@ CONFIG_VARIABLE (float, ppqn_factor_for_export, "ppqn-factor-for-export", 1) // 
 CONFIG_VARIABLE (std::string, default_export_format, "default-export-format", "dd4f6f30-f054-4e0a-8d91-67eed5d79153") // "Wav (Tagged)"
 
 CONFIG_VARIABLE (float, max_midi_clip_size, "max-midi-clip-size", 1024) // number of MIDI events
-CONFIG_VARIABLE (float, max_audio_clip_duration, "max-audio-clip-duration" , 30.) // seconds
+CONFIG_VARIABLE (float, max_audio_clip_duration, "max-audio-clip-duration" , 120.) // seconds; longer if the length asked for needs it

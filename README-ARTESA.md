@@ -127,6 +127,12 @@ Además de lo que trae Ardour, la página Cue de Artesa tiene:
   paró, con su ganancia. Los clips de audio que se estiran al tempo se estiran también en el arreglo
   (con Rubber Band). Se deshace de una vez (*record clips*). No hace falta armar pistas: basta con
   activar la grabación global.
+- **Motor de clips corregido:** los loops MIDI y los grabados no se retrasan con las vueltas; *Stretch* no se
+  come el ataque con búferes pequeños; el último clip que se lanza es el que entra, y *Stop* anula también
+  el que espera; *Repeat* y *Gate* repiten bien en cualquier cuantización; al grabar en una casilla, los
+  canales quedan alineados y caben los compases pedidos (*hasta parar*, el último compás que quepa en
+  `max-audio-clip-duration`, 120 s con la cuenta atrás). Se prueba con
+  `libs/ardour/test/artesa_clips_test.sh`, que mide el motor muestra a muestra con búferes de 64, 256 y 1024.
 - **Separar stems de un clip:** clic derecho en un clip de audio → *Separate Stems…*. Los stems se
   colocan en la misma fila, en pistas nuevas agrupadas, con los ajustes de lanzamiento del clip
   original (estilo, cuantización, acciones de seguimiento, estirado y número de pulsos).
