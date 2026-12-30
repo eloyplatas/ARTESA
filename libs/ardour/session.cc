@@ -68,6 +68,7 @@
 #include "ardour/amp.h"
 #include "ardour/analyser.h"
 #include "ardour/artesa_cincel_plugin.h"
+#include "ardour/artesa_prensa_plugin.h"
 #include "ardour/artesa_previo_plugin.h"
 #include "ardour/async_midi_port.h"
 #include "ardour/audio_buffer.h"
@@ -3289,7 +3290,7 @@ Session::add_plugins_to_new_tracks (RouteList const& new_routes)
 			continue;
 		}
 		/* each one goes behind the one before */
-		for (auto const& plugin : { ArtesaPrevioPluginInfo ().load (*this), ArtesaCincelPluginInfo ().load (*this) }) {
+		for (auto const& plugin : { ArtesaPrevioPluginInfo ().load (*this), ArtesaCincelPluginInfo ().load (*this), ArtesaPrensaPluginInfo ().load (*this) }) {
 			if (!plugin) {
 				continue;
 			}

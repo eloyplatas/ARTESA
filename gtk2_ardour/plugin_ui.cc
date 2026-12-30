@@ -96,6 +96,7 @@ extern VST3PluginUI* create_mac_vst3_gui (std::shared_ptr<ARDOUR::PlugInsertBase
 #include "plugin_ui.h"
 #include "artesa_ir_plugin_ui.h"
 #include "artesa_cincel_ui.h"
+#include "artesa_prensa_ui.h"
 #include "artesa_previo_ui.h"
 #include "jsfx_plugin_ui.h"
 #include "ardour/artesa_ir_plugin.h"
@@ -421,6 +422,14 @@ PluginUIWindow::create_artesa_editor (std::shared_ptr<PlugInsertBase> pib)
 {
 	if (std::shared_ptr<ArtesaCincelPlugin> cincel = std::dynamic_pointer_cast<ArtesaCincelPlugin> (pib->plugin ())) {
 		ArtesaCincelUI* pui = new ArtesaCincelUI (pib, cincel);
+		add (*pui);
+		_pluginui = pui;
+		pui->package (*this);
+		_pluginui->KeyboardFocused.connect (sigc::mem_fun (*this, &PluginUIWindow::keyboard_focused));
+		return true;
+	}
+	if (std::shared_ptr<ArtesaPrensaPlugin> prensa = std::dynamic_pointer_cast<ArtesaPrensaPlugin> (pib->plugin ())) {
+		ArtesaPrensaUI* pui = new ArtesaPrensaUI (pib, prensa);
 		add (*pui);
 		_pluginui = pui;
 		pui->package (*this);

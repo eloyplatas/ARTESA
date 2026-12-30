@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 from waflib.extras import autowaf as autowaf
-from waflib import Options, Task
+from waflib import Options, Task, TaskGen, Utils
 import sys
 import platform as PLATFORM
 import os
@@ -10,6 +10,10 @@ import re
 CURRENT_SESSION_FILE_VERSION = 7004
 
 I18N_PACKAGE = 'ardour'
+
+@TaskGen.feature('prensastlib')
+def prensastlib_feature(self):
+    pass # the class of the link task has this name, see build ()
 
 libardour_sources = [
         'amp.cc',
@@ -134,6 +138,8 @@ libardour_sources = [
         'artesa_oversampler.cc',
         'artesa_ir_dsp.cc',
         'artesa_ir_plugin.cc',
+        'artesa_prensa_params.cc',
+        'artesa_prensa_plugin.cc',
         'artesa_previo_dsp.cc',
         'artesa_previo_plugin.cc',
         'jsfx_plugin.cc',
@@ -414,6 +420,29 @@ def build(bld):
     cincel.cxxflags     = [bld.env['compiler_flags_dict']['pic'], '-O2', '-fno-fast-math', '-fvisibility=hidden', '-w']
     cincel.install_path = None
 
+    # Artesa: the engine of Prensa, for AVX2 and FMA. Its objects become one with nothing visible but what
+    # artesa_prensa_dsp.h declares. Otherwise the linker could take its copies of templates of the C++ library
+    # for the whole program, which then would not run on other processors.
+    class prensastlib(Task.classes['cxxstlib']):
+        def run(self):
+            out = self.outputs[0].abspath ()
+            one = out + '.o'
+            if os.path.exists (out):
+                os.remove (out)
+            return (self.exec_command (self.env['CXX'] + ['-r', '-nostdlib', '-Wl,--force-group-allocation', '-o', one] + [x.abspath () for x in self.inputs])
+                    or self.exec_command (['objcopy', '-w', '--keep-global-symbol=*ArtesaPrensa*', one])
+                    or self.exec_command (Utils.to_list (self.env['AR']) + ['rcs', out, one]))
+    bld.env['prensastlib_PATTERN'] = bld.env['cxxstlib_PATTERN']
+    prensa              = bld(features = 'cxx prensastlib', source = ['artesa_prensa_dsp.cc'])
+    prensa.name         = 'artesa-prensa'
+    prensa.target       = 'artesa-prensa'
+    prensa.includes     = ['.', 'prensa']
+    prensa.cxxflags     = [bld.env['compiler_flags_dict']['pic'], '-std=c++20', '-O3', '-fno-fast-math', '-ffp-contract=off', '-fvisibility=hidden', '-w']
+    if bld.env['build_target'] == 'x86_64':
+        prensa.source  += bld.path.ant_glob ('prensa/fcdsp/**/*.cpp') + bld.path.ant_glob ('prensa/dsp/*.cpp')
+        prensa.cxxflags += ['-mavx2', '-mfma']
+    prensa.install_path = None
+
     # operate on copy to avoid adding sources twice
     sources = list(libardour_sources)
 
@@ -445,6 +474,7 @@ def build(bld):
                         'zita-resampler',
                         'zita-convolver',
                         'artesa-cincel',
+                        'artesa-prensa',
                         'libysfx',
                         ]
     if bld.env['build_target'] not in ['mingw', 'msvc']:

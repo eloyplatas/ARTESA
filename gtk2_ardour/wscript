@@ -229,6 +229,7 @@ gtk2_ardour_sources = [
         'plugin_ui.cc',
         'artesa_ir_plugin_ui.cc',
         'artesa_cincel_ui.cc',
+        'artesa_prensa_ui.cc',
         'artesa_previo_ui.cc',
         'jsfx_plugin_ui.cc',
         'windows_bridge_ui.cc',

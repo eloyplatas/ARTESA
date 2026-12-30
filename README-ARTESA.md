@@ -730,12 +730,12 @@ mismos tokens que `tokenizers`, embeddings de CLAP a 4·10⁻⁷, sonoridad igua
 pyloudnorm (10⁻¹⁴ LU), `firwin2` y `filtfilt` iguales que scipy, normalización de
 ITO-Master a 6·10⁻⁸ y cadena de efectos a 4·10⁻⁶ de dasp-pytorch/torchcomp.
 
-## Pistas nuevas: Previo, Cincel y fader a -18 dB
+## Pistas nuevas: Previo, Cincel, Prensa y fader a -18 dB
 
 - **Fader:** las pistas nuevas, de audio o MIDI con instrumento, empiezan a -18 dB. Los buses empiezan a 0 dB, para no bajar dos veces lo
   mismo. En una pista MIDI sin instrumento el fader escala la velocidad, así que también se queda a 0 dB. El valor es
   `Session::new_track_fader_db`. *Bounce Track* con procesado deja la pista nueva a 0 dB, porque el nivel del fader ya está en el audio.
-- **Previo y Cincel:** cada pista de audio nueva, mono o estéreo, lleva Previo y, detrás, Cincel, los dos desactivados. Desactivados no
+- **Previo, Cincel y Prensa:** cada pista de audio nueva, mono o estéreo, lleva los tres, en ese orden y desactivados. Desactivados no
   gastan CPU ni añaden latencia. Las plantillas y las pistas duplicadas conservan lo suyo, y las sesiones que ya existen no cambian.
 
 ### Previo
@@ -801,6 +801,28 @@ El ecualizador Cincel 1.2.3 de Eloy Platas, pasado a C++ y dentro del programa, 
 - `libs/ardour/test/artesa_cincel_test.sh` lo compara muestra a muestra con el JSFX dentro de una sesión, y prueba la ventana.
 
 Licencias (MIT) de Cincel, de ReEQ2 y de los filtros de Yuriy Ivantsov: `libs/ardour/cincel/LICENSE`.
+
+## Prensa
+
+El compresor Prensa 0.3.1 de Eloy Platas, dentro del programa: no hace falta el VST3. Nueve modos (Clean, FET, Diode, Opto, Vari-Mu, Bus,
+Glue, Distressor y Brickwall), L/R o Mid/Side con ajustes propios, sidechain externo estéreo, Mix, Delta, Match y sobremuestreo de 1x a 8x.
+El manual del VST3 vale también aquí. Los ajustes y presets guardados con el VST3 no se cargan.
+
+- **El motor es una copia** del VST3: `libs/ardour/prensa/dsp` es su `src/dsp` y `libs/ardour/prensa/fcdsp`, su `third_party/fcdsp`. Se
+  corrige allí y se copian las dos carpetas; aquí no se editan.
+- `libs/ardour/artesa_prensa_dsp.cc` une los parámetros con el motor, `artesa_prensa_params.cc` es la lista de parámetros y sus textos (la
+  misma, y en el mismo orden, que `src/Processor.cpp`), `artesa_prensa_plugin.cc` es el plugin y `gtk2_ardour/artesa_prensa_ui.cc`, la
+  ventana, que repite con Cairo la de `src/Editor.cpp`.
+- Necesita un procesador con AVX2 y FMA. En otro, el sonido pasa sin tocar y la ventana lo dice. El motor se compila aparte y sus plantillas
+  de la biblioteca de C++ quedan ocultas, para que el resto del programa siga funcionando en cualquier procesador.
+- **Match** mide 3 s de sonido y se queda fijo, con una ganancia por modo. Se guarda con la sesión y no entra en los presets.
+- Se automatiza todo menos *Oversampling*. Entrar o salir de Brickwall cambia la latencia: mejor no automatizar ese paso.
+- El motor se crea al activar el plugin por primera vez: sin usar no gasta nada. Cambiar *Oversampling* prepara otro motor en un hilo aparte
+  y deja un silencio muy breve.
+- `libs/ardour/test/artesa_prensa_test.sh [combinaciones] [frecuencia]` lo prueba en una sesión: latencia, Delta, Bypass, bloques, saltos,
+  Match, sidechain, presets, pistas nuevas y sesiones guardadas.
+
+Licencia GPL-3.0 o posterior, porque lleva el motor de FCompressor. Los demás orígenes están en `libs/ardour/prensa/NOTICE`.
 
 ## Pantalla y Reverb IR (respuestas a impulso)
 
@@ -963,5 +985,5 @@ El código está en `gtk2_ardour/artesa_remote*.cc`, y el registro que lee el se
 
 ## Licencias
 
-Artesa es GPL-2.0-or-later, como Ardour. Ableton Link también lo es, y Asio usa la licencia Boost 1.0. ysfx y WDL tienen licencias permisivas
+Artesa es GPL-2.0-or-later, como Ardour. Con Prensa dentro, el binario queda bajo la GPL-3.0, que esa licencia permite. Ableton Link también lo es, y Asio usa la licencia Boost 1.0. ysfx y WDL tienen licencias permisivas
 (Apache-2.0 / zlib), compatibles. Si distribuyes binarios, debes ofrecer también el código fuente.

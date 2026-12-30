@@ -439,7 +439,7 @@ main (int argc, char** argv)
 			what += q->plugin ()->unique_id () + " ";
 			off &= !q->enabled () && q->signal_latency () == 0 && !q->sidechain_input ();
 		}
-		check (what == "artesa:previo artesa:cincel " && off, "a new track of " + std::to_string (nc) + ": Previo and Cincel, turned off");
+		check (what == "artesa:previo artesa:cincel artesa:prensa " && off, "a new track of " + std::to_string (nc) + ": Previo, Cincel and Prensa, turned off");
 		std::shared_ptr<PluginInsert> q = std::dynamic_pointer_cast<PluginInsert> (r->nth_plugin (1));
 		q->plugin ()->set_parameter (P (21), 321, 0);
 		std::shared_ptr<Plugin> c = PlugInsertBase::plugin_factory (q->plugin ());
@@ -447,7 +447,7 @@ main (int argc, char** argv)
 		RouteList d = s->new_route_from_template (1, PresentationInfo::max_order, r->get_template (), "Copy", NewPlaylist);
 		uint32_t n = 0;
 		while (!d.empty () && d.front ()->nth_plugin (n)) { ++n; }
-		check (n == 2, "a copy of the track has them once");
+		check (n == 3, "a copy of the track has them once");
 		q->activate ();
 		g_usleep (200000);
 		check (q->enabled () && q->get_count () == 1, "Cincel, turned on there");

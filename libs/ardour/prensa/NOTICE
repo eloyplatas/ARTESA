@@ -1,0 +1,17 @@
+Prensa - Copyright 2026 Eloy Platas. GPL-3.0-or-later (LICENSE).
+
+Contains, modified:
+* FCompressor (GPL-3.0), https://github.com/Snipet/FCompressor, commit 2ea30db: third_party/fcdsp. Its engine runs the
+  Clean, FET, Diode, Vari-Mu and Brickwall modes. Changed here: modes/fet-76/Fet76.h (release that follows the
+  programme), engine/host/ScFilter.h and engine/EngineHost.{h,cpp} (low-pass in the side chain; an external
+  key gets the pre-gain and keeps the feedback loop; a peak for the meter), engine/host/Delay.h (less work at rest).
+* Noob CompressorLab and noob-electrical-components (MIT or Apache-2.0), https://github.com/Noob-Audio-Engineering:
+  the curves, constants and circuit values of Distressor.h, BusComp.h and OptoT4.h, rewritten in C++ and changed.
+  See licenses/.
+* The idea of Glue.h, compressing each half of the wave apart, is from ButterComp2 by Airwindows (MIT, Copyright 2018
+  Chris Johnson), https://github.com/airwindows/airwindows. The code is new. See licenses/.
+* Liberation Sans (SIL OFL 1.1): assets/.
+Built with JUCE 8.0.4 (AGPL-3.0) and the Steinberg VST3 SDK: a binary that is handed out must come with its source,
+under the AGPL-3.0 terms that JUCE asks for.
+
+Distressor, 1176, LA-2A, 33609, Fairchild and SSL are trademarks of their owners, named only to say what inspired each mode.
