@@ -647,6 +647,10 @@ cues_record (pt::ptree const& a, std::ostringstream& out, string& err)
 		err = "bars must be between 1 and 64";
 		return false;
 	}
+	if (!r->presentation_info ().trigger_track ()) {
+		/* otherwise the clip would be there but not on the Cue page */
+		r->presentation_info ().set_trigger_track (true);
+	}
 	box->set_record_enabled (true);
 	t->arm (Temporal::BBT_Offset (bars, 0, 0));
 	if (!t->armed ()) {

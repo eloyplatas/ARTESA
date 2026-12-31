@@ -760,6 +760,11 @@ Pianoroll::maybe_update ()
 
 		playing_trigger = ref.box()->currently_playing ();
 
+		if (playing_trigger && playing_trigger != ref.trigger ()) {
+			/* Artesa: it is not this one that plays */
+			playing_trigger.reset ();
+		}
+
 		if (!playing_trigger) {
 
 			if (_drags->active() || !_active_view || !_active_view->midi_track()->triggerbox()) {
@@ -768,12 +773,17 @@ Pianoroll::maybe_update ()
 
 			if (_track->triggerbox()->record_enabled() == Recording) {
 				_playhead_cursor->set_position (data_capture_duration);
+			} else {
+				_playhead_cursor->set_position (0);
 			}
 
 		} else {
 			if (playing_trigger->active ()) {
 				if (playing_trigger->the_region()) {
-					_playhead_cursor->set_position (playing_trigger->current_pos().samples() + playing_trigger->the_region()->start().samples());
+					/* Artesa: in beats; the tempo of the clip can be another one */
+					std::shared_ptr<Region> pr = playing_trigger->the_region ();
+					const double b = playing_trigger->clip_fraction () * Temporal::DoubleableBeats (pr->length().beats()).to_double ();
+					_playhead_cursor->set_position (timepos_t (pr->start().beats() + Temporal::Beats::from_double (b)).samples());
 				}
 			} else {
 				_playhead_cursor->set_position (0);

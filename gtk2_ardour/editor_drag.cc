@@ -7887,7 +7887,7 @@ ClipStartDrag::motion (GdkEvent* event, bool first_move)
 		/* Compute snapped position and adjust rect item if appropriate */
 
 		timepos_t pos = adjusted_current_time (event);
-		ce.snap_to_with_modifier (pos, event, Temporal::RoundNearest, ARDOUR::SnapToGrid_Scaled, true);
+		ce.snap_clip_edge (pos, event, false);
 		double pix = ce.timeline_to_canvas (ce.time_to_pixel (pos));
 
 		if (pix >= ce.timeline_origin()) {
@@ -7927,13 +7927,13 @@ ClipStartDrag::finished (GdkEvent* event, bool movement_occured)
 	if (x >= ce.timeline_origin()) {
 
 		timepos_t pos = adjusted_current_time (event);
-		ce.snap_to_with_modifier (pos, event, Temporal::RoundNearest, ARDOUR::SnapToGrid_Scaled, true);
+		ce.snap_clip_edge (pos, event, false);
 		double pix = ce.timeline_to_canvas (ce.time_to_pixel (pos));
 
 		if (pix >= ce.timeline_origin()) {
 
 			pos = ce.source_to_timeline (pos);
-			ce.snap_to_with_modifier (pos, event, Temporal::RoundNearest, ARDOUR::SnapToGrid_Scaled, true);
+			ce.snap_clip_edge (pos, event, false);
 			ce.set_start (pos);
 		}
 
@@ -7994,7 +7994,7 @@ ClipEndDrag::motion (GdkEvent* event, bool)
 	ArdourCanvas::Rect r (original_rect);
 
 	timepos_t pos (adjusted_current_time (event));
-	ce.snap_to_with_modifier (pos, event, Temporal::RoundNearest, ARDOUR::SnapToGrid_Scaled, true);
+	ce.snap_clip_edge (pos, event, true);
 	double pix = ce.timeline_to_canvas (ce.time_to_pixel (pos));
 
 	if (pix > ce.timeline_origin()) {
@@ -8015,7 +8015,7 @@ ClipEndDrag::finished (GdkEvent* event, bool movement_occured)
 	}
 
 	timepos_t pos = adjusted_current_time (event);
-	ce.snap_to_with_modifier (pos, event, Temporal::RoundNearest, ARDOUR::SnapToGrid_Scaled, true);
+	ce.snap_clip_edge (pos, event, true);
 	ce.set_end (pos);
 }
 

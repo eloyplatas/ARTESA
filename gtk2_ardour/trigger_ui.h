@@ -50,6 +50,9 @@ public:
 	void set_trigger (ARDOUR::TriggerReference);
 
 	virtual void on_trigger_set () {}
+
+	/** Artesa: ask before clearing several clips, since that cannot be undone */
+	static bool confirm_clear (int n_clips);
 	virtual void on_trigger_changed (PBD::PropertyChange const& ) = 0;
 
 	static std::string follow_action_to_string (ARDOUR::FollowAction const &, bool with_targets=false);

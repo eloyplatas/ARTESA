@@ -331,6 +331,13 @@ CueBoxUI::clear_all_triggers (uint64_t idx)
 {
 	TriggerList tl;
 	get_slots(tl, idx);
+	int n = 0;
+	for (auto const & t : tl) {
+		n += t->playable () ? 1 : 0;
+	}
+	if (!TriggerUI::confirm_clear (n)) {
+		return;
+	}
 	for (TriggerList::iterator t = tl.begin(); t != tl.end(); ++t) {
 		(*t)->set_region(std::shared_ptr<Region>());
 	}

@@ -705,6 +705,7 @@ CueEditor::trigger_arm_change ()
 
 	if (!ref.trigger()->armed()) {
 		end_write ();
+		drop_count_in ();
 		play_button.set_sensitive (true);
 		length_selector.set_sensitive (true);
 	} else {
@@ -759,7 +760,7 @@ CueEditor::rec_enable_change ()
 		maybe_set_count_in ();
 		break;
 	case Disabled:
-		hide_count_in ();
+		drop_count_in ();
 		break;
 	}
 
@@ -1439,6 +1440,7 @@ void
 CueEditor::unset_trigger ()
 {
 	ref = TriggerReference ();
+	drop_count_in ();
 	solo_button.set_active_state (Gtkmm2ext::Off);
 	solo_button.set_sensitive (false);
 	trigger_connections.drop_connections ();
@@ -1583,13 +1585,21 @@ CueEditor::maybe_set_count_in ()
 	}
 
 	if (ref.box()->record_enabled() == Disabled) {
-		hide_count_in ();
+		drop_count_in ();
 		return;
 	}
 
 	count_in_connection.disconnect ();
 
 	TriggerBox::CountIn.connect (count_in_connection, invalidator (*this), [this](Temporal::Beats b) { count_in (b); }, gui_context());
+}
+
+void
+CueEditor::drop_count_in ()
+{
+	count_in_connection.disconnect ();
+	hide_overlay_text ();
+	hide_count_in ();
 }
 
 void
@@ -1601,7 +1611,8 @@ CueEditor::count_in (Temporal::Beats count_in)
 		return;
 	}
 
-	if (!_session->transport_rolling()) {
+	if (!_session->transport_rolling() || !ref.trigger() || !ref.trigger()->armed()) {
+		/* the signal is for all tracks */
 		return;
 	}
 

@@ -157,13 +157,20 @@ namespace {
 
 /** A copy of an audio region stretched by `ratio` (new/old length). */
 std::shared_ptr<Region>
-stretched (Session& s, std::shared_ptr<AudioRegion> const& r, samplecnt_t new_len)
+stretched (Session& s, std::shared_ptr<AudioRegion> const& r, samplecnt_t new_len, Trigger::StretchMode mode)
 {
+	/* the same as AudioTrigger::alloc_stretcher() */
+	RubberBand::RubberBandStretcher::Options transients = RubberBand::RubberBandStretcher::OptionTransientsCrisp;
+	if (mode == Trigger::Mixed) {
+		transients = RubberBand::RubberBandStretcher::OptionTransientsMixed;
+	} else if (mode == Trigger::Smooth) {
+		transients = RubberBand::RubberBandStretcher::OptionTransientsSmooth;
+	}
 	TimeFXRequest req;
 	req.time_fraction  = Temporal::ratio_t (new_len, std::max<samplecnt_t> (1, r->length_samples ()));
 	req.pitch_fraction = 1.0;
 	req.opts           = RubberBand::RubberBandStretcher::OptionProcessOffline | RubberBand::RubberBandStretcher::OptionStretchPrecise
-	           | RubberBand::RubberBandStretcher::OptionTransientsCrisp;
+	           | transients;
 	req.cancel = false;
 	/* RBEffect needs a progress object */
 	struct Quiet : public PBD::Progress {
@@ -176,14 +183,50 @@ stretched (Session& s, std::shared_ptr<AudioRegion> const& r, samplecnt_t new_le
 	return fx.results.front ();
 }
 
-/** Put a clip on the playlist from `start` to `end`, repeating it like the
- * trigger loops it. */
+/** A copy of a MIDI region, with notes of its own, played softer or louder. */
+std::shared_ptr<Region>
+with_velocity (std::shared_ptr<Region> const& region, gain_t level)
+{
+	std::shared_ptr<MidiRegion> mr = std::dynamic_pointer_cast<MidiRegion> (RegionFactory::create (region, true, true));
+	std::shared_ptr<MidiModel>  model = mr ? mr->model () : std::shared_ptr<MidiModel> ();
+	if (!model) {
+		return region;
+	}
+	MidiModel::NoteDiffCommand* cmd = model->new_note_diff_command (_("record clips"));
+	for (auto const& n : model->notes ()) {
+		int const v = std::max (1L, std::min (127L, lrintf (n->velocity () * level)));
+		if (v != n->velocity ()) {
+			cmd->change (n, MidiModel::NoteDiffCommand::Velocity, (uint8_t)v);
+		}
+	}
+	/* part of making the region, not something to undo */
+	(*cmd) ();
+	delete cmd;
+	return mr;
+}
+
+/** Put a clip on the playlist as the trigger played it according to `cr`, until `end`. */
 void
-place_clip (Session& s, Playlist& pl, TriggerPtr const& trig, samplepos_t start, samplepos_t end)
+place_clip (Session& s, Playlist& pl, TriggerPtr const& trig, ClipRecord const& cr, samplepos_t end)
 {
 	std::shared_ptr<Region> region = trig->the_region ();
 	if (!region) {
 		return;
+	}
+
+	TempoMap::SharedPtr tmap (TempoMap::use ());
+	samplepos_t const   start  = cr.when;
+	samplepos_t const   origin = std::min (cr.origin, start);
+	Beats const         b0     = tmap->quarters_at_sample (origin);
+	gain_t const        level  = cr.level * trig->gain ();
+
+	/* how long a pass lasts, if that is not the length of the clip */
+	Beats        pass;
+	BBT_Offset   q = trig->quantization ();
+	if (trig->launch_style () == Trigger::Repeat && !(q < BBT_Offset (0, 0, 0)) && q != BBT_Offset ()) {
+		pass = tmap->bbtwalk_to_quarters (tmap->bbt_at (b0), q);
+	} else if (trig->use_follow_length () && trig->follow_action0 ().type != FollowAction::None) {
+		pass = tmap->bbtwalk_to_quarters (tmap->bbt_at (b0), trig->follow_length ());
 	}
 
 	if (std::shared_ptr<AudioRegion> ar = std::dynamic_pointer_cast<AudioRegion> (region)) {
@@ -193,9 +236,7 @@ place_clip (Session& s, Playlist& pl, TriggerPtr const& trig, samplepos_t start,
 		/* a stretching trigger plays its beats at the session tempo */
 		AudioTrigger* at = dynamic_cast<AudioTrigger*> (trig.get ());
 		if (at && at->stretchable () && at->segment_tempo () > 0 && at->segment_beatcnt () > 0) {
-			Beats const       b0 = timepos_t (start).beats ();
-			Beats const       b1 = b0 + Beats::from_double (at->segment_beatcnt ());
-			samplecnt_t const p  = timepos_t (b1).samples () - start;
+			samplecnt_t const p = tmap->sample_at (b0 + Beats::from_double (at->segment_beatcnt ())) - origin;
 			if (p > 0) {
 				played = p;
 			}
@@ -203,7 +244,7 @@ place_clip (Session& s, Playlist& pl, TriggerPtr const& trig, samplepos_t start,
 
 		std::shared_ptr<Region> base = region;
 		if (llabs (played - natural) > std::max<samplecnt_t> (1, natural / 1000)) {
-			base = stretched (s, ar, played);
+			base = stretched (s, ar, played, at->stretch_mode ());
 			if (!base) {
 				PBD::warning << string_compose (_("Record clips: could not stretch '%1', placed unstretched"), region->name ()) << endmsg;
 				base   = region;
@@ -214,29 +255,50 @@ place_clip (Session& s, Playlist& pl, TriggerPtr const& trig, samplepos_t start,
 			return;
 		}
 
-		for (samplepos_t pos = start; pos < end; pos += played) {
-			std::shared_ptr<Region> c = RegionFactory::create (base, true);
-			samplecnt_t const       len = std::min<samplecnt_t> (played, end - pos);
-			c->set_length (timecnt_t (len));
-			if (std::shared_ptr<AudioRegion> car = std::dynamic_pointer_cast<AudioRegion> (c)) {
-				car->set_scale_amplitude (trig->gain ());
+		samplecnt_t const step = pass > Beats () ? tmap->sample_at (b0 + pass) - origin : played;
+		if (step <= 0) {
+			return;
+		}
+
+		for (samplepos_t pos = origin; pos < end; pos += step) {
+			samplepos_t const from = std::max (pos, start);
+			samplepos_t const to   = std::min (end, pos + std::min (step, played));
+			if (to <= from) {
+				continue;
 			}
-			pl.add_region (c, timepos_t (pos));
+			std::shared_ptr<Region> c = RegionFactory::create (base, true);
+			c->set_position (timepos_t (pos));
+			c->trim_to (timepos_t (from), timecnt_t (to - from));
+			if (std::shared_ptr<AudioRegion> car = std::dynamic_pointer_cast<AudioRegion> (c)) {
+				car->set_scale_amplitude (ar->scale_amplitude () * level);
+			}
+			pl.add_region (c, timepos_t (from));
 		}
 		return;
 	}
 
 	/* MIDI: in beats */
-	Beats const len = region->length ().beats ();
-	if (len <= Beats ()) {
+	Beats const len  = region->length ().beats ();
+	Beats const step = pass > Beats () ? pass : len;
+	if (len <= Beats () || step <= Beats ()) {
 		return;
 	}
-	Beats const b_end = timepos_t (end).beats ();
-	for (Beats pos = timepos_t (start).beats (); pos < b_end; pos += len) {
-		std::shared_ptr<Region> c  = RegionFactory::create (region, true);
-		Beats const             cl = std::min (len, b_end - pos);
-		c->set_length (timecnt_t (cl));
-		pl.add_region (c, timepos_t (pos));
+	std::shared_ptr<Region> base = region;
+	if (fabsf (level - 1.f) > 0.001f) {
+		base = with_velocity (region, level);
+	}
+	Beats const b_start = start == origin ? b0 : tmap->quarters_at_sample (start);
+	Beats const b_end   = tmap->quarters_at_sample (end);
+	for (Beats pos = b0; pos < b_end; pos += step) {
+		Beats const from = std::max (pos, b_start);
+		Beats const to   = std::min (b_end, pos + std::min (step, len));
+		if (to - from <= Beats::ticks (2)) {
+			continue;
+		}
+		std::shared_ptr<Region> c = RegionFactory::create (base, true);
+		c->set_position (timepos_t (pos));
+		c->trim_to (timepos_t (from), timecnt_t (to - from, timepos_t (from)));
+		pl.add_region (c, timepos_t (from));
 	}
 }
 
@@ -288,7 +350,7 @@ ArtesaClips::flush_clip_recording (Session& s)
 			}
 			TriggerPtr trig = box->trigger (ev[n].slot);
 			if (trig) {
-				place_clip (s, *pl, trig, start, end);
+				place_clip (s, *pl, trig, ev[n], end);
 			}
 		}
 		pl->thaw ();

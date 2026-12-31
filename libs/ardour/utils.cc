@@ -36,6 +36,9 @@
 #include <cctype>
 #include <cstring>
 #include <cerrno>
+#include <algorithm>
+#include <locale>
+#include <sstream>
 #include <iostream>
 #include <errno.h>
 #include <fcntl.h>
@@ -789,6 +792,45 @@ ARDOUR::compute_sha1_of_file (std::string path)
 	return std::string (hash);
 }
 
+/** Artesa: the tempo that the name of a loop says ("120bpm funk", "break_170 BPM"),
+ * or a negative number
+ */
+double
+ARDOUR::tempo_from_name (std::string const & name)
+{
+	std::string low (name);
+	std::transform (low.begin(), low.end(), low.begin(), [] (unsigned char c) { return std::tolower (c); });
+
+	string::size_type from = 0;
+	string::size_type bi;
+
+	while ((bi = low.find ("bpm", from)) != string::npos) {
+
+		from = bi + 3;
+
+		string::size_type e = bi;
+		while (e > 0 && strchr (" _-", low[e - 1])) {
+			--e;
+		}
+		string::size_type b = e;
+		while (b > 0 && (isdigit ((unsigned char) low[b - 1]) || low[b - 1] == '.' || low[b - 1] == ',')) {
+			--b;
+		}
+		std::string num (low.substr (b, e - b));
+		std::replace (num.begin(), num.end(), ',', '.');
+		num.erase (0, num.find_first_not_of ('.')); /* "loop.120bpm" */
+
+		std::istringstream p (num);
+		p.imbue (std::locale::classic ());
+		double t;
+		if ((p >> t) && t >= 20. && t <= 400.) {
+			return t;
+		}
+	}
+
+	return -1.;
+}
+
 bool
 ARDOUR::estimate_audio_tempo_region (std::shared_ptr<Region> region, Sample const * data, samplecnt_t data_length, samplecnt_t sample_rate, double& qpm, Temporal::Meter& meter, double& beatcount)
 {
@@ -801,6 +843,7 @@ ARDOUR::estimate_audio_tempo_region (std::shared_ptr<Region> region, Sample cons
 
 		qpm = segment.tempo().quarter_notes_per_minute ();
 		meter = segment.meter();
+		beatcount = qpm * data_length / (60. * sample_rate);
 		DEBUG_TRACE (DEBUG::TempoEstimation, string_compose ("%1: tempo and meter from segment descriptor\n", region->name()));
 
 		return true;
@@ -825,41 +868,10 @@ ARDOUR::estimate_audio_tempo_source (TimelineRange const & range, std::shared_pt
 	 * about the tempo.
 	 */
 
-	string str = source->name();
-	string::size_type bi;
-	string::size_type ni;
-	double text_tempo = -1.;
+	const double text_tempo = tempo_from_name (source->name());
 
-	if (((bi = str.find (" bpm")) != string::npos) ||
-	    ((bi = str.find ("bpm")) != string::npos)  ||
-	    ((bi = str.find (" BPM")) != string::npos) ||
-	    ((bi = str.find ("BPM")) != string::npos)  ){
-
-		string sub (str.substr (0, bi));
-
-		if ((ni = sub.find_last_of ("0123456789.,_-")) != string::npos) {
-
-			int nni = ni; /* ni is unsigned, nni is signed */
-
-			while (nni >= 0) {
-				if (!isdigit (sub[nni]) &&
-				    (sub[nni] != '.') &&
-				    (sub[nni] != ',')) {
-					break;
-				}
-				--nni;
-			}
-
-			if (nni > 0) {
-				std::stringstream p (sub.substr (nni + 1));
-				p >> text_tempo;
-				if (!p) {
-					text_tempo = -1.;
-				} else {
-					qpm = text_tempo;
-				}
-			}
-		}
+	if (text_tempo > 0) {
+		qpm = text_tempo;
 	}
 
 	if (text_tempo < 0) {
@@ -884,10 +896,26 @@ ARDOUR::estimate_audio_tempo_source (TimelineRange const & range, std::shared_pt
 		double maybe_beats = (seconds / 60.) * qpm;
 		beatcount = round (maybe_beats);
 
-		/* the vast majority of third-party clips are 1,2,4,8, or 16-bar 'beats'.
-		 *  Given no other metadata, it makes things 'just work' if we assume 4/4 time signature, and power-of-2 bars  (1,2,4,8 or 16)
-		 *  TODO:  someday we could provide a widget for users who have unlabeled, un-metadata'd, clips that they *know* are 3/4 or 5/4 or 11/4 */
-		{
+		if (text_tempo > 0) {
+
+			/* Artesa: somebody wrote down the tempo, so it is that one, and
+			 * there can be any number of beats. Files are often some ms
+			 * too long or short, though; make those fit. Otherwise (a
+			 * loop with a tail, a single hit) the length is what it is.
+			 */
+			if (beatcount < 1. || fabs (maybe_beats - beatcount) > 0.2) {
+				beatcount = maybe_beats;
+			}
+
+		} else if (beatcount >= 4. && fmod (beatcount, 4.) == 0. && fabs (maybe_beats - beatcount) < 0.1) {
+
+			/* Artesa: right on a whole number of bars, whatever the number */
+
+		} else {
+
+			/* the vast majority of third-party clips are 1,2,4,8, or 16-bar 'beats'.
+			 *  Given no other metadata, it makes things 'just work' if we assume 4/4 time signature, and power-of-2 bars  (1,2,4,8 or 16)
+			 *  TODO:  someday we could provide a widget for users who have unlabeled, un-metadata'd, clips that they *know* are 3/4 or 5/4 or 11/4 */
 			double barcount = round (beatcount/4);
 			if (barcount <= 18) {  /* why not 16 here? fuzzy logic allows minibpm to misjudge the clip a bit */
 				for (int pwr = 0; pwr <= 4; pwr++) {

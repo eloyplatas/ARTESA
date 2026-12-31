@@ -53,6 +53,7 @@
 #include "slot_properties_box.h"
 #include "trigger_jump_dialog.h"
 #include "artesa_clip_tools.h"
+#include "ardour_message.h"
 #include "trigger_ui.h"
 #include "ui_config.h"
 
@@ -141,7 +142,9 @@ TriggerUI::trigger_swap (uint32_t n)
 	trigger()->PropertyChanged.connect (trigger_connections, invalidator (*this), std::bind (&TriggerUI::trigger_changed, this, _1), gui_context ());
 	tref.box()->PropertyChanged.connect (trigger_connections, invalidator (*this), std::bind (&TriggerUI::trigger_changed, this, _1), gui_context ());
 
-	trigger_changed (Properties::name);
+	/* Artesa: it is another clip, with other settings */
+	trigger_changed (TriggerBox::all_trigger_props ());
+	on_trigger_set ();
 }
 
 void
@@ -240,8 +243,10 @@ TriggerUI::sample_chosen (int response)
 
 	std::list<std::string> paths = _file_chooser->get_filenames ();
 
+	/* Artesa: one slot each */
+	uint32_t slot = trigger()->index();
 	for (std::list<std::string>::iterator s = paths.begin (); s != paths.end (); ++s) {
-		trigger()->box().set_from_path (trigger()->index(), *s);
+		trigger()->box().set_from_path (slot++, *s);
 	}
 }
 
@@ -652,6 +657,20 @@ TriggerUI::clear_trigger ()
 	trigger()->set_region (std::shared_ptr<Region>());
 }
 
+bool
+TriggerUI::confirm_clear (int n_clips)
+{
+	if (n_clips == 0) {
+		return false;
+	}
+	ArdourMessageDialog msg (string_compose (P_("Clear %1 clip? This cannot be undone.", "Clear %1 clips? This cannot be undone.", n_clips), n_clips),
+	                         false, Gtk::MESSAGE_QUESTION, Gtk::BUTTONS_NONE, true);
+	msg.add_button (Gtk::Stock::CANCEL, Gtk::RESPONSE_CANCEL);
+	msg.add_button (_("Clear"), Gtk::RESPONSE_OK);
+	msg.set_default_response (Gtk::RESPONSE_CANCEL);
+	return msg.run () == Gtk::RESPONSE_OK;
+}
+
 void
 TriggerUI::edit_trigger ()
 {
@@ -694,6 +713,9 @@ TriggerUI::set_from_selection ()
 	int n = trigger()->index();
 
 	for (RegionSelection::iterator r = rselection.begin (); r != rselection.end (); ++r) {
+		if ((*r)->region ()->data_type () != trigger()->box().data_type ()) {
+			continue;
+		}
 		trigger()->box().set_from_selection (n, (*r)->region ());
 		++n;
 	}

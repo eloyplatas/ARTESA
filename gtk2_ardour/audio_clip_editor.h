@@ -138,6 +138,9 @@ public:
 
 	void instant_save ();
 
+	void full_zoom_clicked ();
+	void snap_clip_edge (Temporal::timepos_t&, GdkEvent const *, bool end) const;
+
  private:
 	ArdourCanvas::Container*         line_container;
 	StartBoundaryRect*               start_line;
@@ -165,6 +168,9 @@ public:
 	double                                 non_wave_height;
 	samplepos_t                            left_origin;
 	double                                 scroll_fraction;
+	bool                                   fit_pending;
+
+	void fit_clip ();
 
 	void scroll_left ();
 	void scrol_right ();

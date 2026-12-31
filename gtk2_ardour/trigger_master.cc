@@ -363,7 +363,13 @@ TriggerMaster::context_menu (GdkEventButton* ev)
 void
 TriggerMaster::clear_all_triggers ()
 {
-	_triggerbox->clear_all_triggers();
+	int n = 0;
+	for (int i = 0; i < TriggerBox::default_triggers_per_box; ++i) {
+		n += _triggerbox->trigger (i)->playable () ? 1 : 0;
+	}
+	if (TriggerUI::confirm_clear (n)) {
+		_triggerbox->clear_all_triggers();
+	}
 }
 
 void
@@ -748,6 +754,15 @@ CueMaster::clear_all_triggers ()
 {
 	TriggerBoxList tl;
 	get_boxen(tl);
+	int n = 0;
+	for (auto const & b : tl) {
+		for (int i = 0; i < TriggerBox::default_triggers_per_box; ++i) {
+			n += b->trigger (i)->playable () ? 1 : 0;
+		}
+	}
+	if (!TriggerUI::confirm_clear (n)) {
+		return;
+	}
 	for (TriggerBoxList::iterator t = tl.begin(); t != tl.end(); ++t) {
 		(*t)->clear_all_triggers();
 	}

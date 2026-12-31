@@ -170,6 +170,15 @@ class LIBARDOUR_API Trigger : public PBD::Stateful {
 	PBD::Property<color_t>              _color;
 
   public:
+	/* Artesa: also if there is none; operator= does not take that */
+	static void copy_patch_change (Evoral::PatchChange<MidiBuffer::TimeType>& to, Evoral::PatchChange<MidiBuffer::TimeType> const & from) {
+		if (from.is_set()) {
+			to = from;
+		} else {
+			to.unset ();
+		}
+	}
+
 	/* this is positioned here so that we can easily keep it in sync
 	   with the properties list above.
 	*/
@@ -227,9 +236,7 @@ class LIBARDOUR_API Trigger : public PBD::Stateful {
 			used_channels = other.used_channels;
 
 			for (int i = 0; i<16; i++) {
-				if (other.patch_change[i].is_set()) {
-					patch_change[i] = other.patch_change[i];
-				}
+				copy_patch_change (patch_change[i], other.patch_change[i]);
 			}
 
 			name = other.name;
@@ -290,10 +297,23 @@ class LIBARDOUR_API Trigger : public PBD::Stateful {
 	                       Temporal::Beats const & start, Temporal::Beats const & end,
 	                       pframes_t nframes, pframes_t offset, double bpm, pframes_t& quantize_offset) = 0;
 	virtual void io_change () {}
-	virtual void set_legato_offset (timepos_t const & offset) = 0;
+
+	/** Artesa: start in the middle: as if the clip had started at @p origin and played
+	 * (going round if it is over already) until @p now, where the process cycle is */
+	void start_from (BufferSet&, pframes_t dest_offset, Temporal::Beats const & origin, samplepos_t now);
+
+	/** Artesa: if this was just recorded, when the recording ended. Only once. */
+	bool take_late_start (Temporal::Beats& origin);
+
+	/** Artesa: what the velocity of the launch does to the level */
+	gain_t velocity_level () const { return 1.f - _velocity_effect + _velocity_effect * _velocity_gain; }
 
 	timepos_t current_pos() const;
 	double position_as_fraction() const;
+	/** Artesa: the same, but of the whole clip, also when a pass is shorter or longer than that */
+	double clip_fraction () const;
+	/** Artesa: as the duration to ::arm(): record until told to stop */
+	static Temporal::BBT_Offset until_stopped () { return Temporal::BBT_Offset (-1, 0, 0); }
 
 	virtual void captured (SlotArmInfo&) {}
 	void arm (Temporal::BBT_Offset duration = Temporal::BBT_Offset()) {
@@ -337,9 +357,17 @@ class LIBARDOUR_API Trigger : public PBD::Stateful {
 	 * scheduled to start or stop at. Computed in
 	 * Trigger::maybe_compute_next_transition().
 	 */
-	samplepos_t transition_samples;
+	samplepos_t transition_samples = 0;
 	Temporal::Beats transition_beats;
 	Temporal::BBT_Time _transition_bbt;
+
+	/* Artesa: the two above are where the current pass started; these, where it was cut. If they
+	 * are the same variables, whatever else has to play before that is misplaced */
+	samplepos_t stop_samples = -1;
+	Temporal::Beats stop_beats;
+
+	/* Artesa: this pass does not go on from the last one: it was launched */
+	bool fresh_start = false;
 
 	XMLNode& get_state () const;
 	int set_state (const XMLNode&, int version);
@@ -415,6 +443,8 @@ class LIBARDOUR_API Trigger : public PBD::Stateful {
 	void set_velocity_gain (gain_t g) {_pending_velocity_gain=g;}
 
 	void set_pending (Trigger*);
+	bool replacement_ready () const { Trigger* p = _pending.load (); return p && p != MagicClearPointerValue; }
+	Trigger* pending () const { return _pending.load (); }
 	Trigger* swap_pending (Trigger*);
 
 	void update_properties ();
@@ -459,6 +489,10 @@ class LIBARDOUR_API Trigger : public PBD::Stateful {
 	void*                     _ui;
 	bool                      _explicitly_stopped;
 	bool                      _stop_pending; /* Artesa: stop asked for just when the next pass is about to start */
+	bool                      _retrigger_pending; /* Artesa: launched again while it plays */
+	bool                      _switching; /* Artesa: goes on until the next clip can start */
+	bool                      _late_start;
+	Temporal::Beats           _late_origin;
 	bool                      _scene_switch;
 	gain_t                    _pending_velocity_gain;
 	gain_t                    _velocity_gain;
@@ -491,6 +525,7 @@ class LIBARDOUR_API Trigger : public PBD::Stateful {
 	Temporal::Meter           _meter;
 
 	samplepos_t                expected_end_sample;
+	samplecnt_t                _natural_length; /* Artesa: of a pass of the whole clip, on the timeline */
 	Temporal::BBT_Offset      _start_quantization;
 	Temporal::BBT_Offset      _nxt_quantization;
 	std::atomic<Trigger*>     _pending;
@@ -503,6 +538,10 @@ class LIBARDOUR_API Trigger : public PBD::Stateful {
 	/* Artesa: where the last pass ended, for the next one to start exactly there */
 	virtual Temporal::Beats last_end () const = 0;
 	virtual void cut_notes (BufferSet&, pframes_t) {}
+	/* Artesa: does it play again when it ends? */
+	bool goes_round () const;
+	bool place_at (Temporal::Beats const & origin, samplepos_t now);
+	virtual void skip_to (samplepos_t now, Temporal::Beats const & now_beats) = 0;
 	void set_region_internal (std::shared_ptr<Region>);
 	virtual void retrigger();
 	virtual void _startup (BufferSet&, pframes_t dest_offset, Temporal::BBT_Offset const &);
@@ -542,7 +581,7 @@ class LIBARDOUR_API AudioTrigger : public Trigger {
 
 	bool playable() const { return data_length() || _region; }
 
-	StretchMode stretch_mode() const { return _stretch_mode; }
+	StretchMode stretch_mode() const { return ui_state.stretch_mode; }
 	void set_stretch_mode (StretchMode);
 
 	double segment_tempo() const { return _segment_tempo; }
@@ -551,7 +590,6 @@ class LIBARDOUR_API AudioTrigger : public Trigger {
 	double segment_beatcnt () { return _beatcnt; }
 	void set_segment_beatcnt (double count);
 
-	void set_legato_offset (timepos_t const &);
 	void set_length (timecnt_t const &);
 	void io_change ();
 	bool probably_oneshot () const;
@@ -575,7 +613,8 @@ class LIBARDOUR_API AudioTrigger : public Trigger {
 	bool stretching () const;
 	uint32_t channels () const { return data.n_channels(); }
 
-	RubberBand::RubberBandStretcher* alloc_stretcher () const;
+	RubberBand::RubberBandStretcher* alloc_stretcher () const { return alloc_stretcher (_stretch_mode); }
+	RubberBand::RubberBandStretcher* alloc_stretcher (StretchMode) const;
 
 	class AudioData : private std::vector<Sample*> {
 	  public:
@@ -633,6 +672,7 @@ class LIBARDOUR_API AudioTrigger : public Trigger {
   protected:
 	void retrigger ();
 	Temporal::Beats last_end () const { return _end_beats; }
+	void skip_to (samplepos_t now, Temporal::Beats const & now_beats);
 	PendingSwap* pending_factory() const;
 	int load_pending_data (PendingSwap&);
 
@@ -644,6 +684,11 @@ class LIBARDOUR_API AudioTrigger : public Trigger {
 	Temporal::Beats _next_beats;      ///< the same, with the tempo map used then
 	bool            _end_exact;       ///< the timeline has not jumped since the start
 	void follow_tempo (samplepos_t start_sample, Temporal::Beats const & start);
+	bool            _pass_stretch;    ///< does this pass go through the stretcher?
+	bool            _pass_by_beats;   ///< does its end depend on the tempo?
+	samplecnt_t     _declick;         ///< what is left of the fade after starting in the middle
+
+	void set_beatcnt (double);
 
 	RubberBand::RubberBandStretcher*  _stretcher;
 
@@ -651,7 +696,6 @@ class LIBARDOUR_API AudioTrigger : public Trigger {
 
 	samplecnt_t read_index;
 	samplepos_t last_readable_sample;   /* where the data runs out, relative to the start of the data, compare with read_index */
-	samplepos_t _legato_offset;
 	samplecnt_t retrieved;
 	samplecnt_t got_stretcher_padding;
 	samplecnt_t to_pad;
@@ -687,7 +731,6 @@ class LIBARDOUR_API MIDITrigger : public Trigger {
 
 	void set_start (timepos_t const &);
 	void set_end (timepos_t const &);
-	void set_legato_offset (timepos_t const &);
 	void set_length (timecnt_t const &);
 	timepos_t start_offset () const;
 	timepos_t end() const;            /* offset from start of data */
@@ -743,6 +786,7 @@ class LIBARDOUR_API MIDITrigger : public Trigger {
   protected:
 	void retrigger ();
 	Temporal::Beats last_end () const { return final_beat; }
+	void skip_to (samplepos_t now, Temporal::Beats const & now_beats);
 	void cut_notes (BufferSet&, pframes_t);
 	void _arm (Temporal::BBT_Offset const &);
 	void adjust_bounds (Temporal::timepos_t const & start, Temporal::timepos_t const & end, Temporal::timecnt_t const & length, Temporal::timecnt_t const & region_length, bool from_region);
@@ -758,7 +802,6 @@ class LIBARDOUR_API MIDITrigger : public Trigger {
 	samplepos_t last_event_samples;
 
 	Temporal::BBT_Offset _start_offset;
-	Temporal::BBT_Offset _legato_offset;
 
 	std::shared_ptr<MidiModel> _model;
 	PBD::ScopedConnection content_connection;
@@ -870,9 +913,11 @@ struct ClipRecord {
 	TriggerBox* box;
 	int32_t     slot;
 	samplepos_t when;
+	samplepos_t origin; /* where that pass of the clip starts; before `when' in Legato */
+	gain_t      level;  /* from the velocity of the launch */
 
-	ClipRecord (TriggerBox* b, int32_t s, samplepos_t w) : box (b), slot (s), when (w) {}
-	ClipRecord () : box (0), slot (-1), when (0) {}
+	ClipRecord (TriggerBox* b, int32_t s, samplepos_t w, samplepos_t o, gain_t l) : box (b), slot (s), when (w), origin (o), level (l) {}
+	ClipRecord () : box (0), slot (-1), when (0), origin (0), level (1.f) {}
 };
 
 typedef PBD::RingBuffer<ClipRecord> ClipRecords;
@@ -954,6 +999,9 @@ class LIBARDOUR_API TriggerBox : public Processor, public std::enable_shared_fro
 	bool configure_io (ChanCount in, ChanCount out);
 
 	bool empty() const { return _active_slots == 0; }
+	/* Artesa: count them again after a slot was filled or cleared */
+	void update_active_slots ();
+	std::shared_ptr<Region> own_region (uint32_t slot, std::shared_ptr<Region>) const;
 	PBD::Signal<void()> EmptyStatusChanged;
 
 	int32_t order() const { return _order; }
@@ -1105,7 +1153,7 @@ class LIBARDOUR_API TriggerBox : public Processor, public std::enable_shared_fro
 	Requests                 _requests;
 	bool                     _stop_all;
 	int32_t                  _active_scene;
-	int32_t                  _active_slots;
+	std::atomic<int32_t>     _active_slots;
 	bool                     _locate_armed;
 	bool                     _cancel_locate_armed;
 	bool                     _fast_forwarding;

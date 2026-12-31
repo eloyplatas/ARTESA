@@ -104,9 +104,6 @@ TriggerEntry::TriggerEntry (Item* item, TriggerStrip& s, TriggerReference tr)
 	/* this will trigger a call to on_trigger_changed() */
 	set_trigger (tr);
 
-	trigger()->ArmChanged.connect (_rec_enable_connections, MISSING_INVALIDATOR, std::bind (&TriggerEntry::rec_enable_change, this), gui_context());
-	tref.box()->RecEnableChanged.connect (_rec_enable_connections, MISSING_INVALIDATOR, std::bind (&TriggerEntry::rec_enable_change, this), gui_context());
-
 	/* DnD Source */
 	GtkCanvas* gtkcanvas = static_cast<GtkCanvas*> (canvas ());
 	assert (gtkcanvas);
@@ -138,8 +135,21 @@ TriggerEntry::~TriggerEntry ()
 }
 
 void
+TriggerEntry::on_trigger_set ()
+{
+	/* also when another clip comes into the slot: the old one is gone, and with it
+	 * the connection to its signals */
+	_rec_enable_connections.drop_connections ();
+	trigger()->ArmChanged.connect (_rec_enable_connections, MISSING_INVALIDATOR, std::bind (&TriggerEntry::rec_enable_change, this), gui_context());
+	tref.box()->RecEnableChanged.connect (_rec_enable_connections, MISSING_INVALIDATOR, std::bind (&TriggerEntry::rec_enable_change, this), gui_context());
+	rec_enable_change ();
+}
+
+void
 TriggerEntry::rec_enable_change ()
 {
+	rec_blink_connection.disconnect ();
+
 	switch (tref.box()->record_enabled()) {
 	case Recording:
 		break;
@@ -149,7 +159,6 @@ TriggerEntry::rec_enable_change ()
 		}
 		break;
 	case Disabled:
-		rec_blink_connection.disconnect ();
 		break;
 	}
 
@@ -170,7 +179,7 @@ TriggerEntry::set_play_button_tooltip ()
 	switch (tref.box()->record_enabled()) {
 	case Recording:
 	case Enabled:
-		play_button->set_tooltip (string_compose (_("Click to enable recording for the follow length\n%1-click to enable recording until stopped"), Keyboard::primary_modifier_name()));
+		play_button->set_tooltip (string_compose (_("Click to record into this slot, for the length chosen in the clip editor (one bar by default)\n%1-click to record until stopped"), Keyboard::primary_modifier_name()));
 		break;
 	default:
 		play_button->set_tooltip (_("Stop other clips on this track.\nRight-click to select Launch Options for this clip"));
@@ -369,7 +378,8 @@ TriggerEntry::draw_launch_icon (Cairo::RefPtr<Cairo::Context> context, float sz,
 			if (active) {
 				/* special case: now it's a square Stop button */
 				context->move_to (margin, margin);
-				context->rel_line_to (size, 0);	
+				context->rel_line_to (size, 0);
+				context->rel_line_to (0, size);
 				context->rel_line_to (-size, 0);
 				context->line_to (margin, margin);
 				set_source_rgba (context, UIConfiguration::instance ().color ("neutral:foreground"));
@@ -681,7 +691,7 @@ TriggerEntry::play_button_event (GdkEvent* ev)
 						} else {
 							if (Keyboard::modifier_state_equals (ev->button.state, Keyboard::PrimaryModifier)) {
 								/* Record till done */
-								trigger()->arm ();
+								trigger()->arm (Trigger::until_stopped ());
 							} else {
 								/* use trigger capture duration */
 								trigger()->arm ();
@@ -1127,9 +1137,7 @@ TriggerBoxUI::drag_data_received (Glib::RefPtr<Gdk::DragContext> const& context,
 		for (std::vector<std::string>::iterator s = paths.begin (); s != paths.end (); ++s) {
 			/* this will do nothing if n is too large */
 			_triggerbox.set_from_path (n, *s);
-#if 1 /* assume drop from sidebar -- TODO use a special data.get_target() ? */
-			ARDOUR_UI_UTILS::copy_patch_changes (_triggerbox.session().the_auditioner (), _triggerbox.trigger (n));
-#endif
+			/* Artesa: the clip takes the patches of the auditioner itself, when it loads. What is in the slot now is the clip to be replaced */
 			++n;
 		}
 	}

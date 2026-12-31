@@ -77,6 +77,7 @@ AudioClipEditor::AudioClipEditor (std::string const & name, bool with_transport)
 	: CueEditor (name, with_transport)
 	, clip_metric (nullptr)
 	, scroll_fraction (0)
+	, fit_pending (false)
 {
 	load_bindings ();
 	register_actions ();
@@ -565,7 +566,91 @@ AudioClipEditor::set_region (std::shared_ptr<Region> region)
 
 	region->PropertyChanged.connect (state_connection, invalidator (*this), std::bind (&AudioClipEditor::region_changed, this, _1), gui_context ());
 
-	maybe_set_from_rsu (region->id());
+	if (!maybe_set_from_rsu (region->id())) {
+		fit_clip ();
+	}
+}
+
+/** Artesa: show the whole clip, with some room to grab both ends */
+void
+AudioClipEditor::fit_clip ()
+{
+	EC_LOCAL_TEMPO_SCOPE;
+
+	if (!_region || _visible_canvas_width < 10) {
+		fit_pending = true;
+		return;
+	}
+
+	fit_pending = false;
+
+	const samplecnt_t len    = _region->length ().samples ();
+	const samplecnt_t start  = _region->start ().samples ();
+	const samplecnt_t margin = std::max<samplecnt_t> (len / 25, 1);
+	const samplepos_t left   = std::max<samplepos_t> (0, start - margin);
+
+	reposition_and_zoom (left, std::max (1., ceil ((start + len + margin - left) / _visible_canvas_width)));
+	position_lines ();
+}
+
+void
+AudioClipEditor::full_zoom_clicked ()
+{
+	fit_clip ();
+}
+
+/** Artesa: ends of clips go to the beats of the clip, or finer if there is room to see
+ * that, counted from its start: loops have to last whole beats. The snap modifier
+ * lets them go anywhere.
+ */
+void
+AudioClipEditor::snap_clip_edge (timepos_t& pos, GdkEvent const * ev, bool end) const
+{
+	EC_LOCAL_TEMPO_SCOPE;
+
+	if (!_region || !_session) {
+		return;
+	}
+
+	double                        tempo = 0;
+	std::shared_ptr<AudioTrigger> at    = std::dynamic_pointer_cast<AudioTrigger> (ref.trigger ());
+
+	if (at) {
+		tempo = at->segment_tempo ();
+	} else if (std::shared_ptr<Temporal::TempoMap> tm = _region->tempo_map ()) {
+		tempo = tm->tempo_at (timepos_t (0)).quarter_notes_per_minute ();
+	}
+
+	const samplepos_t start = _region->start ().samples ();
+	const samplepos_t stop  = start + _region->length ().samples ();
+	samplepos_t       p     = pos.samples ();
+
+	GdkModifierType state = GdkModifierType (0);
+	gdk_event_get_state (ev, &state);
+
+	double cell = 64;
+
+	if (tempo > 0 && !ArdourKeyboard::indicates_snap (state)) {
+		cell = 60. * _session->sample_rate () / tempo;
+		while (cell / samples_per_pixel < 8) {
+			cell *= 2;
+		}
+		for (int n = 0; n < 4 && cell / samples_per_pixel > 48; ++n) {
+			cell /= 2;
+		}
+		p = start + llrint (round ((p - start) / cell) * cell);
+		while (p < 0) {
+			p += llrint (cell);
+		}
+	}
+
+	if (end) {
+		p = std::max<samplepos_t> (p, start + llrint (cell));
+	} else if (p >= stop) {
+		p = std::max<samplepos_t> (0, stop - llrint (cell));
+	}
+
+	pos = timepos_t (p);
 }
 
 void
@@ -587,6 +672,10 @@ AudioClipEditor::canvas_allocate (Gtk::Allocation& alloc)
 	set_wave_heights ();
 
 	catch_pending_show_region ();
+
+	if (fit_pending) {
+		fit_clip ();
+	}
 
 	update_grid ();
 }
@@ -758,6 +847,11 @@ AudioClipEditor::maybe_update ()
 
 		playing_trigger = ref.box()->currently_playing ();
 
+		if (playing_trigger && playing_trigger != ref.trigger ()) {
+			/* Artesa: it is not this one that plays */
+			playing_trigger.reset ();
+		}
+
 		if (!playing_trigger) {
 
 			if (_drags->active() || !_track || !_track->triggerbox()) {
@@ -766,6 +860,8 @@ AudioClipEditor::maybe_update ()
 
 			if (_track->triggerbox()->record_enabled() == Recording) {
 				_playhead_cursor->set_position (data_capture_duration);
+			} else {
+				_playhead_cursor->set_position (_region ? _region->start().samples() : 0);
 			}
 
 			if (!_region) {
@@ -784,12 +880,12 @@ AudioClipEditor::maybe_update ()
 					 */
 					std::shared_ptr<ARDOUR::AudioTrigger> at (std::dynamic_pointer_cast<AudioTrigger> (playing_trigger));
 					if (at) {
-						const double f = playing_trigger->position_as_fraction ();
+						const double f = playing_trigger->clip_fraction ();
 						_playhead_cursor->set_position (r->start().samples() + (f * r->length().samples()));
 					}
 				}
 			} else {
-				_playhead_cursor->set_position (0);
+				_playhead_cursor->set_position (_region ? _region->start().samples() : 0);
 			}
 		}
 
@@ -842,7 +938,6 @@ AudioClipEditor::trigger_prop_change (PBD::PropertyChange const & what_changed)
 	EC_LOCAL_TEMPO_SCOPE;
 
 	if (what_changed.contains (Properties::region)) {
-		std::cerr << "TPC\n";
 		set_trigger (ref);
 	}
 }

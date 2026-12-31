@@ -68,6 +68,7 @@ public:
 	void _size_allocate (ArdourCanvas::Rect const&);
 
 	void on_trigger_changed (PBD::PropertyChange const& change);
+	void on_trigger_set ();
 
 	void selection_change ();
 

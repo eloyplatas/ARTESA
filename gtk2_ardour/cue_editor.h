@@ -118,6 +118,11 @@ class CueEditor : public EditingContext, public PBD::HistoryOwner
 	std::pair<Temporal::timepos_t,Temporal::timepos_t> get_context_extent() const;
 
 	void full_zoom_clicked();
+
+	/** Artesa: where the start or the end of a clip goes if it is dragged to @p pos (in the source) */
+	virtual void snap_clip_edge (Temporal::timepos_t& pos, GdkEvent const * ev, bool end) const {
+		snap_to_with_modifier (pos, ev, Temporal::RoundNearest, ARDOUR::SnapToGrid_Scaled, true);
+	}
 	void zoom_to_show (std::pair<Temporal::timepos_t,Temporal::timepos_t> const &);
 
 	bool ruler_event (GdkEvent*);
@@ -264,6 +269,7 @@ class CueEditor : public EditingContext, public PBD::HistoryOwner
 	Temporal::Beats count_in_to;
 
 	void count_in (Temporal::Beats);
+	void drop_count_in ();
 	void maybe_set_count_in ();
 	void show_count_in (std::string const &);
 	void hide_count_in ();
