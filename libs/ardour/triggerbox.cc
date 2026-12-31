@@ -2031,7 +2031,7 @@ AudioTrigger::set_region_in_worker_thread_internal (std::shared_ptr<Region> r, b
 
 	if (!r) {
 		data.reset ();
-		send_property_change (ARDOUR::Properties::region);
+		send_property_change (TriggerBox::all_trigger_props ()); /* with the region come its settings */
 		return 0;
 	}
 
@@ -2079,7 +2079,7 @@ AudioTrigger::set_region_in_worker_thread_internal (std::shared_ptr<Region> r, b
 	/* we've changed our internal values; we need to update our queued UIState or they will be lost when UIState is applied */
 	copy_to_ui_state ();
 
-	send_property_change (ARDOUR::Properties::region);
+	send_property_change (TriggerBox::all_trigger_props ()); /* with the region come its settings */
 
 	if (from_capture) {
 		box().RegionCaptured (this);
@@ -2978,6 +2978,7 @@ MIDITrigger::adjust_bounds (Temporal::timepos_t const & start, Temporal::timepos
 		const Temporal::Beats b (region_length.beats());
 		_follow_length = Temporal::BBT_Offset (0, b.get_beats(), b.get_ticks());
 		ui_state.follow_length = _follow_length;
+		send_property_change (Properties::follow_length);
 	}
 
 	data_length = region_length.beats();
@@ -3545,7 +3546,7 @@ MIDITrigger::set_region_in_worker_thread_from_capture (std::shared_ptr<Region> r
 
 	DEBUG_TRACE (DEBUG::Triggers, string_compose ("%1 loaded midi region, span is %2 rlen is  %3\n", name(), data_length, _region->length().beats().str()));
 
-	send_property_change (ARDOUR::Properties::region);
+	send_property_change (TriggerBox::all_trigger_props ()); /* with the region come its settings */
 
 	box().RegionCaptured (this);
 
@@ -3562,7 +3563,7 @@ MIDITrigger::set_region_in_worker_thread (std::shared_ptr<Region> r)
 		delete old;
 		_model.reset ();
 		set_name ("");
-		send_property_change (ARDOUR::Properties::region);
+		send_property_change (TriggerBox::all_trigger_props ()); /* with the region come its settings */
 		return 0;
 	}
 
@@ -3599,7 +3600,7 @@ MIDITrigger::set_region_in_worker_thread (std::shared_ptr<Region> r)
 
 	DEBUG_TRACE (DEBUG::Triggers, string_compose ("%1 loaded midi region, span is %2\n", name(), data_length));
 
-	send_property_change (ARDOUR::Properties::region);
+	send_property_change (TriggerBox::all_trigger_props ()); /* with the region come its settings */
 
 	return 0;
 }
@@ -4038,6 +4039,14 @@ MIDITrigger::midi_run (BufferSet& bufs, samplepos_t start_sample, samplepos_t en
 void
 Trigger::make_property_quarks ()
 {
+	/* Artesa: these only tell about changes, but without an ID of their own they are all the same
+	 * one: a new tempo looked like a new region, and emptied the clip editor */
+	Properties::tempo_meter.property_id = g_quark_from_static_string (X_("trigger-tempo-meter"));
+	Properties::patch_change.property_id = g_quark_from_static_string (X_("trigger-patch-change"));
+	Properties::channel_map.property_id = g_quark_from_static_string (X_("trigger-channel-map"));
+	Properties::used_channels.property_id = g_quark_from_static_string (X_("trigger-used-channels"));
+	Properties::region.property_id = g_quark_from_static_string (X_("trigger-region"));
+
 	Properties::running.property_id = g_quark_from_static_string (X_("running"));
 	DEBUG_TRACE (DEBUG::Properties, string_compose ("quark for running = %1\n", Properties::running.property_id));
 	Properties::follow_count.property_id = g_quark_from_static_string (X_("follow-count"));
@@ -4426,26 +4435,32 @@ TriggerBox::maybe_capture (BufferSet& bufs, samplepos_t start_sample, samplepos_
 		/* since _arm_info is set, we have been capturing for a slot,
 		   but now the slot is no longer armed.
 		*/
-		if (!ai->end_samples) {
-			/* we have just noticed that the slot has been
-			   disarmed, so now compute where the end of recording
-			   will be, if that has not already been determined (we
-			   are quantizating to the slot's own quantization
-			   setting here).
-			*/
-			Beats start_b;
-			Beats end_b;
-			BBT_Argument t_bbt;
-			Beats t_beats;
-			samplepos_t t_samples;
+		if (start_sample < ai->start_samples) {
+			/* Artesa: still in the count-in: changed their mind. Nothing to keep */
+			_arm_info = nullptr;
+			_record_state = Enabled;
+			RecEnableChanged (); /* EMIT SIGNAL */
+			return;
+		}
 
-			ai->slot->compute_quantized_transition (start_sample, now_beats, std::numeric_limits<Beats>::max(),
-			                                        t_bbt, t_beats, t_samples, tmap, ai->slot->quantization());
-			ai->end_samples = t_samples;
-			ai->end_beats = t_beats;
+		/* the slot has been disarmed, so now compute where the end of
+		 * recording will be (we are quantizating to the slot's own
+		 * quantization setting here). Artesa: that can be before the
+		 * end that was asked for at first
+		 */
+		BBT_Argument t_bbt;
+		Beats t_beats;
+		samplepos_t t_samples;
+
+		if (ai->slot->compute_quantized_transition (start_sample, now_beats, std::numeric_limits<Beats>::max(),
+		                                            t_bbt, t_beats, t_samples, tmap, ai->slot->quantization())) {
 			/* Always record slightly more than we need to allow for alignment adjustment */
-			ai->extra = _capture_offset + _playback_offset;
-			ai->end_samples += ai->extra;
+			const samplecnt_t extra = _capture_offset + _playback_offset;
+			if (!ai->end_samples || t_samples + extra < ai->end_samples) {
+				ai->end_beats   = t_beats;
+				ai->extra       = extra;
+				ai->end_samples = t_samples + extra;
+			}
 		}
 	}
 
@@ -4615,7 +4630,8 @@ TriggerBox::maybe_capture (BufferSet& bufs, samplepos_t start_sample, samplepos_
 	// std::cerr << "Captured " << nframes << " total " << ai->captured << " notes? " << capture_tracker.on() << std::endl;
 
 	if (_record_state == Recording) {
-		Captured (ai->captured); /* EMIT SIGNAL */
+		/* Artesa: without the count-in */
+		Captured (std::max<samplecnt_t> (0, ai->pre_start_samples + ai->captured - ai->start_samples)); /* EMIT SIGNAL */
 	}
 
 	if (reached_end || full) {

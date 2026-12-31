@@ -1799,11 +1799,8 @@ Pianoroll::trigger_prop_change (PBD::PropertyChange const & what_changed)
 	EC_LOCAL_TEMPO_SCOPE;
 
 	if (what_changed.contains (Properties::region)) {
-		clear_regions ();
-		unset_region ();
-		if (ref.trigger()) {
-			set_region (ref.trigger()->the_region());
-		}
+		/* Artesa: with its notes and all */
+		set_trigger (ref);
 	}
 }
 

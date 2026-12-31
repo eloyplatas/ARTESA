@@ -29,6 +29,7 @@
 #include "gtk2ardour-config.h"
 #endif
 
+#include <map>
 #include <cmath>
 #include <iostream>
 #include <set>
@@ -3264,6 +3265,38 @@ void
 ProcessorBox::setup_routing_feeds ()
 {
 	list<ProcessorEntry*> children = processor_display.children ();
+
+	/* Artesa: right after adding a track, the thread that connects its ports configures its
+	 * processors again while we are here. The maps of a plugin cannot be read while that
+	 * goes on (it crashed); foreach_processor() holds the lock that keeps it waiting.
+	 */
+	struct Maps {
+		ChanCount   sinks, sources, in, out;
+		uint32_t    count;
+		bool        thru, bypass;
+		ChanMapping input_map, output_map, thru_map;
+	};
+	std::map<Processor*, Maps> maps;
+
+	if (_route) {
+		_route->foreach_processor ([&maps] (std::weak_ptr<Processor> wp) {
+			std::shared_ptr<PluginInsert> pi = std::dynamic_pointer_cast<PluginInsert> (wp.lock ());
+			if (!pi) {
+				return;
+			}
+			Maps& m (maps[pi.get ()]);
+			m.sinks      = pi->natural_input_streams ();
+			m.sources    = pi->natural_output_streams ();
+			m.count      = pi->get_count ();
+			m.thru       = pi->has_midi_thru ();
+			m.bypass     = pi->has_midi_bypass ();
+			m.input_map  = pi->input_map ();
+			m.output_map = pi->output_map ();
+			m.thru_map   = pi->thru_map ();
+			pi->configured_io (m.in, m.out);
+		});
+	}
+
 	/* first set the i/o maps for every processor */
 	list<ProcessorEntry*>::iterator prev = children.begin();
 
@@ -3274,21 +3307,28 @@ ProcessorBox::setup_routing_feeds ()
 		list<ProcessorEntry*>::iterator next = i;
 		next++;
 
+		if (pi && maps.find (pi.get ()) == maps.end ()) {
+			/* just removed: there will be another redisplay */
+			prev = i;
+			continue;
+		}
+
 		if (pi) {
-			ChanCount sinks = pi->natural_input_streams ();
-			ChanCount sources = pi->natural_output_streams ();
-			uint32_t count = pi->get_count ();
-			ChanCount in, out;
-			pi->configured_io (in, out);
+			Maps const& m (maps[pi.get ()]);
+			ChanCount const sinks   = m.sinks;
+			ChanCount const sources = m.sources;
+			uint32_t const  count   = m.count;
+			ChanCount const in      = m.in;
+			ChanCount const out     = m.out;
 
 			ChanCount midi_thru;
 			ChanCount midi_bypass;
-			ChanMapping input_map (pi->input_map ());
-			if (pi->has_midi_thru ()) {
+			ChanMapping input_map (m.input_map);
+			if (m.thru) {
 				 midi_thru.set(DataType::MIDI, 1);
 				 input_map.set (DataType::MIDI, 0, 0);
 			}
-			if (pi->has_midi_bypass ()) {
+			if (m.bypass) {
 				 midi_bypass.set(DataType::MIDI, 1);
 			}
 
@@ -3300,17 +3340,17 @@ ProcessorBox::setup_routing_feeds ()
 					sinks * count + midi_thru,
 					sources * count + midi_bypass,
 					input_map,
-					pi->output_map (),
-					pi->thru_map ());
+					m.output_map,
+					m.thru_map);
 
 			if (next != children.end()) {
 				(*next)->routing_icon.set_fed_by (out, sources * count + midi_bypass,
-						pi->output_map (), pi->thru_map ());
+						m.output_map, m.thru_map);
 			}
 
 			if (prev != i) {
 				(*prev)->routing_icon.set_feeding (in, sinks * count + midi_thru,
-						pi->input_map (), pi->thru_map ());
+						m.input_map, m.thru_map);
 			}
 
 		} else {

@@ -2709,6 +2709,9 @@ MidiView::delete_selection()
 
 	apply_note_diff ();
 
+	/* the pointer was on one of them, and will not leave it any more */
+	_midi_context.set_note_highlight (NO_MIDI_NOTE);
+
 	hide_verbose_cursor ();
 	selection_changed ();
 }

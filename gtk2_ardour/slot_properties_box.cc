@@ -373,7 +373,9 @@ SlotPropertyTable::SlotPropertyTable ()
 
 	attach(*trigBox,        0,1, 0,1, Gtk::FILL, Gtk::SHRINK | Gtk::FILL);
 	attach(*eLaunchBox,     0,1, 1,2, Gtk::FILL, Gtk::SHRINK | Gtk::FILL);
-	attach(*eFollowBox,     0,1, 2,3, Gtk::FILL, Gtk::SHRINK | Gtk::FILL);
+	/* Artesa: at the side. The three of them in a column are higher than what is left of
+	 * most screens, and the last one was cut off */
+	attach(*eFollowBox,     1,2, 0,2, Gtk::FILL, Gtk::SHRINK | Gtk::FILL);
 
 	set_tooltip(_name_frame, _("Double-click to rename this clip"));
 	set_tooltip(_gain_spinner, _("Adjust audio gain (or MIDI velocity) for this slot"));

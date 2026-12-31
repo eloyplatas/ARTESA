@@ -39,6 +39,7 @@
 #include "ardour/region_factory.h"
 #include "ardour/session.h"
 #include "ardour/triggerbox.h"
+#include "ardour/utils.h"
 #include "midi++/parser.h"
 #include "temporal/tempo.h"
 using namespace ARDOUR; using namespace Temporal; using std::string; using std::vector;
@@ -174,6 +175,215 @@ recorded (Rig& r, int slot)
 {
 	for (int i = 0; i < 200 && !r[slot].the_region (); ++i) { g_usleep (10000); }
 	return (bool) r[slot].the_region ();
+}
+
+static bool
+sounds (vector<Rig::Span> const& s, size_t n, samplepos_t t, long i, long l)
+{
+	return s.size () > n && s[n].t == t && s[n].i == i && s[n].l == l;
+}
+
+/* what a loop is, and how it goes along with others */
+static void
+loops (int N)
+{
+	int const BAR = 96000, BEAT = 24000;
+	Rig a, m (true);
+
+	/* --- the tempo and the length of a loop */
+	struct { const char* name; double bpm; } names[] = {
+		{ "120bpm funk", 120 }, { "break_170 BPM", 170 }, { "Loop 93,5bpm", 93.5 }, { "a_128_bpm_x", 128 },
+		{ "x-174.00-BPM", 174 }, { "loop.120bpm", 120 }, { "bpm", -1 }, { "9bpm", -1 }, { "no tempo 120", -1 } };
+	bool ok = true;
+	for (auto& n : names) { ok = ok && tempo_from_name (n.name) == n.bpm; }
+	check (ok, "tempo written in the name");
+	ok = true;
+	int k = 0;
+	for (double bpm : { 90., 120., 145., 174. }) {
+		for (int beats : { 2, 4, 6, 12, 16, 20 }) {
+			char nm[40]; snprintf (nm, 40, "n%d %gbpm", ++k, bpm);
+			a[0].set_region (nullptr);
+			a.load (0, wav (nm, ramp (lrint (beats * 60 / bpm * SR))));
+			ok = ok && fabs (a.a (0)._beatcnt - beats) < 1e-3 && a[0].stretchable () && a[0].quantization () == BBT_Offset (1, 0, 0) && a[0].follow_action0 ().type == FollowAction::Again;
+		}
+	}
+	check (ok, "loops of 2 to 20 beats at 90 to 174 bpm are loops, with those beats");
+
+	/* --- a copy is another clip */
+	string const two = wav ("two 120bpm", ramp (2 * BAR)), one = wav ("one 120bpm", ramp (BAR));
+	a.load (0, two);
+	a.load (1, a[0].the_region ());
+	a[0].the_region ()->trim_end (timepos_t (a[0].the_region ()->position_sample () + BAR));
+	a.one (N);
+	check (a[1].the_region () != a[0].the_region () && a[1].the_region ()->length_samples () == 2 * BAR && fabs (a.a (0)._beatcnt - 4) < 1e-3, "trimming a clip does not touch its copy");
+	m.load (0, mid ("copy", { { 0, 900, 60, 0 }, { 960, 900, 62, 0 } }, 4));
+	m.load (1, m[0].the_region ());
+	check (m[0].the_region ()->source () != m[1].the_region ()->source (), "nor do the notes of a MIDI clip");
+
+	/* --- switching */
+	a.load (0, one); a.load (1, two); settings (a[0]); settings (a[1]);
+	a[1].set_quantization (BBT_Offset (4, 0, 0)); a[1].update_properties ();
+	a.reset ();
+	a[0].bang (); a.run (BAR / 2, N); a[1].bang (); a.run (6 * BAR, N);
+	auto s = a.spans ();
+	check (sounds (s, 3, 3 * BAR, 0, BAR) && sounds (s, 4, 4 * BAR, 0, 2 * BAR), "a short loop goes on until the next clip can start:%s", a.str (s, 5).c_str ());
+
+	settings (a[1]); a[0].set_legato (true); a[0].update_properties ();
+	a.reset ();
+	a[1].bang (); a.run (BAR + BEAT, N); a[0].bang (); a.run (3 * BAR, N);
+	s = a.spans ();
+	{
+		vector<Rig::Span> l; /* without the fade at the switch */
+		for (auto& x : s) { if (x.l > 200) { l.push_back (x); } }
+		check (l.size () == 3 && l[1].t - l[1].i == BAR && l[1].t - BAR - BEAT < N + 200 && l[2].t == 2 * BAR, "legato takes over at the same place:%s", a.str (l, 3).c_str ());
+	}
+	a[0].set_legato (false); settings (a[0]);
+
+	a[0].set_follow_count (3); a[0].update_properties ();
+	a.load (2, wav ("three 120bpm", ramp (3 * BEAT))); settings (a[2]); a[2].set_follow_count (3); a[2].update_properties ();
+	a.reset ();
+	a[2].bang (); a.run (2 * BAR, N);
+	s = a.spans ();
+	check (sounds (s, 1, 3 * BEAT, 0, 3 * BEAT) && sounds (s, 2, 6 * BEAT, 0, 2 * BEAT), "3 beats, 3 times: without gaps");
+	a[0].set_follow_count (1); settings (a[0]);
+
+	a[0].set_launch_style (Trigger::ReTrigger); a[0].update_properties ();
+	a.reset ();
+	a[0].bang (); a.run (BEAT, N); a[0].set_quantization (BBT_Offset (0, 2, 0)); a[0].bang (); a.run (2 * BAR, N);
+	s = a.spans ();
+	check (s.size () == 2 && s[0].l == BAR && s[1].t == BAR, "Retrigger goes on until its time comes:%s", a.str (s, 3).c_str ());
+	settings (a[0]);
+
+	a.reset ();
+	a[0].bang (); a.run (BAR / 2, N);
+	{
+		auto old = a[0].the_region ();
+		a.tb->set_from_path (0, two);
+		for (int i = 0; i < 200 && !a.tb->all_triggers[0]->replacement_ready (); ++i) { g_usleep (10000); }
+		a.run (BAR + BEAT, N);
+		check (a[0].the_region () != old && playing (a) == 0, "a file loaded over a loop that plays comes in when that goes round");
+	}
+
+	/* --- level */
+	a.reset ();
+	a.load (0, one); settings (a[0]);
+	a[0].set_velocity_effect (.5); a[0].update_properties ();
+	a.reset (); a[0].bang (.5); a.run (BEAT, N);
+	check (fabs (a.out[0][5000] / (5001 / 8388608.f) - .75) < 1e-3, "velocity sense 50 %%, velocity 50 %%: 75 %%");
+	a[0].set_velocity_effect (0);
+	{
+		auto ar = std::dynamic_pointer_cast<AudioRegion> (a[0].the_region ());
+		ar->set_scale_amplitude (.25);
+		a[0].update_properties ();
+		a.reset (); a[0].bang (); a.run (BEAT, N);
+		check (fabs (a.out[0][5000] / (5001 / 8388608.f) - .25) < 1e-3, "the gain of the region");
+	}
+
+	/* --- channels and programs */
+	m.load (0, mid ("chn", { { 0, 900, 60, 0 }, { 960, 900, 62, 2 } }, 4));
+	settings (m[0]); m[0].set_allow_patch_changes (true);
+	m.m (0).set_channel_map (0, 5); m.m (0).set_channel_map (2, 0);
+	m.reset (); m[0].bang (); m.run (BAR - 1000, N);
+	{
+		bool five = false, first = false, prog = false;
+		for (auto& e : m.ev) { five = five || (e.a == 0x95 && e.b == 60); first = first || (e.a == 0x90 && e.b == 62); prog = prog || (e.a & 0xf0) == 0xc0; }
+		check (five && first && !prog, "channel map, also to channel 1; and no programs that nobody asked for");
+	}
+
+	/* --- recording: change of mind */
+	a[5].set_region (nullptr);
+	a.tb->_capture_offset = 0;
+	a.reset ();
+	arm (a, 5, BBT_Offset (1, 0, 0));
+	a.run (BEAT, N); a[5].disarm (); a.run (5 * BAR, N); g_usleep (200000);
+	check (!a[5].playable () && !a.tb->_arm_info.load (), "the count-in can be called off");
+	a.reset ();
+	arm (a, 5, BBT_Offset (8, 0, 0));
+	samplepos_t st = a.tb->_the_arm_info.start_samples;
+	a.run (st + BAR + BEAT, N); a[5].disarm (); a.run (st + 3 * BAR, N);
+	check (recorded (a, 5) && a[5].the_region ()->length_samples () == 2 * BAR, "8 bars asked for, stopped in the second one: 2");
+	a[6].set_region (nullptr);
+	a.reset ();
+	arm (a, 6, BBT_Offset (2, 0, 0));
+	st = a.tb->_the_arm_info.start_samples;
+	a.run (st + BEAT, N); a.load (6, one); a.run (st + 4 * BAR, N);
+	check (a[6].the_region ()->length_samples () == BAR && !a.tb->_arm_info.load (), "a file loaded into the slot that records");
+
+	/* --- the arrangement */
+	{
+		settings (a[1]); settings (a[0]);
+		a.tb->_playback_offset = 0;
+		ClipRecord r1 (a.tb.get (), 1, 0, 0, 1), r2 (a.tb.get (), 1, 3 * BAR, 2 * BAR, .5);
+		TriggerBox::clip_records.write (&r1, 1); TriggerBox::clip_records.write (&r2, 1);
+		S->_transport_sample = 4 * BAR;
+		ArtesaClips::flush_clip_recording (*S);
+		std::map<samplepos_t, std::shared_ptr<Region> > rs;
+		a.tr->playlist ()->foreach_region ([&] (std::shared_ptr<Region> x) { rs[x->position_sample ()] = x; });
+		auto half = std::dynamic_pointer_cast<AudioRegion> (rs[3 * BAR]);
+		check (rs.size () == 3 && rs[0]->length_samples () == 2 * BAR && rs[2 * BAR] && rs[2 * BAR]->length_samples () == BAR && half && half->start_sample () == BAR && fabs (half->scale_amplitude () - .5) < 1e-3, "clips recorded to the arrangement: legato and velocity");
+	}
+
+	/* --- meters */
+	auto mp = TempoMap::write_copy ();
+	mp->set_meter (Meter (7, 8), BBT_Argument (Temporal::BBT_Time (3, 1, 0)));
+	mp->set_meter (Meter (3, 4), BBT_Argument (Temporal::BBT_Time (5, 1, 0)));
+	TempoMap::update (mp); TempoMap::fetch ();
+	a.load (3, wav ("hit", ramp (3000))); settings (a[3]);
+	a[3].set_follow_action0 (FollowAction (FollowAction::None));
+	ok = true;
+	for (int bars : { 1, 2, 4 }) {
+		a[3].set_quantization (BBT_Offset (bars, 0, 0)); a[3].update_properties ();
+		for (samplepos_t from : { 1000L, 193000L, 290000L, 365000L, 440000L }) {
+			a.reset (from); a[3].bang (); a.run (from + 9 * BAR, N);
+			s = a.spans ();
+			if (s.empty ()) { ok = false; continue; }
+			auto b = TempoMap::use ()->bbt_at (timepos_t (s[0].t));
+			ok = ok && b.beats == 1 && b.ticks < 3 && (b.bars - 1) % bars == 0;
+		}
+	}
+	check (ok, "clips start on the bar after meter changes");
+	m.load (0, mid ("four", { { 0, 400, 60, 0 }, { 960, 400, 61, 0 }, { 1920, 400, 62, 0 }, { 2880, 400, 63, 0 } }, 4));
+	settings (m[0]);
+	m.reset (2 * BAR); m[0].bang (); m.run (8 * BAR, N);
+	samplepos_t last = 0; int n = 0; ok = true;
+	for (auto& e : m.ev) { if ((e.a & 0xf0) == 0x90 && e.c) { ok = ok && (!last || labs (e.t - last - BEAT) < 30); last = e.t; ++n; } }
+	check (ok && n > 18, "4 beats are 4 beats in 7/8, too: %d notes", n);
+	set_tempo (120);
+}
+
+/* anything at any time: launch, stop, load, copy, clear, trim, edit, record, change settings and tempo.
+ * No note may stay on, and nothing may crash. More of it with SEED=... STEPS=... */
+static void
+random_use (int N)
+{
+	int const BAR = 96000;
+	Rig a, m (true);
+	vector<string> aw, mw;
+	for (int i = 0; i < 6; ++i) { aw.push_back (wav ("f" + std::to_string (i) + (i % 2 ? " 120bpm" : ""), ramp (i == 3 ? 24000 : i == 4 ? 72000 : BAR * (1 + i % 2)))); vector<std::array<int, 4>> n; for (int k = 0; k < 4 * (1 + i % 3); ++k) n.push_back ({ k * 960 + 40 * i, 700 + 60 * i, 60 + k, i % 3 }); mw.push_back (mid ("f" + std::to_string (i), n, 4 * (1 + i % 3))); a.load (i, aw[i]); m.load (i, mw[i]); }
+	std::mt19937 g (getenv ("SEED") ? atoi (getenv ("SEED")) : 1); auto R = [&] (int n) { return (int) (g () % n); }; long ops = 0; int worst = 0; BBT_Offset qs[] = { BBT_Offset (1, 0, 0), BBT_Offset (0, 1, 0), BBT_Offset (0, 0, 480), BBT_Offset (-1, 0, 0), BBT_Offset (2, 0, 0) };
+	std::map<int, int> on; size_t seen = 0; int hung = 0, junk = 0, loads = 0, recs = 0, steps = getenv ("STEPS") ? atoi (getenv ("STEPS")) : 500; float peak = 0;
+	a.input = [] (int, samplepos_t t) { return (t % 1000) / 8388608.f; };
+	for (int step = 0; step < steps; ++step) { Rig& r = R (2) ? a : m; int n = R (8); Trigger& t = r[n]; ++ops; int op = R (30); string& path = (&r == &a ? aw : mw)[R (6)];
+		switch (op) { case 0: case 1: case 2: case 3: t.bang (R (100) / 100.f); break; case 4: t.unbang (); break; case 5: r.tb->stop_all_quantized (); break; case 6: if (!R (3)) r.tb->stop_all_immediately (); break; case 7: t.set_launch_style ((Trigger::LaunchStyle) R (5)); break; case 8: t.set_quantization (qs[R (5)]); break; case 9: t.set_follow_count (1 + R (3)); break; case 10: t.set_follow_action0 (FollowAction ((FollowAction::Type) R (8), R (2) ? FollowAction::Targets () : FollowAction::Targets (R (256)))); break; case 11: t.set_use_follow_length (R (2)); t.set_follow_length (BBT_Offset (0, 1 + R (7), 0)); break; case 12: t.set_stretchable (R (2)); break; case 13: r.tb->bang_trigger_at (n, 1); break;
+			case 14: if (!R (4)) { set_tempo (70 + R (110), R (4) ? 4 : 3); a.tb->tempo_map_changed (); m.tb->tempo_map_changed (); } break;
+			case 15: if (t.the_region () && !R (2)) { auto g2 = t.the_region (); long l = 6000 + R (180000); if (&r == &a) { l = std::min<long> (l, g2->source (0)->length ().samples () - g2->start_sample ()); if (l > 100) g2->trim_end (timepos_t (g2->position_sample () + l)); } else g2->trim_end (timepos_t (g2->position ().beats () + Beats::ticks (480 + R (12000)))); } break;
+			case 16: if (t.the_region ()) { auto g2 = t.the_region (); if (&r == &a) g2->trim_front (timepos_t (std::max<samplepos_t> (0, g2->position_sample () + R (20000) - 10000))); } break;
+			case 17: t.set_legato (R (2)); break; case 18: t.set_velocity_effect (R (100) / 100.f); break; case 19: t.set_gain (R (200) / 100.f); break;
+			case 20: r.tb->set_from_path (n, path); ++loads; break; case 21: t.set_region (nullptr); break;
+			case 22: { int k = R (8); if (r[k].the_region ()) { auto st = std::make_shared<Trigger::UIState> (); r[k].get_ui_state (*st); auto reg = r[k].the_region (); r.tb->enqueue_trigger_state_for_region (reg, st); r.tb->set_from_selection (n, reg); ++loads; } break; }
+			case 23: if (&r == &a) { AudioTrigger& at = a.a (n); if (!at.active ()) at.set_stretch_mode ((Trigger::StretchMode) R (3)); if (at.the_region () && !at.active ()) at.set_segment_beatcnt (1 + R (16)); } else { if (R (2)) m.m (n).set_channel_map (R (3), R (16)); else m.m (n).unset_channel_map (R (3)); } break;
+			case 24: if (&r == &m && t.the_region ()) { auto mm = std::dynamic_pointer_cast<MidiRegion> (t.the_region ())->model (); if (mm && mm->notes ().size () > 1) { auto* c = mm->new_note_diff_command ("x"); auto it = mm->notes ().begin (); std::advance (it, R (mm->notes ().size ())); if (R (2)) c->remove (*it); else { c->change (*it, MidiModel::NoteDiffCommand::Length, Beats::ticks (100 + R (4000))); } (*c) (); delete c; } } break;
+			case 25: if (!t.playable () && !r.tb->_arm_info.load ()) { r.tb->_capture_offset = R (2) * 600; r.tb->set_record_enabled (true); t.arm (R (3) ? BBT_Offset (1 + R (2), 0, 0) : Trigger::until_stopped ()); ++recs; } break;
+			case 26: if (R (2)) for (auto& x : r.tb->all_triggers) if (x->armed ()) x->disarm (); break; case 27: r.tb->set_record_enabled (R (2)); break;
+			case 28: { XMLNode& x = r.tb->get_state (); delete &x; break; }
+			case 29: if (!R (3)) { a.speed = m.speed = 0; for (int k = 0; k < 3; ++k) { a.one (N); m.one (N); } a.tb->realtime_handle_transport_stopped (); m.tb->realtime_handle_transport_stopped (); samplepos_t p = R (3) ? a.pos : R (100) * 9600; a.pos = m.pos = p; for (int k = 0; k < 3; ++k) { a.one (N); m.one (N); } a.speed = m.speed = 1; a.one (N); m.one (N); while (a.pos != m.pos) (a.pos < m.pos ? a : m).one (N); } break; }
+		int k = 1 + R (60); while (k--) { a.one (N); m.one (N); } for (auto& o : a.out) { for (float x : o) { if (!std::isfinite (x)) junk = 1; peak = std::max (peak, fabsf (x)); } o.clear (); }
+		for (; seen < m.ev.size (); ++seen) { auto& e = m.ev[seen]; int key = (e.a & 15) * 128 + e.b; if ((e.a & 0xf0) == 0x90 && e.c) on[key] = 1; else if ((e.a & 0xf0) == 0x80 || (e.a & 0xf0) == 0x90) on[key] = 0; if (e.b > 127 || e.c > 127) ++junk; }
+		if (!m.tb->_currently_playing) for (auto& p : on) if (p.second) { ++hung; if (hung < 4) printf ("  hung note %d ch %d after op %d (step %d, %s)\n", p.first % 128, p.first / 128, op, step, &r == &a ? "audio" : "midi"); p.second = 0; }
+		m.ev.clear (); seen = 0; S->_transport_sample = 0; }
+	for (int i = 0; i < 8; ++i) if (a[i].playable () && !a[i].the_region ()) g_usleep (300000);
+	int na = 0, nm = 0; for (auto& t : a.tb->all_triggers) na += t->playable (); for (auto& t : m.tb->all_triggers) nm += t->playable (); check (a.tb->_active_slots == na && m.tb->_active_slots == nm, "slots counted %d %d, real %d %d", a.tb->_active_slots.load (), m.tb->_active_slots.load (), na, nm);
+	check (!hung && !junk && peak < 4, "%ld operations, %d loads, %d recordings: hung notes %d, junk %d, peak %.2f", ops, loads, recs, hung, junk, peak);
 }
 
 int
@@ -372,6 +582,9 @@ main (int argc, char** argv)
 		double const w = late (m, BAR, 60, c);
 		check (c >= 9 && fabs (w) < 1, "MIDI, recorded with latency: %d passes, at most %.2f ms off", c, w);
 	}
+
+	loops (N);
+	random_use (N);
 
 	/* --- controllers */
 	E->set_session (S);

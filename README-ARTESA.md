@@ -131,7 +131,19 @@ Además de lo que trae Ardour, la página Cue de Artesa tiene:
   come el ataque con búferes pequeños; el último clip que se lanza es el que entra, y *Stop* anula también
   el que espera; *Repeat* y *Gate* repiten bien en cualquier cuantización; al grabar en una casilla, los
   canales quedan alineados y caben los compases pedidos (*hasta parar*, el último compás que quepa en
-  `max-audio-clip-duration`, 120 s con la cuenta atrás). Se prueba con
+  `max-audio-clip-duration`, 120 s con la cuenta atrás), y el clip entra en bucle sin silencio.
+  - *Tempo y duración:* si el nombre lleva el tempo («break 174bpm»), manda ese, con cualquier número de
+    pulsos; los loops de más de 140 BPM ya no se toman por golpes sueltos.
+  - *Copias:* un clip copiado a otra casilla, o llevado desde la línea de tiempo, es independiente.
+  - *Lanzamiento:* *Legato* entra en el mismo punto en audio y MIDI; la cuantización por compases aguanta los
+    cambios de compás; un loop corto sigue sonando mientras espera a otro con cuantización más larga; lo que
+    se carga sobre un clip que suena entra al acabar la vuelta.
+  - *MIDI:* un clip no envía programas que nadie ha pedido, el mapa de canales funciona también hacia el canal 1,
+    y editar mientras suena no deja notas colgadas.
+  - *Ventana Cue:* los extremos del clip se ajustan a los pulsos, el editor abre mostrando el clip entero,
+    las opciones de seguimiento caben en pantalla y vaciar varias casillas pide confirmación.
+
+  Se prueba con
   `libs/ardour/test/artesa_clips_test.sh`, que mide el motor muestra a muestra con búferes de 64, 256 y 1024.
 - **Separar stems de un clip:** clic derecho en un clip de audio → *Separate Stems…*. Los stems se
   colocan en la misma fila, en pistas nuevas agrupadas, con los ajustes de lanzamiento del clip

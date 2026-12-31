@@ -249,11 +249,13 @@ AudioTriggerPropertiesBox::on_trigger_changed (const PBD::PropertyChange& pc)
 
 		ArdourWidgets::set_tooltip (_abpm_label, string_compose (_("Clip Tempo, used for stretching. Estimated tempo (from file) was: %1"), trigger->estimated_tempo ()));
 
-		int beats = round(at->segment_beatcnt());
+		/* Artesa: do not say 2 if it is 2.25 */
+		const double beats = at->segment_beatcnt();
 
+		_beat_spinner.set_digits (fabs (beats - round (beats)) < 0.005 ? 0 : 2);
 		_beat_adjustment.set_value(beats);
 
-		sprintf(buf, "%3.2f(4/4) - %3.2f(3/4)", (double)beats/4.0, (double)beats/3.0);
+		sprintf(buf, "%3.2f(4/4) - %3.2f(3/4)", beats/4.0, beats/3.0);
 		_bars_display.set_text(buf);
 	}
 

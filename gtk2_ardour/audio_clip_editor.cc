@@ -635,7 +635,7 @@ AudioClipEditor::snap_clip_edge (timepos_t& pos, GdkEvent const * ev, bool end) 
 		while (cell / samples_per_pixel < 8) {
 			cell *= 2;
 		}
-		for (int n = 0; n < 4 && cell / samples_per_pixel > 48; ++n) {
+		for (int n = 0; n < 4 && cell / samples_per_pixel > 160; ++n) {
 			cell /= 2;
 		}
 		p = start + llrint (round ((p - start) / cell) * cell);
@@ -717,8 +717,10 @@ AudioClipEditor::set_waveform_colors ()
 
 	Gtkmm2ext::Color clip    = UIConfiguration::instance ().color ("clipped waveform");
 	Gtkmm2ext::Color zero    = UIConfiguration::instance ().color ("zero line");
-	Gtkmm2ext::Color fill    = UIConfiguration::instance ().color ("waveform fill");
-	Gtkmm2ext::Color outline = UIConfiguration::instance ().color ("waveform outline");
+	/* Artesa: the usual colors are for a region of the color of its track; here they
+	 * are black on dark gray */
+	Gtkmm2ext::Color fill    = UIConfiguration::instance ().color ("neutral:midground");
+	Gtkmm2ext::Color outline = UIConfiguration::instance ().color ("neutral:foreground");
 
 	for (auto& wave : waves) {
 		wave->set_fill_color (fill);

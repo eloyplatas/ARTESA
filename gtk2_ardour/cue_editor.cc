@@ -16,6 +16,10 @@
  * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
  */
 
+#include <ytkmm/alignment.h>
+#include <ytkmm/scrolledwindow.h>
+#include <ytkmm/viewport.h>
+
 #include "ytkmm/scrollbar.h"
 
 #include "widgets/ardour_icon.h"
@@ -543,7 +547,19 @@ CueEditor::build_upper_toolbar ()
 	toolbar_right->pack_start (zoom_focus_selector, false, false);
 
 	toolbar_outer->pack_end (*toolbar_right, false, false);
-	_toolbox.pack_start (*toolbar_outer, false, false); // VBox
+
+	/* Artesa: the tools of the MIDI editor need more than 1300 pixels, and with the panels at
+	 * its side the window got wider than the screen. If there is not enough room, scroll */
+	Gtk::ScrolledWindow* toolbar_scroller = manage (new Gtk::ScrolledWindow);
+	toolbar_scroller->set_policy (Gtk::POLICY_AUTOMATIC, Gtk::POLICY_NEVER);
+	toolbar_scroller->set_shadow_type (Gtk::SHADOW_NONE);
+	Gtk::Alignment* toolbar_align = manage (new Gtk::Alignment (0, 0.5, 1, 0));
+	toolbar_align->add (*toolbar_outer);
+	toolbar_scroller->add (*toolbar_align);
+	if (Gtk::Viewport* vp = dynamic_cast<Gtk::Viewport*> (toolbar_scroller->get_child ())) {
+		vp->set_shadow_type (Gtk::SHADOW_NONE);
+	}
+	_toolbox.pack_start (*toolbar_scroller, false, false); // VBox
 
 	_hpacker.pack_start (_toolbox, true, true);
 
@@ -1361,9 +1377,12 @@ CueEditor::set_trigger (TriggerReference& tref)
 {
 	EC_LOCAL_TEMPO_SCOPE;
 
+	/* Artesa: it can be our own one, that unset_trigger() empties */
+	const TriggerReference tr (tref);
+
 	unset_trigger ();
 
-	ref = tref;
+	ref = tr;
 
 	TriggerPtr trigger (ref.trigger());
 
@@ -1423,6 +1442,11 @@ CueEditor::set_trigger (TriggerReference& tref)
 	}
 
 	setup_record_blink ();
+
+	if (!_region) {
+		/* Artesa: there is a playhead while recording into an empty slot, too */
+		_update_connection = Timers::super_rapid_connect (sigc::mem_fun (*this, &CueEditor::maybe_update));
+	}
 }
 
 /** Artesa: another clip was put in the slot that is shown here: do not go on
