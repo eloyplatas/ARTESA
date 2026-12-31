@@ -256,6 +256,28 @@ UndoHistory::add (UndoTransaction* const ut)
 }
 
 void
+UndoHistory::exchange (UndoHistory& other)
+{
+	/* each of them tells its history when it goes away */
+	drop_connections ();
+	other.drop_connections ();
+
+	UndoList.swap (other.UndoList);
+	RedoList.swap (other.RedoList);
+
+	for (UndoHistory* h : { this, &other }) {
+		for (std::list<UndoTransaction*>* l : { &h->UndoList, &h->RedoList }) {
+			for (auto const & ut : *l) {
+				ut->DropReferences.connect_same_thread (*h, std::bind (&UndoHistory::remove, h, ut));
+			}
+		}
+	}
+
+	Changed (); /* EMIT SIGNAL */
+	other.Changed (); /* EMIT SIGNAL */
+}
+
+void
 UndoHistory::remove (UndoTransaction* const ut)
 {
 	if (_clearing) {

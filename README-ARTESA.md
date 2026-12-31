@@ -116,10 +116,11 @@ Además de lo que trae Ardour, la página Cue de Artesa tiene:
 - **32 escenas** (Ardour tiene 16): de la A a la Z y de la AA a la AF. Las sesiones guardadas con
   16 se abren con el resto de filas vacías.
 - **Tempo y compás por escena:** clic derecho en el botón de una escena → *Scene Tempo and
-  Meter…*. Al lanzar la escena (con el ratón, un controlador o MCP), el tempo y el compás que
-  rigen en la posición del cursor pasan a esos valores, como el tempo de escena de Live. Los
-  marcadores Cue de la línea de tiempo no lo aplican: ahí manda el mapa de tempo. El tooltip del
-  botón muestra el tempo y el compás de la escena.
+  Meter…*. Al lanzar la escena (con el ratón, un controlador o MCP), el tempo y el compás
+  cambian **donde entran sus clips**, y no antes: lo que suena sigue en su sitio hasta ahí. El cambio
+  queda en el mapa de tempo; si se vuelve atrás y se lanza otra escena, los que venían después se
+  quitan. Los marcadores Cue de una escena con tempo ponen el suyo en el mapa, y se mueven o se borran con
+  el marcador (con *Play Cues* apagado, no). El tooltip del botón muestra el tempo y el compás.
 - **Grabar los clips en el arreglo:** botón *Rec Clips* en la barra de transporte (junto a *Rec
   Cues*, si están visibles los controles de Cue) o *Transport → Record Clips to Arrangement*. Con
   la sesión grabando, lo que suena en cada pista desde la página Cue queda anotado y, al parar el
@@ -141,7 +142,14 @@ Además de lo que trae Ardour, la página Cue de Artesa tiene:
   - *MIDI:* un clip no envía programas que nadie ha pedido, el mapa de canales funciona también hacia el canal 1,
     y editar mientras suena no deja notas colgadas.
   - *Ventana Cue:* los extremos del clip se ajustan a los pulsos, el editor abre mostrando el clip entero,
-    las opciones de seguimiento caben en pantalla y vaciar varias casillas pide confirmación.
+    las opciones de seguimiento caben en pantalla y vaciar varias casillas pide confirmación. Lo que se hace a
+    un clip se puede deshacer al volver a seleccionarlo.
+  - *Tempo y bucle:* si se cambia el tempo mientras suenan clips, siguen a compás; los clips MIDI que no caben en
+    el bucle del transporte dan la vuelta como los de audio.
+  - *Escenas:* un clip con *Legato* espera a su escena, y los de *Toggle*, *Gate* y *Repeat* ya no se paran al
+    lanzarla con el transporte parado y latencia.
+  - *Pistas:* los pads aprendidos por MIDI van con su pista, y los clips de una pista duplicada son suyos.
+  - *Rec Clips* pone en el arreglo lo que sonó, aunque la casilla haya cambiado, y sigue los cambios de tempo.
 
   Se prueba con
   `libs/ardour/test/artesa_clips_test.sh`, que mide el motor muestra a muestra con búferes de 64, 256 y 1024.

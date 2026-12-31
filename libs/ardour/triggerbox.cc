@@ -21,6 +21,8 @@
 #include <fstream>
 #include <cstdlib>
 #include <memory>
+#include <mutex>
+#include <set>
 #include <sstream>
 #include <vector>
 
@@ -277,7 +279,6 @@ Trigger::Trigger (uint32_t n, TriggerBox& b)
 	, _pending (nullptr)
 	, last_property_generation (0)
 	, pending_swap (nullptr)
-	, old_pending_swap (nullptr)
 {
 	add_property (_launch_style);
 	add_property (_follow_action0);
@@ -305,6 +306,27 @@ std::shared_ptr<TriggerBox>
 Trigger::boxptr() const
 {
 	return _box.shared_from_this();
+}
+
+/** Artesa: regions and notes tell their triggers about changes, in the thread that makes them. The
+ * worker can be deleting that trigger at the same time. Not used by the process thread. */
+static std::recursive_mutex signal_lock;
+static std::set<Trigger const *> listening;
+
+static void
+stop_listening (Trigger const * t)
+{
+	std::lock_guard<std::recursive_mutex> lm (signal_lock);
+	listening.erase (t);
+}
+
+template<typename Fn> static void
+if_listening (Trigger const * t, Fn fn)
+{
+	std::lock_guard<std::recursive_mutex> lm (signal_lock);
+	if (listening.count (t)) {
+		fn ();
+	}
 }
 
 void
@@ -531,8 +553,13 @@ Trigger::set_pending (Trigger* t)
 {
 	Trigger* old = _pending.exchange (t);
 	if (old && old != MagicClearPointerValue) {
-		/* new pending trigger set before existing pending trigger was used */
-		delete old;
+		/* new pending trigger set before existing pending trigger was used.
+		 * Artesa: the worker may be looking at it (::own_region()) */
+		if (TriggerBox::worker) {
+			request_trigger_delete (old);
+		} else {
+			delete old;
+		}
 	}
 }
 
@@ -696,9 +723,31 @@ Trigger::get_state () const
 	 * properties could be overwritten
 	 */
 
-	for (auto const & [id,prop] : *_properties) {
-		prop->get_value (*node);
-	}
+	/* Artesa: what the user has set, also if the clip plays and only picks it up on the
+	 * next pass */
+
+#define SAVE_PROPERTY(name,type) PBD::Property<type> (Properties::name, name ()).get_value (*node)
+
+	SAVE_PROPERTY (launch_style, LaunchStyle);
+	SAVE_PROPERTY (follow_action0, FollowAction);
+	SAVE_PROPERTY (follow_action1, FollowAction);
+	SAVE_PROPERTY (follow_action_probability, int);
+	SAVE_PROPERTY (follow_count, uint32_t);
+	SAVE_PROPERTY (quantization, Temporal::BBT_Offset);
+	SAVE_PROPERTY (follow_length, Temporal::BBT_Offset);
+	SAVE_PROPERTY (capture_duration, Temporal::BBT_Offset);
+	SAVE_PROPERTY (use_follow_length, bool);
+	SAVE_PROPERTY (legato, bool);
+	SAVE_PROPERTY (gain, gain_t);
+	SAVE_PROPERTY (velocity_effect, float);
+	SAVE_PROPERTY (stretchable, bool);
+	SAVE_PROPERTY (cue_isolated, bool);
+	SAVE_PROPERTY (allow_patch_changes, bool);
+	PBD::Property<StretchMode> (Properties::stretch_mode, ui_state.stretch_mode).get_value (*node);
+	SAVE_PROPERTY (name, std::string);
+	SAVE_PROPERTY (color, color_t);
+
+#undef SAVE_PROPERTY
 
 	node->set_property (X_("index"), _index);
 
@@ -725,6 +774,22 @@ Trigger::set_state (const XMLNode& node, int version)
 	std::shared_ptr<Region> r = RegionFactory::region_by_id (rid);
 
 	if (r) {
+		if (_box.session().loading ()) {
+			/* Artesa: saved after duplicating a track, when both had the same region */
+			if (_box.region_is_in_a_loaded_slot (r)) {
+				try {
+					std::shared_ptr<Region> copy = RegionFactory::create (r, true, r->data_type () == DataType::MIDI);
+					if (copy) {
+						copy->set_name (r->name ());
+						r = copy;
+					}
+				} catch (...) {
+				}
+			}
+		} else {
+			/* a copy of a track: its clips are its own, too */
+			r = _box.own_region (_index, r);
+		}
 		set_region (r, false);  //this results in a call to estimate_tempo()
 	}
 
@@ -795,7 +860,11 @@ Trigger::set_region_internal (std::shared_ptr<Region> r)
 	}
 
 	if (_region) {
-		_region->PropertyChanged.connect_same_thread (region_connection, std::bind (&Trigger::region_property_change, this, _1));
+		{
+			std::lock_guard<std::recursive_mutex> lm (signal_lock);
+			listening.insert (this);
+		}
+		_region->PropertyChanged.connect_same_thread (region_connection, [this] (PropertyChange const & pc) { if_listening (this, [&] () { region_property_change (pc); }); });
 	}
 }
 
@@ -840,15 +909,21 @@ Trigger::bounds_changed (Temporal::timepos_t const & start, Temporal::timepos_t 
 	/* And set it. RT thread will find this and do what needs to be done */
 
 	DEBUG_TRACE (DEBUG::Triggers, string_compose ("%1/%2 pushed pending swap @ %3 for bounds change\n", _box.order(), index(), pending));
-	pending_swap.store (pending);
+	push_pending_swap (pending);
+}
 
-	/* Clean up a previous RT midi buffer swap (if there is one) */
+void
+Trigger::push_pending_swap (PendingSwap* p)
+{
+	/* one trim changes several properties, and each of them gets here. If the process thread
+	 * did not need the last one yet, it never will */
+	delete pending_swap.exchange (p);
+}
 
-	PendingSwap* old = old_pending_swap.exchange (nullptr);
-
-	if (old) {
-		delete old;
-	}
+Trigger::~Trigger ()
+{
+	push_pending_swap (nullptr);
+	set_pending (nullptr);
 }
 
 timepos_t
@@ -989,6 +1064,29 @@ Trigger::place_at (Temporal::Beats const & origin, samplepos_t now)
 	Temporal::Beats elen;
 
 	while (true) {
+
+		if (from < Temporal::Beats ()) {
+
+			/* The transport loop starts near zero, and this began to play before that. There
+			 * is no tempo map there: see how long it would be from zero on, and move it. */
+
+			transition_beats   = Temporal::Beats ();
+			transition_samples = 0;
+			compute_end (tmap, tmap->bbt_at (Temporal::Beats ()), 0, elen);
+
+			const Temporal::Beats len = last_end ();
+
+			if (len <= Temporal::Beats ()) {
+				return false;
+			}
+			if (from + len <= now_beats) {
+				from += len;
+				continue;
+			}
+			loop_wrapped (tmap->sample_at (-from), -from);
+			break;
+		}
+
 		transition_beats   = from;
 		transition_samples = std::min (now, tmap->sample_at (from));
 		compute_end (tmap, tmap->bbt_at (from), transition_samples, elen);
@@ -1006,6 +1104,47 @@ Trigger::place_at (Temporal::Beats const & origin, samplepos_t now)
 	_playout = false;
 	skip_to (now, now_beats);
 	return true;
+}
+
+void
+Trigger::tempo_map_changed (BufferSet& bufs, samplepos_t now)
+{
+	/* the tempo before this point is another one: we are at another beat now. Be where we
+	 * would be if it had always been so, in time with the bars and with the other tracks */
+
+	if (!active () || !pass_in_beats ()) {
+		return;
+	}
+
+	const Temporal::Beats now_beats = Temporal::TempoMap::use()->quarters_at_sample (now);
+	const Temporal::Beats len       = last_end () - transition_beats;
+	Temporal::Beats       origin (transition_beats);
+
+	if (len <= Temporal::Beats ()) {
+		return;
+	}
+	while (origin > now_beats) {
+		origin -= len;
+	}
+
+	cut_notes (bufs, 0);
+	place_at (origin, now);
+}
+
+void
+Trigger::loop_wrapped (samplecnt_t samples, Temporal::Beats const & beats)
+{
+	transition_samples -= samples;
+	transition_beats   -= beats;
+	_transition_bbt     = Temporal::TempoMap::use()->bbt_at (std::max (transition_beats, Temporal::Beats ()));
+}
+
+void
+AudioTrigger::loop_wrapped (samplecnt_t samples, Temporal::Beats const & beats)
+{
+	/* the rest is up to ::follow_tempo() */
+	Trigger::loop_wrapped (samples, beats);
+	expected_end_sample -= samples;
 }
 
 void
@@ -1685,6 +1824,16 @@ AudioTrigger::AudioData::~AudioData ()
 }
 
 void
+AudioTrigger::AudioData::exchange (AudioTrigger::AudioData& other)
+{
+	/* Artesa: frees nothing, for the process thread */
+	swap (other);
+	std::swap (_length, other._length);
+	std::swap (capacity, other.capacity);
+	read_offset = other.read_offset = 0;
+}
+
+void
 AudioTrigger::AudioData::alloc (samplecnt_t cnt, uint32_t nchans)
 {
 	drop ();
@@ -1734,6 +1883,7 @@ AudioTrigger::AudioTrigger (uint32_t n, TriggerBox& b)
 
 AudioTrigger::~AudioTrigger ()
 {
+	stop_listening (this);
 	data.drop ();
 	delete _stretcher;
 }
@@ -1861,6 +2011,12 @@ AudioTrigger::skip_to (samplepos_t now, Temporal::Beats const & now_beats)
 		read_index = llrint (data_length() * (Temporal::DoubleableBeats (now_beats - transition_beats).to_double() / _beatcnt));
 	} else {
 		read_index = process_index;
+	}
+
+	if (transition_beats < Temporal::Beats ()) {
+		/* see ::place_at(): the end was counted from zero */
+		_end_beats = Temporal::TempoMap::use()->quarters_at_sample (now + final_process_index - process_index);
+		_end_exact = false;
 	}
 
 	read_index = std::max<samplecnt_t> (0, std::min<samplecnt_t> (read_index, last_readable_sample));
@@ -2791,9 +2947,7 @@ AudioTrigger::check_edit_swap (timepos_t const & time, bool playing, BufferSet& 
 
 	AudioPendingSwap* aps (dynamic_cast<AudioPendingSwap*> (pending));
 	assert (aps);
-	data = aps->audio_data;
-
-	/* pending->audio_data is now unusable */
+	data.exchange (aps->audio_data);
 
 	if (_segment_tempo > 0.) {
 		/* Artesa: the clip still has its own tempo; the map's is not the same */
@@ -2812,14 +2966,19 @@ AudioTrigger::check_edit_swap (timepos_t const & time, bool playing, BufferSet& 
 		 */
 
 		Temporal::Beats elen_ignored;
-		compute_end (Temporal::TempoMap::use(), _transition_bbt, transition_samples, elen_ignored);
+		if (transition_beats < Temporal::Beats ()) {
+			place_at (transition_beats, time.samples());
+		} else {
+			compute_end (Temporal::TempoMap::use(), _transition_bbt, transition_samples, elen_ignored);
+		}
 
 		if (expected_end_sample <= time.samples()) {
 			place_at (transition_beats, time.samples());
 		}
 	}
 
-	old_pending_swap.store (pending);
+	/* with what we had until now, which is not to be freed here */
+	TriggerBox::worker->request_delete_pending_swap (pending);
 }
 
 /*--------------------*/
@@ -2833,13 +2992,14 @@ MIDITrigger::MIDITrigger (uint32_t n, TriggerBox& b)
 	, first_event_index (0)
 	, last_event_index (0)
 	, rt_midibuffer (nullptr)
-	, map_change (false)
 {
 	_channel_map.assign (16, -1);
 }
 
 MIDITrigger::~MIDITrigger ()
 {
+	stop_listening (this);
+	delete rt_midibuffer.load ();
 }
 
 void
@@ -2876,7 +3036,11 @@ MIDITrigger::check_edit_swap (timepos_t const & time, bool playing, BufferSet& b
 		 * midi_run() skips what is before the current position */
 
 		Temporal::Beats elen_ignored;
-		compute_end (Temporal::TempoMap::use(), _transition_bbt, transition_samples, elen_ignored);
+		if (transition_beats < Temporal::Beats ()) {
+			place_at (transition_beats, time.samples());
+		} else {
+			compute_end (Temporal::TempoMap::use(), _transition_bbt, transition_samples, elen_ignored);
+		}
 
 		const Temporal::Beats now (time.beats());
 
@@ -2914,7 +3078,8 @@ MIDITrigger::check_edit_swap (timepos_t const & time, bool playing, BufferSet& b
 	}
 
 	pending->rt_midibuffer = old_rtmb;
-	old_pending_swap.store (pending);
+	/* with what we had until now, which is not to be freed here */
+	TriggerBox::worker->request_delete_pending_swap (pending);
 }
 
 void
@@ -3333,20 +3498,20 @@ MIDITrigger::get_state () const
 
 	node.set_property (X_("start"), start_offset());
 
-	std::string uchan = string_compose ("%1", _used_channels.to_ulong());
+	std::string uchan = string_compose ("%1", ui_state.used_channels.to_ulong());
 	node.set_property (X_("used-channels"), uchan);
 
 	XMLNode* patches_node = 0;
 
 	for (int chn = 0; chn < 16; ++chn) {
-		if (_patch_change[chn].is_set()) {
+		if (ui_state.patch_change[chn].is_set()) {
 			if (!patches_node) {
 				patches_node = new XMLNode (X_("PatchChanges"));
 			}
 			XMLNode* patch_node = new XMLNode (X_("PatchChange"));
-			patch_node->set_property (X_("channel"), _patch_change[chn].channel());
-			patch_node->set_property (X_("bank"), _patch_change[chn].bank());
-			patch_node->set_property (X_("program"), _patch_change[chn].program());
+			patch_node->set_property (X_("channel"), ui_state.patch_change[chn].channel());
+			patch_node->set_property (X_("bank"), ui_state.patch_change[chn].bank());
+			patch_node->set_property (X_("program"), ui_state.patch_change[chn].program());
 
 			patches_node->add_child_nocopy (*patch_node);
 		}
@@ -3537,7 +3702,7 @@ MIDITrigger::set_region_in_worker_thread_from_capture (std::shared_ptr<Region> r
 	 */
 
 	_model = mr->model();
-	_model->ContentsChanged.connect_same_thread (content_connection, std::bind (&MIDITrigger::model_contents_changed, this));
+	_model->ContentsChanged.connect_same_thread (content_connection, [this] () { if_listening (this, [&] () { model_contents_changed (); }); });
 
 	estimate_midi_patches ();
 
@@ -3577,7 +3742,7 @@ MIDITrigger::set_region_in_worker_thread (std::shared_ptr<Region> r)
 	set_name (mr->name());
 
 	_model = mr->model();
-	_model->ContentsChanged.connect_same_thread (content_connection, std::bind (&MIDITrigger::model_contents_changed, this));
+	_model->ContentsChanged.connect_same_thread (content_connection, [this] () { if_listening (this, [&] () { model_contents_changed (); }); });
 
 	_play_start = _region->start().beats ();
 	_play_end = _region->start().beats () + _region->length().beats();
@@ -3620,52 +3785,10 @@ MIDITrigger::retrigger ()
 }
 
 void
-MIDITrigger::tempo_map_changed ()
+MIDITrigger::loop_wrapped (samplecnt_t samples, Temporal::Beats const & beats)
 {
-	/* called from process context, but before Session::process(), and only
-	 * on an active trigger.
-	 */
-
-	iter = first_event_index;
-	Temporal::TempoMap::SharedPtr tmap (Temporal::TempoMap::use());
-	/* no region yet: just recorded, and still being written */
-	const timepos_t region_start_time = _region ? _region->start() : timepos_t (_play_start);
-	const Temporal::Beats region_start = region_start_time.beats();
-	RTMidiBufferBeats* rtmb (rt_midibuffer.load());
-
-	if (!rtmb) {
-		return;
-	}
-
-	while (iter < rtmb->size()) {
-
-		/* Find the first event whose sample time is equal-to or
-		 * greater than the last played event sample. That is the
-		 * event we wish to use next, after the tempo map change.
-		 *
-		 * Note that the sample time is being computed with the *new*
-		 * tempo map, while last_event_samples we computed with the old
-		 * one.
-		 */
-
-		RTMidiBufferBeats::Item const & item ((*rtmb)[iter]);
-		// const Temporal::Beats iter_timeline_beats =
-		Temporal::Beats iter_timeline_beats = transition_beats + (item.timestamp - region_start);
-		samplepos_t iter_timeline_samples = tmap->sample_at (iter_timeline_beats);
-
-		if (iter_timeline_samples >= last_event_samples) {
-			break;
-		}
-
-		++iter;
-	}
-
-	if (iter < rtmb->size()) {
-		Temporal::Beats elen_ignored;
-		(void) compute_end (tmap, _transition_bbt, transition_samples, elen_ignored);
-	}
-
-	map_change = true;
+	Trigger::loop_wrapped (samples, beats);
+	final_beat -= beats;
 }
 
 Trigger::PendingSwap*
@@ -3705,15 +3828,7 @@ MIDITrigger::model_contents_changed ()
 	/* And set it. RT thread will find this and do what needs to be done */
 
 	DEBUG_TRACE (DEBUG::Triggers, string_compose ("%1/%2 pushed pending swap @ %3 for model contents change\n", _box.order(), index(), pending));
-	pending_swap.store (pending);
-
-	/* Clean up a previous RT midi buffer swap */
-
-	PendingSwap* old = old_pending_swap.exchange (nullptr);
-
-	if (old) {
-		delete old;
-	}
+	push_pending_swap (pending);
 }
 
 template<bool in_process_context>
@@ -4029,8 +4144,6 @@ MIDITrigger::midi_run (BufferSet& bufs, samplepos_t start_sample, samplepos_t en
 
 	process_index += covered_frames;
 
-	map_change = false;
-
 	return covered_frames;
 }
 
@@ -4157,6 +4270,7 @@ int TriggerBox::_first_midi_note = 60;
 std::atomic<int> TriggerBox::active_trigger_boxes (0);
 TriggerBoxThread* TriggerBox::worker = 0;
 CueRecords TriggerBox::cue_records (256);
+uint32_t TriggerBox::_cue_serial = 0;
 std::atomic<bool> TriggerBox::_cue_recording (false);
 PBD::Signal<void()> TriggerBox::CueRecordingChanged;
 ClipRecords TriggerBox::clip_records (8192);
@@ -4220,6 +4334,9 @@ TriggerBox::TriggerBox (Session& s, DataType dt)
 	, _active_slots (0)
 	, _locate_armed (false)
 	, _cancel_locate_armed (false)
+	, _cue_seen (_cue_serial)
+	, _legato_at (-1)
+	, _cycle_end_sample (-1)
 	, _fast_forwarding (false)
 	, _record_state (Disabled)
 	, requests (1024)
@@ -4403,7 +4520,7 @@ TriggerBox::do_finish_recording (bool rolling, bool complete)
 }
 
 void
-TriggerBox::maybe_capture (BufferSet& bufs, samplepos_t start_sample, samplepos_t end_sample, double speed, pframes_t nframes)
+TriggerBox::maybe_capture (BufferSet& bufs, samplepos_t start_sample, samplepos_t end_sample, double speed, pframes_t nframes, pframes_t offset)
 {
 	using namespace Temporal;
 
@@ -4566,7 +4683,7 @@ TriggerBox::maybe_capture (BufferSet& bufs, samplepos_t start_sample, samplepos_
 
 		/* Artesa: every channel at the same place, and then go on */
 		for (size_t n = 0; n < ai->audio_buf.n_channels(); ++n) {
-			ai->audio_buf.append (n < n_buffers ? bufs.get_audio (n).data() : nullptr, nframes, n);
+			ai->audio_buf.append (n < n_buffers ? bufs.get_audio (n).data (offset) : nullptr, nframes, n);
 		}
 		ai->audio_buf.advance (nframes);
 		DEBUG_TRACE (DEBUG::Triggers, string_compose ("%1: append another %2 frames to reach %3\n", _order, nframes, ai->audio_buf.length()));
@@ -4592,7 +4709,10 @@ TriggerBox::maybe_capture (BufferSet& bufs, samplepos_t start_sample, samplepos_
 
 		for (MidiBuffer::iterator i = buf.begin(); i != buf.end(); ++i) {
 			Evoral::Event<MidiBuffer::TimeType> ev (*i, false);
-			if (ev.time() > nframes) {
+			if (ev.time() < offset) {
+				continue;
+			}
+			if (ev.time() > offset + nframes) {
 				break;
 			}
 
@@ -4609,7 +4729,7 @@ TriggerBox::maybe_capture (BufferSet& bufs, samplepos_t start_sample, samplepos_
 
 			if (!skip_event && (!filter || !filter->filter(ev.buffer(), ev.size()))) {
 
-				const samplepos_t event_time (start_sample + ev.time());
+				const samplepos_t event_time (start_sample + ev.time() - offset);
 				const Temporal::Beats event_beats (tmap->quarters_at_sample (event_time) - ai->pre_start_beats);
 
 				if (!ai->end_samples || (event_time < ai->end_samples)) {
@@ -4713,7 +4833,8 @@ TriggerBox::note_clip_for_recording (samplepos_t start, samplepos_t end)
 	if (exact >= start && exact < end) {
 		when = exact;
 	}
-	ClipRecord cr (this, slot, when, slot >= 0 ? t->transition_samples : when, slot >= 0 ? t->velocity_level () : 1.f);
+	/* what sounds now can be replaced, or cleared, before this is put on the timeline */
+	ClipRecord cr (this, slot, slot >= 0 ? t : 0, slot >= 0 && t->the_region () ? t->the_region ()->id () : PBD::ID (0), when, slot >= 0 ? t->transition_samples : when, slot >= 0 ? t->velocity_level () : 1.f);
 	clip_records.write (&cr, 1);
 	_clip_rec_slot    = slot;
 	_clip_rec_trigger = slot >= 0 ? t : 0;
@@ -5022,6 +5143,11 @@ TriggerBox::set_region (uint32_t slot, std::shared_ptr<Region> region)
 	std::shared_ptr<Region> const asked_for (region);
 	region = own_region (slot, region);
 
+	if (worker->box_gone ()) {
+		delete t;
+		return;
+	}
+
 	/* set_region_in_worker_thread estimates a tempo, and makes some guesses about whether a clip is a one-shot or looping*/
 	t->set_region_in_worker_thread (region);
 
@@ -5033,21 +5159,23 @@ TriggerBox::set_region (uint32_t slot, std::shared_ptr<Region> region)
 		enqueued_state_map.erase(rs);
 	}
 
+	TriggerPtr const was (trigger (slot));
+
 	//* always preserve the launch-style and cue_isolate status. It's likely to be right, but if it's wrong the user can "see" it's wrong anyway */
-	t->set_launch_style(all_triggers[slot]->launch_style());
-	t->set_cue_isolated(all_triggers[slot]->cue_isolated());
+	t->set_launch_style(was->launch_style());
+	t->set_cue_isolated(was->cue_isolated());
 
 	//* if the existing slot seems to be part of a FA 'arrangement', preserve the settings */
-	if (all_triggers[slot]->follow_action0().is_arrangement()) {
-		t->set_follow_action0(all_triggers[slot]->follow_action0());
-		t->set_follow_action1(all_triggers[slot]->follow_action1());
-		t->set_follow_action_probability(all_triggers[slot]->follow_action_probability());
-		t->set_quantization(all_triggers[slot]->quantization());
+	if (was->follow_action0().is_arrangement()) {
+		t->set_follow_action0(was->follow_action0());
+		t->set_follow_action1(was->follow_action1());
+		t->set_follow_action_probability(was->follow_action_probability());
+		t->set_quantization(was->quantization());
 		//color ?
 
-		t->set_follow_count(all_triggers[slot]->follow_count());
-		t->set_follow_length(all_triggers[slot]->follow_length());
-		t->set_use_follow_length(all_triggers[slot]->use_follow_length());
+		t->set_follow_count(was->follow_count());
+		t->set_follow_length(was->follow_length());
+		t->set_use_follow_length(was->use_follow_length());
 	}
 
 	/* Artesa: allocate the stretcher and so on here, and not in the process thread */
@@ -5063,6 +5191,15 @@ TriggerBox::set_region (uint32_t slot, std::shared_ptr<Region> region)
 	/* XXX what happens if pending is already set? */
 
 	set_pending (slot, t);
+}
+
+std::set<PBD::ID> TriggerBox::loaded_regions;
+
+bool
+TriggerBox::region_is_in_a_loaded_slot (std::shared_ptr<Region> const & r)
+{
+	/* only while a session is loaded, by one thread; its tracks cannot be found yet */
+	return !loaded_regions.insert (r->id ()).second;
 }
 
 std::shared_ptr<Region>
@@ -5089,7 +5226,7 @@ TriggerBox::own_region (uint32_t slot, std::shared_ptr<Region> region) const
 				/* going to be replaced */
 				continue;
 			}
-			TriggerPtr t = box->all_triggers[n];
+			TriggerPtr t = box->trigger (n);
 			std::shared_ptr<Region> other = t->the_region ();
 			/* only this thread sets and deletes them */
 			if (t->replacement_ready ()) {
@@ -5123,7 +5260,7 @@ TriggerBox::own_region (uint32_t slot, std::shared_ptr<Region> region) const
 void
 TriggerBox::set_pending (uint32_t slot, Trigger* t)
 {
-	all_triggers[slot]->set_pending (t);
+	trigger (slot)->set_pending (t);
 }
 
 void
@@ -5134,6 +5271,19 @@ TriggerBox::maybe_swap_pending (uint32_t slot)
 	   to be invoked while this executes.
 	*/
 
+	if (!all_triggers[slot]->pending ()) {
+		return;
+	}
+
+	/* Artesa: others copy the pointers of the slots (see ::trigger()). If one of them does it
+	 * right now, their count of users would be wrong for ever. We cannot wait: next time */
+
+	PBD::RWLock::WriterLock lm (trigger_lock, PBD::RWLock::TryLock);
+
+	if (!lm.locked ()) {
+		return;
+	}
+
 	Trigger* p = 0;
 
 	p = all_triggers[slot]->swap_pending (p);
@@ -5141,6 +5291,7 @@ TriggerBox::maybe_swap_pending (uint32_t slot)
 	if (p) {
 
 		if (p == Trigger::MagicClearPointerValue) {
+			lm.release ();
 			all_triggers[slot]->set_region (nullptr);
 		} else {
 			SlotArmInfo* ai = _arm_info.load ();
@@ -5157,6 +5308,7 @@ TriggerBox::maybe_swap_pending (uint32_t slot)
 			   helper thread to take care of it.
 			*/
 			all_triggers[slot].reset (p, Trigger::request_trigger_delete);
+			lm.release ();
 			TriggerSwapped (slot); /* EMIT SIGNAL */
 		}
 
@@ -5201,6 +5353,15 @@ TriggerBox::queue_explict (uint32_t n)
 	send_property_change (ARDOUR::Properties::queued);
 
 	DEBUG_TRACE (DEBUG::Triggers, string_compose ("explicit queue %1, EQ = %2\n", n, explicit_queue.read_space()));
+
+	_legato_at = -1;
+
+	if (_currently_playing && _currently_playing->active () && all_triggers[n]->legato ()) {
+		/* Artesa: the new one goes on from where this one is, at any moment: this has to
+		 * play until then, round again if need be */
+		_currently_playing->set_scene_switch (false);
+		return;
+	}
 
 	if (_currently_playing && !_currently_playing->starts_at_once()) {
 		DEBUG_TRACE (DEBUG::Triggers, string_compose ("%1 for explicit queue, stop %2\n", _order, _currently_playing->index()));
@@ -5291,7 +5452,7 @@ TriggerBox::set_from_selection (uint32_t slot, std::shared_ptr<Region> region)
 		return;
 	}
 
-	all_triggers[slot]->set_region (region);
+	trigger (slot)->set_region (region);
 }
 
 void
@@ -5378,7 +5539,7 @@ TriggerBox::set_from_path (uint32_t slot, std::string const & path)
 
 		std::shared_ptr<Region> the_region (RegionFactory::create (src_list, plist2, true));
 
-		all_triggers[slot]->set_region (the_region);
+		trigger (slot)->set_region (the_region);
 
 	} catch (std::exception& e) {
 		error << string_compose ("loading sample from %1 failed (%2)\n", path, e.what()) << endmsg;
@@ -5388,6 +5549,9 @@ TriggerBox::set_from_path (uint32_t slot, std::string const & path)
 
 TriggerBox::~TriggerBox ()
 {
+	if (worker) {
+		worker->forget (*this);
+	}
 }
 
 void
@@ -5400,21 +5564,21 @@ void
 TriggerBox::clear_all_triggers ()
 {
 	for (uint64_t n = 0; n < all_triggers.size(); ++n) {
-		all_triggers[n]->set_region (std::shared_ptr<Region>());
+		trigger (n)->set_region (std::shared_ptr<Region>());
 	}
 }
 
 void
 TriggerBox::clear_cue (int cue)
 {
-	all_triggers[cue]->set_region (std::shared_ptr<Region>());
+	trigger (cue)->set_region (std::shared_ptr<Region>());
 }
 
 void
 TriggerBox::set_all_launch_style (ARDOUR::Trigger::LaunchStyle ls)
 {
 	for (uint64_t n = 0; n < all_triggers.size(); ++n) {
-		all_triggers[n]->set_launch_style (ls);
+		trigger (n)->set_launch_style (ls);
 	}
 }
 
@@ -5423,9 +5587,9 @@ TriggerBox::set_all_follow_action (ARDOUR::FollowAction const & fa, uint32_t fa_
 {
 	for (uint64_t n = 0; n < all_triggers.size(); ++n) {
 		if (fa_n == 0) {
-			all_triggers[n]->set_follow_action0 (fa);
+			trigger (n)->set_follow_action0 (fa);
 		} else {
-			all_triggers[n]->set_follow_action1 (fa);
+			trigger (n)->set_follow_action1 (fa);
 		}
 	}
 }
@@ -5434,7 +5598,7 @@ void
 TriggerBox::set_all_probability (int zero_to_hundred)
 {
 	for (uint64_t n = 0; n < all_triggers.size(); ++n) {
-		all_triggers[n]->set_follow_action_probability (zero_to_hundred);
+		trigger (n)->set_follow_action_probability (zero_to_hundred);
 	}
 }
 
@@ -5442,7 +5606,7 @@ void
 TriggerBox::set_all_quantization (Temporal::BBT_Offset const& q)
 {
 	for (uint64_t n = 0; n < all_triggers.size(); ++n) {
-		all_triggers[n]->set_quantization (q);
+		trigger (n)->set_quantization (q);
 	}
 }
 
@@ -5511,6 +5675,24 @@ TriggerBox::drop_triggers ()
 {
 	PBD::RWLock::WriterLock lm (trigger_lock);
 	all_triggers.clear ();
+}
+
+TriggerPtr
+TriggerBox::currently_playing () const
+{
+	/* Artesa: not a copy of _currently_playing: the process thread may be changing that */
+	Trigger const * const p = _currently_playing.get ();
+
+	if (p) {
+		PBD::RWLock::ReaderLock lm (trigger_lock);
+		for (auto const & t : all_triggers) {
+			if (t.get () == p) {
+				return t;
+			}
+		}
+	}
+
+	return TriggerPtr ();
 }
 
 TriggerPtr
@@ -5787,6 +5969,22 @@ TriggerBox::remove_custom_midi_binding (int x, int y)
 }
 
 void
+TriggerBox::move_custom_midi_bindings (std::map<int32_t,int32_t> const & to)
+{
+	PBD::Mutex::Lock lm (_bindings_mutex);
+
+	for (CustomMidiMap::iterator i = _custom_midi_map.begin(); i != _custom_midi_map.end(); ) {
+		std::map<int32_t,int32_t>::const_iterator c = to.find (i->second.first);
+		if (c == to.end()) {
+			i = _custom_midi_map.erase (i);
+		} else {
+			i->second.first = c->second;
+			++i;
+		}
+	}
+}
+
+void
 TriggerBox::clear_custom_midi_bindings ()
 {
 	PBD::Mutex::Lock lm (_bindings_mutex);
@@ -5887,7 +6085,7 @@ TriggerBox::run (BufferSet& bufs, samplepos_t start_sample, samplepos_t end_samp
 	DEBUG_TRACE (DEBUG::Triggers, string_compose ("**** Triggerbox::run(%1) from %2 to %3 nf = %4\n", order(), start_sample, end_sample, nframes));
 
 	if (!loop_loc) {
-		run_cycle (bufs, start_sample, end_sample, speed, nframes);
+		run_cycle (bufs, start_sample, end_sample, speed, nframes, 0);
 		note_clip_for_recording (start_sample, end_sample);
 	} else {
 		const samplepos_t loop_start = loop_loc->start_sample ();
@@ -5905,7 +6103,7 @@ TriggerBox::run (BufferSet& bufs, samplepos_t start_sample, samplepos_t end_samp
 
 			samplecnt_t move = std::min (remain, loop_end - start_pos);
 
-			run_cycle (bufs, start_pos, start_pos + move, speed, move);
+			run_cycle (bufs, start_pos, start_pos + move, speed, move, nframes - remain);
 			note_clip_for_recording (start_pos, start_pos + move);
 
 			remain -= move;
@@ -5915,7 +6113,7 @@ TriggerBox::run (BufferSet& bufs, samplepos_t start_sample, samplepos_t end_samp
 }
 
 void
-TriggerBox::run_cycle (BufferSet& bufs, samplepos_t start_sample, samplepos_t end_sample, double speed, pframes_t nframes)
+TriggerBox::run_cycle (BufferSet& bufs, samplepos_t start_sample, samplepos_t end_sample, double speed, pframes_t nframes, pframes_t offset)
 {
 
 #ifndef NDEBUG
@@ -5929,7 +6127,7 @@ TriggerBox::run_cycle (BufferSet& bufs, samplepos_t start_sample, samplepos_t en
 	}
 #endif
 
-	maybe_capture (bufs, start_sample, end_sample, speed, nframes);
+	maybe_capture (bufs, start_sample, end_sample, speed, nframes, offset);
 
 	bool allstop = _requests.stop_all.exchange (false);
 
@@ -5939,6 +6137,13 @@ TriggerBox::run_cycle (BufferSet& bufs, samplepos_t start_sample, samplepos_t en
 
 	bool    was_recorded;
 	int32_t cue_bang = _session.first_cue_within (start_sample, end_sample, was_recorded);
+
+	if (cue_bang >= 0 && !was_recorded) {
+		if (_cue_seen == _cue_serial) {
+			cue_bang = -1;
+		}
+		_cue_seen = _cue_serial;
+	}
 
 	if (!_cue_recording || !was_recorded) {
 
@@ -5995,10 +6200,11 @@ TriggerBox::run_cycle (BufferSet& bufs, samplepos_t start_sample, samplepos_t en
 	/*  let each slot process any individual state requests
 	 */
 
-	std::vector<uint32_t> to_run;
+	bool launched = false;
 
 	for (auto & trig : all_triggers) {
-		trig->process_state_requests (bufs, nframes - 1);
+		launched = launched || trig->launch_requested ();
+		trig->process_state_requests (bufs, offset + nframes - 1);
 	}
 
 	/* cue handling is over at this point, reset _active_scene to reflect this */
@@ -6027,9 +6233,9 @@ TriggerBox::run_cycle (BufferSet& bufs, samplepos_t start_sample, samplepos_t en
 			Temporal::Beats origin;
 			if (_currently_playing->take_late_start (origin) && speed != 0. && origin < timepos_t (start_sample).beats()) {
 				/* just recorded: go on without a pause */
-				_currently_playing->start_from (bufs, 0, origin, start_sample);
+				_currently_playing->start_from (bufs, offset, origin, start_sample);
 			} else {
-				_currently_playing->startup (bufs, 0);
+				_currently_playing->startup (bufs, offset);
 			}
 			send_property_change (Properties::currently_playing);
 			active_trigger_boxes.fetch_add (1);
@@ -6045,11 +6251,14 @@ TriggerBox::run_cycle (BufferSet& bufs, samplepos_t start_sample, samplepos_t en
 
 	if (_locate_armed && _cancel_locate_armed) {
 		if (_currently_playing) {
-			_currently_playing->shutdown (bufs, 0);
+			_currently_playing->shutdown (bufs, offset);
 			_currently_playing = 0;
 			send_property_change (Properties::currently_playing);
 		}
 
+		/* Artesa: nothing is waiting for the transport any more. If this stays, no clip
+		 * can start it */
+		_locate_armed = false;
 		_cancel_locate_armed = false;
 
 	} else if (!_locate_armed) {
@@ -6107,10 +6316,14 @@ TriggerBox::run_cycle (BufferSet& bufs, samplepos_t start_sample, samplepos_t en
 
 		if (speed != 0.0) {
 			if (tracker && bufs.count().n_midi()) {
-				tracker->flush (bufs.get_midi (0), 0, true);
+				tracker->flush (bufs.get_midi (0), offset, true);
 			}
 			_locate_armed = false;
 		} else {
+			if (launched) {
+				/* Artesa: the clip that waits here goes on, and then comes the other */
+				maybe_request_roll (_session);
+			}
 			return;
 		}
 	}
@@ -6123,7 +6336,29 @@ TriggerBox::run_cycle (BufferSet& bufs, samplepos_t start_sample, samplepos_t en
 	Temporal::TempoMap::SharedPtr tmap (Temporal::TempoMap::use());
 	uint32_t max_chans = 0;
 	TriggerPtr nxt;
-	pframes_t dest_offset = 0;
+	pframes_t dest_offset = offset;
+
+	{
+		/* Artesa: did the ground move? */
+		const Temporal::Beats now (timepos_t (start_sample).beats());
+		Location const * const loop = _loop_location;
+
+		if (start_sample == _cycle_end_sample) {
+			if (abs ((now - _cycle_end_beats).to_ticks ()) > 2) {
+				_currently_playing->tempo_map_changed (bufs, start_sample);
+			}
+		} else if (loop && start_sample == loop->start_sample () && _cycle_end_sample == loop->end_sample ()) {
+			if (_currently_playing->active ()) {
+				_currently_playing->loop_wrapped (_cycle_end_sample - start_sample, _cycle_end_beats - now);
+			}
+			if (_legato_at >= _cycle_end_sample) {
+				_legato_at -= _cycle_end_sample - start_sample;
+			}
+		}
+		_cycle_end_sample = end_sample;
+		_cycle_end_beats  = end_beats;
+	}
+
 	int no_progress = 0;
 
 	while (nframes) {
@@ -6134,6 +6369,8 @@ TriggerBox::run_cycle (BufferSet& bufs, samplepos_t start_sample, samplepos_t en
 		const double bpm = tmap->quarters_per_minute_at (timepos_t (start_beats));
 
 		DEBUG_TRACE (DEBUG::Triggers, string_compose ("nf loop, ss %1 es %2 sb %3 eb %4 bpm %5\n", start_sample, end_sample, start_beats, end_beats, bpm));
+
+		pframes_t run_frames = nframes; /* Artesa: before something else has to happen */
 
 		 /* see if there's another trigger explicitly queued */
 
@@ -6157,7 +6394,28 @@ TriggerBox::run_cycle (BufferSet& bufs, samplepos_t start_sample, samplepos_t en
 
 				/* user has triggered a different slot than the currently waiting-to-play or playing slot */
 
-				if (nxt->legato() && _currently_playing->active()) {
+				bool wait_for_scene = false;
+
+				if (nxt->legato() && nxt->cue_launched()) {
+					/* Artesa: the other tracks come in where their quantization says, and
+					 * so does this one */
+					if (_legato_at < 0) {
+						samplepos_t at;
+						bool        will_start;
+						nxt->compute_start (tmap, start_sample, start_sample + 600 * _session.sample_rate(), nxt->quantization(), at, will_start);
+						_legato_at = will_start ? std::max (at, start_sample) : start_sample;
+					}
+					wait_for_scene = start_sample < _legato_at;
+					if (wait_for_scene) {
+						run_frames = std::min<samplecnt_t> (run_frames, _legato_at - start_sample);
+					}
+				}
+
+				if (wait_for_scene && (_currently_playing->active() || _currently_playing->state() == Trigger::Stopped)) {
+
+					/* goes on, round again if need be */
+
+				} else if (nxt->legato() && _currently_playing->active()) {
 					/* We want to start this trigger immediately, without
 					 * waiting for quantization points, and it should start
 					 * playing at the same internal offset as the current
@@ -6268,7 +6526,12 @@ TriggerBox::run_cycle (BufferSet& bufs, samplepos_t start_sample, samplepos_t en
 
 		pframes_t quantize_offset;
 
-		frames_covered = _currently_playing->run (bufs, start_sample, end_sample, start_beats, end_beats, nframes, dest_offset, bpm, quantize_offset);
+		if (run_frames < nframes) {
+			const samplepos_t until = start_sample + run_frames;
+			frames_covered = _currently_playing->run (bufs, start_sample, until, start_beats, timepos_t (until).beats(), run_frames, dest_offset, bpm, quantize_offset);
+		} else {
+			frames_covered = _currently_playing->run (bufs, start_sample, end_sample, start_beats, end_beats, nframes, dest_offset, bpm, quantize_offset);
+		}
 
 		nframes -= quantize_offset;
 		nframes -= frames_covered;
@@ -6280,7 +6543,7 @@ TriggerBox::run_cycle (BufferSet& bufs, samplepos_t start_sample, samplepos_t en
 		if (frames_covered || quantize_offset) {
 			no_progress = 0;
 		} else if (++no_progress > 64) {
-			_currently_playing->shutdown (bufs, 0);
+			_currently_playing->shutdown (bufs, offset);
 			_currently_playing = 0;
 			send_property_change (Properties::currently_playing);
 			break;
@@ -6497,7 +6760,10 @@ TriggerBox::set_state (const XMLNode& node, int version)
 	}
 
 	node.get_property (X_("data-type"), _data_type);
-	node.get_property (X_("order"), _order);
+	if (_session.loading ()) {
+		/* otherwise this is a copy of another track, with a column of its own */
+		node.get_property (X_("order"), _order);
+	}
 
 	XMLNodeList const & tchildren (tnode->children());
 
@@ -6660,11 +6926,8 @@ TriggerBox::non_realtime_locate (samplepos_t now)
 void
 TriggerBox::tempo_map_changed ()
 {
-	/* called from process context, but before Session::process() */
-
-	if (_currently_playing) {
-		_currently_playing->tempo_map_changed ();
-	}
+	/* Artesa: this is called by whatever thread changes the tempo, while the process thread
+	 * may be using the clip. ::run_cycle() notices by itself */
 }
 
 void
@@ -6681,7 +6944,8 @@ TriggerBox::dump (std::ostream & ostr) const
 MultiAllocSingleReleasePool* TriggerBoxThread::Request::pool = 0;
 
 TriggerBoxThread::TriggerBoxThread ()
-	: requests (1024)
+	: _incoming (nullptr)
+	, _flushing_clips (false)
 	, _xthread (true)
 {
 	if (pthread_create_and_store ("TriggerBox Worker", &thread, _thread_work, this)) {
@@ -6721,28 +6985,104 @@ TriggerBoxThread::thread_work ()
 
 			Temporal::TempoMap::fetch ();
 
-			Request* req;
-
-			while (requests.read (&req, 1) == 1) {
-				switch (req->type) {
-				case SetRegion:
-					req->box->set_region (req->slot, req->region);
-					break;
-				case DeleteTrigger:
-					delete_trigger (req->trigger);
-					break;
-				case BuildSourceAndRegion:
-					build_source (req->trigger, req->duration, req->position, req->pre_capture);
-					break;
-				default:
+			while (true) {
+				PBD::Mutex::Lock lm (_todo_lock);
+				fetch_requests ();
+				if (_todo.empty ()) {
 					break;
 				}
+				Request* req = _todo.front ();
+				_todo.pop_front ();
+				serve (*req);
 				delete req; /* back to pool */
 			}
 		}
 	}
 
 	return (void *) 0;
+}
+
+void
+TriggerBoxThread::fetch_requests ()
+{
+	std::list<Request*>::iterator const pos = _todo.end ();
+	std::list<Request*> latest;
+	for (Request* r = _incoming.exchange (nullptr); r; r = r->next) {
+		latest.push_front (r);
+	}
+	_todo.splice (pos, latest);
+}
+
+void
+TriggerBoxThread::serve (Request& req)
+{
+	switch (req.type) {
+	case SetRegion:
+		_current_box = req.box;
+		req.box->set_region (req.slot, req.region);
+		break;
+	case DeleteTrigger:
+		delete_trigger (req.trigger);
+		break;
+	case BuildSourceAndRegion:
+		_current_box = &req.trigger->box ();
+		build_source (req.trigger, req.duration, req.position, req.pre_capture);
+		break;
+	case DeletePendingSwap:
+		delete req.swap;
+		break;
+	default:
+		break;
+	}
+	_current_box = 0;
+}
+
+void
+TriggerBoxThread::forget (TriggerBox& box)
+{
+	/* a request can drop the last reference to a route, and we get here from there */
+	const bool in_worker = pthread_equal (pthread_self (), thread);
+
+	if (!in_worker) {
+		_todo_lock.lock ();
+	} else if (_current_box == &box) {
+		_current_box = 0;
+	}
+
+	fetch_requests ();
+
+	for (std::list<Request*>::iterator i = _todo.begin (); i != _todo.end (); ) {
+		Request* r = *i;
+		if ((r->type == SetRegion && r->box == &box) || (r->type == BuildSourceAndRegion && &r->trigger->box () == &box)) {
+			i = _todo.erase (i);
+			delete r;
+		} else {
+			++i;
+		}
+	}
+
+	if (!in_worker) {
+		_todo_lock.unlock ();
+	}
+}
+
+void
+TriggerBoxThread::clip_recording_flushed ()
+{
+	PBD::Mutex::Lock lm (_todo_lock);
+	for (auto & t : _replaced) {
+		delete t;
+	}
+	_replaced.clear ();
+	_flushing_clips = false;
+}
+
+void
+TriggerBoxThread::request_delete_pending_swap (Trigger::PendingSwap* p)
+{
+	TriggerBoxThread::Request* req = new TriggerBoxThread::Request (DeletePendingSwap);
+	req->swap = p;
+	queue_request (req);
 }
 
 void
@@ -6755,9 +7095,8 @@ TriggerBoxThread::queue_request (Request* req)
 	 */
 
 	if (req->type != Quit) {
-		if (requests.write (&req, 1) != 1) {
-			return;
-		}
+		req->next = _incoming.load ();
+		while (!_incoming.compare_exchange_weak (req->next, req)) {}
 	}
 
 	_xthread.deliver (c);
@@ -6815,6 +7154,12 @@ TriggerBoxThread::request_build_source (Trigger* t, Temporal::timecnt_t const & 
 void
 TriggerBoxThread::delete_trigger (Trigger* t)
 {
+	if (_flushing_clips || TriggerBox::clip_records.read_space ()) {
+		/* Artesa: it may have played while recording clips. Those are put on the
+		 * timeline when the transport stops, and what sounded was this one */
+		_replaced.push_back (t);
+		return;
+	}
 	delete t;
 }
 

@@ -198,6 +198,10 @@ static void clean_up_session_event (SessionEvent* ev) { delete ev; }
 const SessionEvent::RTeventCallback Session::rt_cleanup (clean_up_session_event);
 const uint32_t Session::session_end_shift = 0;
 
+/* Artesa: a SyncCues event is on its way. One is enough, however often the tempo changes
+ * (dragging it) until it is served */
+std::atomic<bool> artesa_sync_cues_queued (false);
+
 /** @param snapshot_name Snapshot name, without .ardour suffix */
 Session::Session (AudioEngine &eng,
                   const string& fullpath,
@@ -553,6 +557,9 @@ Session::Session (AudioEngine &eng,
 	Controllable::ControlTouched.connect_same_thread (*this, std::bind (&Session::controllable_touched, this, _1));
 
 	Location::cue_change.connect_same_thread (*this, std::bind (&Session::cue_marker_change, this, _1));
+	/* Artesa: those of the session that was open before */
+	TriggerBox::session_starts ();
+	artesa_sync_cues_queued = false;
 
 	IOPluginsChanged.connect_same_thread (*this, std::bind (&Session::resort_io_plugs, this));
 
@@ -4091,6 +4098,10 @@ Session::remove_routes (std::shared_ptr<RouteList> routes_to_remove)
 	update_latency_compensation (false, false);
 	set_dirty();
 
+	if (!deletion_in_progress ()) {
+		reassign_track_numbers ();
+	}
+
 	/* Re-sort routes to remove the graph's current references to the one that is
 	 * going away, then flush old references out of the graph.
 	 */
@@ -4852,7 +4863,11 @@ Session::reassign_track_numbers ()
 {
 	int64_t tn = 0;
 	int64_t bn = 0;
-	uint32_t trigger_order = 0;
+	/* Artesa: the column on the Cue page, as in ::trigger_at(). Tracks that are not there get
+	 * a number of their own, to know them if they come back */
+	int32_t trigger_order = 0;
+	int32_t hidden_order = -2;
+	std::map<int32_t,int32_t> columns;
 	RouteList r (*(routes.reader ()));
 	r.sort (Stripable::Sorter());
 
@@ -4868,9 +4883,17 @@ Session::reassign_track_numbers ()
 
 		std::shared_ptr<TriggerBox> tb = (*i)->triggerbox();
 		if (tb) {
-			tb->set_order (trigger_order);
-			trigger_order++;
+			int32_t const was = tb->order ();
+			int32_t const now = (*i)->presentation_info ().trigger_track () ? trigger_order++ : hidden_order--;
+			if (was != -1) {
+				columns[was] = now;
+			}
+			tb->set_order (now);
 		}
+	}
+	if (!loading ()) {
+		/* pads that were learned go with their tracks */
+		TriggerBox::move_custom_midi_bindings (columns);
 	}
 	const uint32_t decimals = ceilf (log10f (tn + 1));
 	const bool decimals_changed = _track_number_decimals != decimals;
@@ -6123,11 +6146,25 @@ Session::available_capture_duration ()
 	return (samplecnt_t) floor (_total_free_4k_blocks * scale);
 }
 
+static void
+queue_sync_cues_event (Session& s)
+{
+	if (!artesa_sync_cues_queued.exchange (true)) {
+		s.queue_event (new SessionEvent (SessionEvent::SyncCues, SessionEvent::Add, SessionEvent::Immediate, 0, 0.0));
+	}
+}
+
 void
 Session::tempo_map_changed ()
 {
 	clear_clicks ();
-	sync_cues ();
+
+	if (loading () || !_engine.running () || _engine.session () != this) {
+		sync_cues ();
+	} else {
+		/* Artesa: the process thread uses that list, let it do it */
+		queue_sync_cues_event (*this);
+	}
 
 	foreach_route (&Route::tempo_map_changed);
 
@@ -7809,6 +7846,10 @@ Session::notify_presentation_info_change (PropertyChange const& what_changed)
 {
 	if (deletion_in_progress() || _route_reorder_in_progress) {
 		return;
+	}
+
+	if (what_changed.contains (Properties::trigger_track) && !what_changed.contains (Properties::order)) {
+		reassign_track_numbers ();
 	}
 
 	if (what_changed.contains (Properties::order)) {

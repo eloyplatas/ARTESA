@@ -62,6 +62,9 @@ using namespace ARDOUR;
 using namespace PBD;
 using namespace std;
 
+/* session.cc */
+extern std::atomic<bool> artesa_sync_cues_queued;
+
 #define TFSM_EVENT(evtype) { _transport_fsm->enqueue (new TransportFSM::Event (evtype)); }
 #define TFSM_ROLL() { _transport_fsm->enqueue (new TransportFSM::Event (TransportFSM::StartTransport)); }
 #define TFSM_STOP(abort,clear) { _transport_fsm->enqueue (new TransportFSM::Event (TransportFSM::StopTransport,abort,clear)); }
@@ -1082,6 +1085,7 @@ Session::process_event (SessionEvent* ev)
 		break;
 
 	case SessionEvent::SyncCues:
+		artesa_sync_cues_queued = false;
 		sync_cues ();
 		break;
 
@@ -1750,6 +1754,8 @@ Session::cue_marker_change (Location* /* ignored */)
 {
 	SessionEvent* ev = new SessionEvent (SessionEvent::SyncCues, SessionEvent::Add, SessionEvent::Immediate, 0, 0.0);
 	queue_event (ev);
+	/* Artesa */
+	ArtesaClips::sync_cue_tempos (*this);
 }
 
 void
@@ -1896,6 +1902,7 @@ Session::maybe_find_pending_cue ()
 	int32_t ac = _pending_cue.exchange (-1);
 	if (ac >= 0) {
 		_active_cue.store (ac);
+		TriggerBox::new_cue ();
 
 		if (TriggerBox::cue_recording()) {
 			CueRecord cr (ac, _transport_sample);

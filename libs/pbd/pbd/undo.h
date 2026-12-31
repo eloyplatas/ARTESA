@@ -114,6 +114,9 @@ public:
 		return (RedoList.empty () ? std::string () : RedoList.back ()->name ());
 	}
 
+	/** Artesa: swap everything there is to undo and redo with @p other */
+	void exchange (UndoHistory& other);
+
 	void clear ();
 	void clear_undo ();
 	void clear_redo ();

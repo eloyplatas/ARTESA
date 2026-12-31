@@ -18,9 +18,7 @@
 
 #pragma once
 
-#include <map>
 #include <shared_mutex>
-#include <thread>
 
 #include "pbd/libpbd_visibility.h"
 
@@ -69,47 +67,15 @@ public:
 	}
 
 private:
-	class shared_recursive_mutex : public std::shared_mutex
+	/* A thread that has it can get it again. Artesa: every thread counts its own. That
+	 * was a std::map in here, which all of them changed at the same time.
+	 */
+	class LIBPBD_API shared_recursive_mutex : public std::shared_mutex
 	{
 	public:
-		void lock_shared ()
-		{
-			std::thread::id id = std::this_thread::get_id ();
-			if (_count[id] > 0) {
-				++_count[id];
-			} else {
-				std::shared_mutex::lock_shared ();
-				_count[id] = 1;
-			}
-		}
-
-		bool try_lock_shared ()
-		{
-			std::thread::id id = std::this_thread::get_id ();
-			if (_count[id] > 0) {
-				++_count[id];
-				return true;
-			} else if (std::shared_mutex::try_lock_shared ()) {
-				_count[id] = 1;
-				return true;
-			} else {
-				return false;
-			}
-		}
-
-		void unlock_shared ()
-		{
-			std::thread::id id = std::this_thread::get_id ();
-			if (_count[id] > 1) {
-				--_count[id];
-			} else {
-				_count[id] = 0;
-				std::shared_mutex::unlock_shared ();
-			}
-		}
-
-	private:
-		std::map<std::thread::id, unsigned int> _count;
+		void lock_shared ();
+		bool try_lock_shared ();
+		void unlock_shared ();
 	};
 
 	RWLock (const RWLock&)            = delete;

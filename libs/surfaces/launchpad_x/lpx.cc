@@ -1241,7 +1241,7 @@ LaunchPadX::trigger_property_change (PropertyChange pc, Trigger* t)
 		return;
 	}
 
-	if (x > scroll_x_offset + 7) {
+	if (x < scroll_x_offset || x > scroll_x_offset + 7) {
 		/* not visible at present */
 		return;
 	}

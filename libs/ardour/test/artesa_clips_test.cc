@@ -1,5 +1,5 @@
 /* Artesa: the clips of the Cue page, measured sample by sample: loops, launching, Repeat and
- * Gate, recording into slots, controllers. The test plays the part of the audio engine.
+ * Gate, scenes, recording into slots, controllers. The test plays the part of the audio engine.
  * See artesa_clips_test.sh */
 
 #include <cmath>
@@ -27,6 +27,7 @@
 #include "ardour/audioengine.h"
 #include "ardour/audioregion.h"
 #include "ardour/buffer_set.h"
+#include "ardour/location.h"
 #include "ardour/midi_buffer.h"
 #include "ardour/midi_model.h"
 #include "ardour/midi_region.h"
@@ -313,7 +314,8 @@ loops (int N)
 	{
 		settings (a[1]); settings (a[0]);
 		a.tb->_playback_offset = 0;
-		ClipRecord r1 (a.tb.get (), 1, 0, 0, 1), r2 (a.tb.get (), 1, 3 * BAR, 2 * BAR, .5);
+		PBD::ID const id = a[1].the_region ()->id ();
+		ClipRecord r1 (a.tb.get (), 1, &a[1], id, 0, 0, 1), r2 (a.tb.get (), 1, &a[1], id, 3 * BAR, 2 * BAR, .5);
 		TriggerBox::clip_records.write (&r1, 1); TriggerBox::clip_records.write (&r2, 1);
 		S->_transport_sample = 4 * BAR;
 		ArtesaClips::flush_clip_recording (*S);
@@ -353,6 +355,332 @@ loops (int N)
 
 /* anything at any time: launch, stop, load, copy, clear, trim, edit, record, change settings and tempo.
  * No note may stay on, and nothing may crash. More of it with SEED=... STEPS=... */
+static double
+beat_of (samplepos_t s)
+{
+	return DoubleableBeats (TempoMap::use ()->quarters_at_sample (s)).to_double ();
+}
+
+static string
+tempos ()
+{
+	TempoMap::fetch ();
+	std::ostringstream o;
+	for (auto const& x : TempoMap::use ()->tempos ()) {
+		o << " " << DoubleableBeats (x.beats ()).to_double () << ":" << lrint (x.note_types_per_minute ());
+	}
+	return o.str ();
+}
+
+static long
+memory () /* MB */
+{
+	long all = 0, used = 0;
+	if (FILE* f = fopen ("/proc/self/statm", "r")) {
+		if (fscanf (f, "%ld %ld", &all, &used) != 2) { used = 0; }
+		fclose (f);
+	}
+	return used * (sysconf (_SC_PAGESIZE) / 1024) / 1024;
+}
+
+/* scenes, cues, and what happens to the clips when something else changes */
+static void
+scenes (int N)
+{
+	int const BAR = 96000, BEAT = 24000;
+	{
+		auto map = TempoMap::write_copy ();
+		while (map->n_meters () > 1) { map->remove_meter (map->meters ().back ()); }
+		TempoMap::update (map);
+	}
+	set_tempo (120);
+	Rig a, m (true);
+	string const one = wav ("s1 120bpm", ramp (BAR)), four = wav ("s4 120bpm", ramp (4 * BAR));
+	auto neg = ramp (4 * BAR);
+	for (auto& c : neg) { for (auto& x : c) { x = -x; } }
+	string const other = wav ("neg 120bpm", neg);
+	string const notes = mid ("sn", { { 0, 400, 60, 0 }, { 960, 400, 61, 0 }, { 1920, 400, 62, 0 }, { 2880, 400, 63, 0 } }, 4);
+	string const longer = mid ("sl", { { 0, 3000, 40, 0 }, { 3840, 9000, 44, 0 }, { 13440, 400, 54, 0 } }, 16);
+
+	/* --- memory */
+	a.load (0, wav ("big 120bpm", ramp (32 * BAR))); settings (a[0]);
+	{
+		auto ar = std::dynamic_pointer_cast<AudioRegion> (a[0].the_region ());
+		ar->trim_end (timepos_t (ar->position_sample () + 32 * BAR - 100)); a.one (N);
+		long const before = memory ();
+		for (int i = 1; i < 25; ++i) { ar->trim_end (timepos_t (ar->position_sample () + 32 * BAR - i * 1000)); a.one (N); }
+		for (int i = 0; i < 25; ++i) { ar->set_scale_amplitude (1 - i / 100.f); }
+		a.one (N); g_usleep (100000);
+		check (memory () - before < 150, "50 edits of a clip of 24 MB: %ld MB more", memory () - before);
+	}
+
+	/* --- the transport loop */
+	{
+		int wrong = 0;
+		for (samplepos_t from : { 0, BAR + BEAT }) for (int len : { 2 * BAR, BAR + BEAT, BEAT / 2 }) for (auto const& f : { notes, longer }) {
+			m.reset (); m[0].set_region (nullptr); m.one (N); m.load (0, f); settings (m[0]);
+			m[0].set_quantization (BBT_Offset (-1, 0, 0)); m[0].update_properties ();
+			m.reset (from);
+			Location loop (*S, timepos_t (from), timepos_t (samplepos_t (from + len)), "Loop", Location::IsAutoLoop);
+			m.tb->_loop_location = &loop;
+			vector<double> due;
+			for (int k = 0; k < 40; ++k) {
+				if (f == notes) { due.push_back (k); } else { for (int x : { 0, 4, 14 }) { due.push_back (k * 16 + x); } }
+			}
+			m[0].bang ();
+			samplepos_t total = 0;
+			size_t n = 0;
+			while (total < 10 * BAR) {
+				m.ev.clear ();
+				samplepos_t const p = m.pos;
+				m.one (N);
+				for (auto& e : m.ev) {
+					if ((e.a & 0xf0) == 0x90 && e.c) { double const at = (total + e.t - p) / double (BEAT); if (at >= 39.99) { continue; } if (fabs (at - due[n]) > .01) { ++wrong; printf ("   loop %ld+%d %s: note %d at %.4f not %.4f\n", (long) from, len, f == notes ? "4" : "16", (int) n, at, due[n]); } ++n; }
+				}
+				total += m.pos - p;
+				if (m.pos >= from + len) { m.pos -= len; }
+			}
+			wrong += llabs ((long) n - (f == notes ? 40 : 8));
+			m.tb->_loop_location = 0;
+		}
+		check (!wrong, "MIDI clips in transport loops where they do not fit: %d wrong notes", wrong);
+	}
+
+	{
+		a.reset (); a[0].set_region (nullptr); a.one (N); a.load (0, one); settings (a[0]);
+		a[0].set_quantization (BBT_Offset (-1, 0, 0)); a[0].update_properties ();
+		int const len = BAR + BEAT + 100;
+		a.reset ();
+		Location loop (*S, timepos_t (samplepos_t (0)), timepos_t (samplepos_t (len)), "Loop", Location::IsAutoLoop);
+		a.tb->_loop_location = &loop;
+		a[0].bang ();
+		while (a.out[0].size () < size_t (8 * BAR)) { a.one (N); if (a.pos >= len) { a.pos -= len; } }
+		a.tb->_loop_location = 0;
+		long bad = 0;
+		for (size_t k = 0; k < a.out[0].size (); ++k) { bad += llabs (idx (a.out[0][k]) - long (k % BAR)) > 40; }
+		check (!bad, "and an audio clip, when the loop ends within a buffer: %ld wrong samples", bad);
+		a.reset ();
+	}
+
+	/* --- a scene with a tempo of its own */
+	m.reset ();
+	a[0].set_region (nullptr);
+	a.load (0, one); settings (a[0], true);
+	m.load (0, notes); settings (m[0]);
+	{
+		ArtesaClips::SceneInfo si;
+		si.bpm = 90;
+		ArtesaClips::set_scene_info (*S, 5, si);
+		m.reset (); m[0].bang ();
+		samplepos_t const click = 4 * BAR + 57600;
+		m.run (click, N);
+		S->_transport_sample = click;
+		ArtesaClips::apply_scene (*S, 5);
+		string const t = tempos ();
+		m.run (click + 4 * BAR, N);
+		double worst = 0, last = -1, gap = 0;
+		for (auto& e : m.ev) {
+			if ((e.a & 0xf0) == 0x90 && e.c) {
+				double const b = beat_of (e.t);
+				worst = std::max (worst, fabs (b - round (b)));
+				gap   = last < 0 ? 0 : std::max (gap, b - last);
+				last  = b;
+			}
+		}
+		check (t == " 0:120 20:90" && worst < .01 && gap < 1.01, "a scene changes the tempo at its bar, and not before:%s; notes %.3f beats off, %.2f apart", t.c_str (), worst, gap);
+		S->_transport_sample = 0;
+		si.bpm = 120;
+		ArtesaClips::set_scene_info (*S, 5, si);
+		ArtesaClips::apply_scene (*S, 5);
+		check (tempos () == " 0:120", "from the start again:%s", tempos ().c_str ());
+
+		si.bpm = 100;
+		ArtesaClips::set_scene_info (*S, 5, si);
+		Location* cue = new Location (*S, timepos_t (Beats (8, 0)), timepos_t (Beats (8, 0)), "c", Location::Flags (Location::IsMark | Location::IsCueMarker), 5);
+		S->locations ()->add (cue);
+		string const there = tempos ();
+		cue->move_to (timepos_t (Beats (12, 0)));
+		string const moved = tempos ();
+		/* the same tempo was already there, from launching the scene; from the start again, only the marker is left */
+		S->locations ()->remove (cue);
+		S->_transport_sample = 5 * BEAT;
+		ArtesaClips::apply_scene (*S, 5);
+		cue = new Location (*S, timepos_t (Beats (8, 0)), timepos_t (Beats (8, 0)), "c", Location::Flags (Location::IsMark | Location::IsCueMarker), 5);
+		S->locations ()->add (cue);
+		S->_transport_sample = 0;
+		ArtesaClips::apply_scene (*S, 6);
+		string const kept = tempos ();
+		S->locations ()->remove (cue);
+		check (kept == " 0:120 8:100", "the tempo of a cue marker stays after launching another scene:%s", kept.c_str ());
+		check (there == " 0:120 8:100" && moved == " 0:120 12:100" && tempos () == " 0:120", "cue markers of a scene with a tempo:%s;%s;%s", there.c_str (), moved.c_str (), tempos ().c_str ());
+		ArtesaClips::set_scene_info (*S, 5, ArtesaClips::SceneInfo ());
+	}
+	for (double bpm : { 90., 140. }) {
+		set_tempo (120);
+		m.reset (); m[0].bang ();
+		samplepos_t const when = 4 * BAR + 57600;
+		m.run (when, N); set_tempo (bpm); m.run (when + 4 * BAR, N);
+		bool   ok   = true;
+		double last = -1;
+		for (auto& e : m.ev) {
+			if ((e.a & 0xf0) == 0x90 && e.c && e.t > when) {
+				double const b = beat_of (e.t);
+				ok = ok && fabs (b - round (b)) < .01 && lrint (b) % 4 == e.b - 60 && (last < 0 || b - last < 1.01);
+				last = b;
+			}
+		}
+		check (ok && last > 0, "120 to %.0f bpm by hand: in time with the bars", bpm);
+	}
+	set_tempo (120);
+
+	/* --- cue markers and the transport */
+	{
+		a.reset ();
+		S->_cue_events.clear ();
+		S->_cue_events.push_back (CueEvent (0, 0));
+		a.tb->fast_forward (S->_cue_events, 3 * BAR + 5000);
+		a.speed = 0; a.pos = 3 * BAR + 5000; a.one (N);
+		bool const waits = a.tb->_locate_armed;
+		a.tb->fast_forward (S->_cue_events, 0);
+		a.pos = 0; a.one (N);
+		check (waits && !a.tb->_locate_armed, "after a cue and back at the start, clips can start the transport");
+		a.speed = 1;
+		S->_cue_events.clear ();
+		a.reset ();
+	}
+
+	/* --- a scene stays the active one during the pre-roll */
+	a[0].set_region (nullptr); a.one (N);
+	a.load (0, one); settings (a[0]);
+	for (auto style : { Trigger::Toggle, Trigger::Gate, Trigger::ReTrigger }) {
+		a[0].set_launch_style (style); a[0].update_properties ();
+		a.reset ();
+		S->_active_cue.store (0); TriggerBox::new_cue ();
+		a.run (BEAT, N);
+		S->_active_cue.store (-1);
+		a.run (3 * BAR, N);
+		auto const s = a.spans ();
+		check (sounds (s, 0, 0, 0, BAR) && sounds (s, 1, BAR, 0, BAR) && sounds (s, 2, 2 * BAR, 0, BAR), "launched once by its scene, style %d:%s", (int) style, a.str (s, 3).c_str ());
+	}
+	settings (a[0]);
+
+	/* --- legato in a scene */
+	a[0].set_region (nullptr);
+	a.load (0, four); a.load (1, other); settings (a[0]); settings (a[1]);
+	a[1].set_legato (true); a[1].update_properties ();
+	a.reset (); a[0].bang (); a.run (BAR + BEAT + 5000, N);
+	a.tb->_active_scene = 1; a.run (3 * BAR, N);
+	{
+		size_t k = 0;
+		while (k < a.out[0].size () && a.out[0][k] >= 0) { ++k; }
+		check (llabs ((long) k - 2 * BAR) < 100 && labs (idx (-a.out[0][k + 500]) - (long) k - 500) < 3, "a legato clip waits for its scene: at %.3f bars, sample %ld", k / double (BAR), idx (-a.out[0][k + 500]) - 500);
+	}
+	a[1].set_legato (false);
+
+	/* --- saving */
+	a.reset (); a[0].bang (); a.run (BEAT, N);
+	a[0].set_launch_style (Trigger::Toggle); a[0].set_follow_count (3); a[0].set_quantization (BBT_Offset (2, 0, 0)); a[0].set_gain (.5);
+	a.run (2 * BEAT, N);
+	{
+		XMLNode& x (a[0].get_state ());
+		string l, f, q; float g = 0;
+		x.get_property ("launch-style", l); x.get_property ("follow-count", f); x.get_property ("quantization", q); x.get_property ("gain", g);
+		check (l == "Toggle" && f == "3" && q == "2|0|0" && fabs (g - .5) < 1e-3, "settings changed while a clip plays are saved: %s, %s times, %s, gain %.2f", l.c_str (), f.c_str (), q.c_str (), g);
+		delete &x;
+	}
+
+	/* --- a copy of a track */
+	a.reset (); m.reset ();
+	for (Rig* r : { &a, &m }) {
+		XMLNode   st (r->tr->get_state ());
+		RouteList l  = S->new_route_from_template (1, PresentationInfo::max_order, st, "copy", SharePlaylist);
+		auto      c  = l.empty () ? std::shared_ptr<TriggerBox> () : l.front ()->triggerbox ();
+		auto      o  = c ? c->trigger (0)->the_region () : std::shared_ptr<Region> ();
+		auto      is = (*r)[0].the_region ();
+		check (o && o != is && (r == &a || o->source () != is->source ()), "the %s clips of a duplicated track are its own", r == &a ? "audio" : "MIDI");
+	}
+
+	/* --- clips recorded to the arrangement, and then replaced */
+	settings (a[0]);
+	{
+		auto const was = a[0].the_region ()->name ();
+		a.tr->playlist ()->clear ();
+		TriggerBox::set_clip_recording (true);
+		ClipRecord r1 (a.tb.get (), 0, &a[0], a[0].the_region ()->id (), 0, 0, 1), r2 (a.tb.get (), -1, 0, PBD::ID (0), 4 * BAR, 4 * BAR, 1);
+		TriggerBox::clip_records.write (&r1, 1); TriggerBox::clip_records.write (&r2, 1);
+		a.load (0, one);
+		g_usleep (200000);
+		S->_transport_sample = 4 * BAR;
+		ArtesaClips::flush_clip_recording (*S);
+		TriggerBox::set_clip_recording (false);
+		string     n;
+		samplecnt_t len = 0;
+		a.tr->playlist ()->foreach_region ([&] (std::shared_ptr<Region> x) { n = x->name (); len = x->length_samples (); });
+		check (n.compare (0, was.size (), was) == 0 && len == 4 * BAR, "a clip that was replaced after it sounded: '%s' in the arrangement", n.c_str ());
+	}
+
+	/* --- and while the tempo changes */
+	{
+		a.reset (); a[0].set_region (nullptr); a.one (N); a.load (0, one); settings (a[0], true);
+		a.tr->playlist ()->clear ();
+		auto map = TempoMap::write_copy ();
+		map->set_tempo (Tempo (90, 4), timepos_t (Beats (8, 0)));
+		TempoMap::update (map); TempoMap::fetch ();
+		samplepos_t const stop = TempoMap::use ()->sample_at (Beats (16, 0));
+		ClipRecord r1 (a.tb.get (), 0, &a[0], a[0].the_region ()->id (), 0, 0, 1);
+		TriggerBox::clip_records.write (&r1, 1);
+		S->_transport_sample = stop;
+		ArtesaClips::flush_clip_recording (*S);
+		std::map<samplepos_t, samplecnt_t> rs;
+		a.tr->playlist ()->foreach_region ([&] (std::shared_ptr<Region> x) { rs[x->position_sample ()] = x->length_samples (); });
+		std::ostringstream o;
+		for (auto const& x : rs) { o << " " << beat_of (x.first) << "+" << x.second; }
+		check (rs.size () == 4 && rs.count (2 * BAR) && labs (rs[2 * BAR] - 128000) < 3 && rs[BAR] == BAR, "a clip recorded to the arrangement over a change of tempo:%s", o.str ().c_str ());
+		map = TempoMap::write_copy ();
+		map->remove_tempo (map->tempos ().back ());
+		TempoMap::update (map); TempoMap::fetch ();
+	}
+
+	/* --- pads go with their tracks */
+	{
+		auto hit = [&] (int note) {
+			int x = -99, y = -99;
+			TriggerBox::lookup_custom_midi_binding ({ 0x90, uint8_t (note) }, x, y);
+			return x == -99 ? std::shared_ptr<TriggerBox> () : S->triggerbox_at (x);
+		};
+		for (Rig* r : { &a, &m }) { r->tr->presentation_info ().set_trigger_track (true); }
+		S->reassign_track_numbers ();
+		TriggerBox::clear_custom_midi_bindings ();
+		TriggerBox::add_custom_midi_binding ({ 0x90, 50 }, m.tb->order (), 0);
+		bool const at_first = hit (50) == m.tb;
+		a.tr->presentation_info ().set_trigger_track (false);
+		S->reassign_track_numbers ();
+		bool const hidden = hit (50) == m.tb;
+		a.tr->presentation_info ().set_trigger_track (true);
+		a.tr->set_presentation_order (1000);
+		S->reassign_track_numbers ();
+		check (at_first && hidden && hit (50) == m.tb, "a pad goes with its track, wherever that is moved to");
+		TriggerBox::clear_custom_midi_bindings ();
+	}
+
+	/* --- a track is removed while its clip is being loaded */
+	{
+		string const big = wav ("huge", ramp (60 * BAR));
+		bool         ok  = true;
+		for (int k = 0; k < 4; ++k) {
+			std::shared_ptr<Route>    r = S->new_audio_track (2, 2, std::shared_ptr<RouteGroup> (), 1, "Z", PresentationInfo::max_order, Normal, false, true).front ();
+			std::weak_ptr<TriggerBox> w (r->triggerbox ());
+			r->triggerbox ()->set_from_path (0, big);
+			g_usleep (k * 15000);
+			S->remove_route (r);
+			r.reset ();
+			ok = ok && w.expired ();
+		}
+		g_usleep (500000);
+		check (ok, "tracks removed while they load a clip");
+	}
+}
+
 static void
 random_use (int N)
 {
@@ -584,6 +912,7 @@ main (int argc, char** argv)
 	}
 
 	loops (N);
+	scenes (N);
 	random_use (N);
 
 	/* --- controllers */

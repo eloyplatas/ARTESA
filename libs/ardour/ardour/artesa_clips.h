@@ -38,8 +38,12 @@ LIBARDOUR_API SceneInfo scene_info (Session&, int32_t scene);
 LIBARDOUR_API void      set_scene_info (Session&, int32_t scene, SceneInfo const&);
 
 /** Called when a scene is launched (Session::trigger_cue_row): change the
- * tempo and meter in effect at the playhead, like Live's scene tempo. */
+ * tempo and meter where its clips will start, like Live's scene tempo. */
 LIBARDOUR_API void apply_scene (Session&, int32_t scene);
+
+/** The same for scenes that are launched by cue markers: their tempos are part of the tempo map,
+ * where the markers are. To be called when markers or scenes change. */
+LIBARDOUR_API void sync_cue_tempos (Session&);
 
 /** Called when the transport stops: turn the clip launches logged while
  * recording (TriggerBox::clip_records) into regions on the tracks. */

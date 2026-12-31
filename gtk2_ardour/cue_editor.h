@@ -18,6 +18,9 @@
 
 #pragma once
 
+#include <map>
+#include <memory>
+
 #include "pbd/history_owner.h"
 
 #include "canvas/canvas.h"
@@ -79,6 +82,12 @@ class CueEditor : public EditingContext, public PBD::HistoryOwner
 	PBD::HistoryOwner& history() { return *this; }
 	void history_changed ();
 	PBD::ScopedConnection history_connection;
+
+	/** Artesa: of the clips that are not shown now */
+	std::map<PBD::ID, std::unique_ptr<PBD::UndoHistory> > _other_histories;
+	PBD::ID _history_of; ///< the region
+	void show_history_of (std::shared_ptr<ARDOUR::Region> const &);
+	void forget_histories ();
 
 	void add_command (PBD::Command * cmd) { HistoryOwner::add_command (cmd); }
 	void add_commands (std::vector<PBD::Command *> cmds) { HistoryOwner::add_commands (cmds); }

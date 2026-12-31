@@ -16,9 +16,75 @@
  * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
  */
 
+#include <utility>
+#include <vector>
+
 #include "pbd/rwlock.h"
 
 using namespace PBD;
+
+namespace {
+
+/** The locks that this thread holds for reading, and how many times. They are few. */
+struct Held : public std::vector<std::pair<void const*, unsigned int> > {
+	Held () { reserve (32); }
+
+	iterator find (void const* l)
+	{
+		iterator i = begin ();
+		while (i != end () && i->first != l) {
+			++i;
+		}
+		return i;
+	}
+};
+
+thread_local Held held;
+
+} // namespace
+
+void
+RWLock::shared_recursive_mutex::lock_shared ()
+{
+	Held::iterator i = held.find (this);
+	if (i != held.end ()) {
+		++i->second;
+		return;
+	}
+	std::shared_mutex::lock_shared ();
+	held.push_back (std::make_pair (this, 1));
+}
+
+bool
+RWLock::shared_recursive_mutex::try_lock_shared ()
+{
+	Held::iterator i = held.find (this);
+	if (i != held.end ()) {
+		++i->second;
+		return true;
+	}
+	if (!std::shared_mutex::try_lock_shared ()) {
+		return false;
+	}
+	held.push_back (std::make_pair (this, 1));
+	return true;
+}
+
+void
+RWLock::shared_recursive_mutex::unlock_shared ()
+{
+	Held::iterator i = held.find (this);
+	if (i == held.end ()) {
+		/* taken by another thread */
+		std::shared_mutex::unlock_shared ();
+		return;
+	}
+	if (--i->second == 0) {
+		*i = held.back ();
+		held.pop_back ();
+		std::shared_mutex::unlock_shared ();
+	}
+}
 
 RWLock::RWLock ()
 {

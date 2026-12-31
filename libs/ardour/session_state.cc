@@ -90,6 +90,7 @@
 #include "pbd/localtime_r.h"
 #include "pbd/unwind.h"
 
+#include "ardour/artesa_clips.h"
 #include "ardour/artesa_console.h"
 #include "ardour/artesa_warp.h"
 #include "ardour/analyser.h"
@@ -5283,6 +5284,7 @@ Session::config_changed (std::string p, bool ours)
 		if (follow && !transport_state_rolling() && !loading()) {
 			request_locate (transport_sample(), true);
 		}
+		ArtesaClips::sync_cue_tempos (*this);
 	} else if (p == "console-model") {
 		_artesa_console->set_model (ArtesaConsole::from_id (config.get_console_model ()));
 	} else if (p == "default-time-domain") {

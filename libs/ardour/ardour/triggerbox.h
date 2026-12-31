@@ -21,8 +21,10 @@
 #include <pthread.h>
 
 #include <atomic>
+#include <list>
 #include <map>
 #include <memory>
+#include <set>
 #include <vector>
 #include <string>
 
@@ -140,7 +142,7 @@ class LIBARDOUR_API Trigger : public PBD::Stateful {
 	};
 
 	Trigger (uint32_t index, TriggerBox&);
-	virtual ~Trigger() {}
+	virtual ~Trigger();
 
 	static void make_property_quarks ();
 
@@ -282,6 +284,8 @@ class LIBARDOUR_API Trigger : public PBD::Stateful {
 	*/
 	void unbang ();
 
+	bool launch_requested () const { return _bang.load () > 0; }
+
 	/* Calling ::request_stop() to stop a Trigger at the earliest possible
 	 * opportunity, rather than at the next quantization point.
 	 */
@@ -291,7 +295,12 @@ class LIBARDOUR_API Trigger : public PBD::Stateful {
 	 */
 	void stop_quantized ();
 
-	virtual void tempo_map_changed() {}
+	/** Artesa: called by the process thread, if active. @p now is where it is */
+	virtual void tempo_map_changed (BufferSet&, samplepos_t now);
+
+	/** Artesa: the transport loop jumped back by @p samples (@p beats): this goes on, as if
+	 * it had started that much earlier */
+	virtual void loop_wrapped (samplecnt_t samples, Temporal::Beats const & beats);
 
 	virtual pframes_t run (BufferSet&, samplepos_t start_sample, samplepos_t end_sample,
 	                       Temporal::Beats const & start, Temporal::Beats const & end,
@@ -537,6 +546,8 @@ class LIBARDOUR_API Trigger : public PBD::Stateful {
 	bool repeat_extent (Temporal::BBT_Offset&) const;
 	/* Artesa: where the last pass ended, for the next one to start exactly there */
 	virtual Temporal::Beats last_end () const = 0;
+	/** does it last a number of beats, whatever the tempo? */
+	virtual bool pass_in_beats () const { return true; }
 	virtual void cut_notes (BufferSet&, pframes_t) {}
 	/* Artesa: does it play again when it ends? */
 	bool goes_round () const;
@@ -551,6 +562,7 @@ class LIBARDOUR_API Trigger : public PBD::Stateful {
 
 	virtual void _arm (Temporal::BBT_Offset const &);
 
+  public:
 	struct PendingSwap {
 		timepos_t play_start;
 		timepos_t play_end;
@@ -561,8 +573,12 @@ class LIBARDOUR_API Trigger : public PBD::Stateful {
 		virtual ~PendingSwap() {}
 	};
 
+  protected:
+
 	std::atomic<PendingSwap*> pending_swap;
-	std::atomic<PendingSwap*> old_pending_swap;
+
+	/** Artesa: for the process thread. One that is not picked up in time is replaced, and deleted here */
+	void push_pending_swap (PendingSwap*);
 
 	virtual int load_pending_data (PendingSwap&) = 0;
 	virtual PendingSwap* pending_factory() const = 0;
@@ -644,6 +660,7 @@ class LIBARDOUR_API AudioTrigger : public Trigger {
 		void alloc (samplecnt_t cnt, uint32_t nchans);
 		void reset () { _length = 0; read_offset = 0; }
 		void drop ();
+		void exchange (AudioData&);
 		void clear () { return std::vector<Sample*>::clear (); }
 
 		void set_read_offset (samplecnt_t offset) { read_offset = offset; };
@@ -672,6 +689,8 @@ class LIBARDOUR_API AudioTrigger : public Trigger {
   protected:
 	void retrigger ();
 	Temporal::Beats last_end () const { return _end_beats; }
+	bool pass_in_beats () const { return _pass_by_beats; }
+	void loop_wrapped (samplecnt_t, Temporal::Beats const &);
 	void skip_to (samplepos_t now, Temporal::Beats const & now_beats);
 	PendingSwap* pending_factory() const;
 	int load_pending_data (PendingSwap&);
@@ -736,7 +755,7 @@ class LIBARDOUR_API MIDITrigger : public Trigger {
 	timepos_t end() const;            /* offset from start of data */
 	bool probably_oneshot () const;
 
-	void tempo_map_changed();
+	void loop_wrapped (samplecnt_t, Temporal::Beats const &);
 	void estimate_midi_patches ();
 
 	int set_region_in_worker_thread (std::shared_ptr<Region>);
@@ -824,7 +843,6 @@ class LIBARDOUR_API MIDITrigger : public Trigger {
 		~MIDIPendingSwap() { delete rt_midibuffer; }
 	};
 
-	bool         map_change;
 
 	int load_data (std::shared_ptr<MidiRegion>);
 	void compute_and_set_length ();
@@ -842,6 +860,16 @@ class LIBARDOUR_API TriggerBoxThread
 
 	void set_region (TriggerBox&, uint32_t slot, std::shared_ptr<Region>);
 	void request_delete_trigger (Trigger* t);
+	void request_delete_pending_swap (Trigger::PendingSwap*);
+
+	/** Artesa: @p box is being destroyed: finish what is being done for it, and forget the rest */
+	void forget (TriggerBox& box);
+	/** while a request for a box is being served: has the box gone in the meantime? */
+	bool box_gone () const { return !_current_box; }
+	/** the recorded clips are on the timeline: nobody needs the triggers that were replaced any more */
+	void clip_recording_flushed ();
+	/** ... and before that is done */
+	void flushing_clip_recording () { _flushing_clips = true; }
 	void request_build_source (Trigger* t, Temporal::timecnt_t const & duration, Temporal::timepos_t const &, samplecnt_t pre_capture);
 
 	void summon();
@@ -856,7 +884,8 @@ class LIBARDOUR_API TriggerBoxThread
 		Quit,
 		SetRegion,
 		DeleteTrigger,
-		BuildSourceAndRegion
+		BuildSourceAndRegion,
+		DeletePendingSwap
 	};
 
 	struct Request {
@@ -870,9 +899,12 @@ class LIBARDOUR_API TriggerBoxThread
 		std::shared_ptr<Region> region;
 		/* for DeleteTrigger and BuildSourceAndRegion */
 		Trigger* trigger;
+		/* for DeletePendingSwap */
+		Trigger::PendingSwap* swap = 0;
 		Temporal::timecnt_t duration;
 		Temporal::timepos_t position;
 		samplecnt_t pre_capture;
+		Request* next = 0;
 
 		void* operator new (size_t);
 		void  operator delete (void* ptr, size_t);
@@ -881,8 +913,20 @@ class LIBARDOUR_API TriggerBoxThread
 		static void init_pool ();
 	};
 
+	/* Artesa: held while a request is served, so that a box can wait for that before it goes away */
+	PBD::Mutex          _todo_lock;
+	std::list<Request*> _todo;
+	TriggerBox*         _current_box = 0;
+	std::atomic<bool>   _flushing_clips;
+	std::list<Trigger*> _replaced; /* to be deleted when ClipRecords do not refer to them any more */
+
+	void fetch_requests ();
+	void serve (Request&);
+
 	pthread_t thread;
-	PBD::RingBuffer<Request*>  requests;
+	/* Artesa: several process threads (and the GUI) can ask at the same time, so this is
+	 * not a ring buffer: they push to the front, and the worker takes them all */
+	std::atomic<Request*> _incoming;
 
 	CrossThreadChannel _xthread;
 	void queue_request (Request*);
@@ -912,12 +956,14 @@ class TriggerBox;
 struct ClipRecord {
 	TriggerBox* box;
 	int32_t     slot;
+	Trigger*    trigger; /* TriggerBoxThread::delete_trigger() keeps it as long as we need it */
+	PBD::ID     region;
 	samplepos_t when;
 	samplepos_t origin; /* where that pass of the clip starts; before `when' in Legato */
 	gain_t      level;  /* from the velocity of the launch */
 
-	ClipRecord (TriggerBox* b, int32_t s, samplepos_t w, samplepos_t o, gain_t l) : box (b), slot (s), when (w), origin (o), level (l) {}
-	ClipRecord () : box (0), slot (-1), when (0), origin (0), level (1.f) {}
+	ClipRecord (TriggerBox* b, int32_t s, Trigger* t, PBD::ID const & r, samplepos_t w, samplepos_t o, gain_t l) : box (b), slot (s), trigger (t), region (r), when (w), origin (o), level (l) {}
+	ClipRecord () : box (0), slot (-1), trigger (0), region (0), when (0), origin (0), level (1.f) {}
 };
 
 typedef PBD::RingBuffer<ClipRecord> ClipRecords;
@@ -994,7 +1040,8 @@ class LIBARDOUR_API TriggerBox : public Processor, public std::enable_shared_fro
 	PBD::Signal<void()> ArmedChanged;
 
 	void run (BufferSet& bufs, samplepos_t start_sample, samplepos_t end_sample, double speed, pframes_t nframes, bool result_required);
-	void run_cycle (BufferSet& bufs, samplepos_t start_sample, samplepos_t end_sample, double speed, pframes_t nframes);
+	/** @p offset is where in the buffers this is (after the end of the transport loop) */
+	void run_cycle (BufferSet& bufs, samplepos_t start_sample, samplepos_t end_sample, double speed, pframes_t nframes, pframes_t offset);
 	bool can_support_io_configuration (const ChanCount& in, ChanCount& out);
 	bool configure_io (ChanCount in, ChanCount out);
 
@@ -1002,6 +1049,8 @@ class LIBARDOUR_API TriggerBox : public Processor, public std::enable_shared_fro
 	/* Artesa: count them again after a slot was filled or cleared */
 	void update_active_slots ();
 	std::shared_ptr<Region> own_region (uint32_t slot, std::shared_ptr<Region>) const;
+	static std::set<PBD::ID> loaded_regions;
+	bool region_is_in_a_loaded_slot (std::shared_ptr<Region> const &);
 	PBD::Signal<void()> EmptyStatusChanged;
 
 	int32_t order() const { return _order; }
@@ -1035,7 +1084,7 @@ class LIBARDOUR_API TriggerBox : public Processor, public std::enable_shared_fro
 	void stop_all_immediately ();
 	void stop_all_quantized ();
 
-	TriggerPtr currently_playing() const { return _currently_playing; }
+	TriggerPtr currently_playing() const;
 
 	TriggerPtr trigger_by_id (PBD::ID);
 
@@ -1081,9 +1130,14 @@ class LIBARDOUR_API TriggerBox : public Processor, public std::enable_shared_fro
 	/* This is null for TriggerBoxen constructed with DataType::AUDIO */
 	MidiStateTracker* tracker;
 
+	/** Artesa: a session is about to be loaded */
+	static void session_starts () { loaded_regions.clear (); clear_custom_midi_bindings (); }
+
 	static bool lookup_custom_midi_binding (std::vector<uint8_t> const &, int& x, int& y);
 	static void add_custom_midi_binding (std::vector<uint8_t> const &, int x, int y);
 	static void remove_custom_midi_binding (int x, int y);
+	/** Artesa: the columns (see ::order()) have changed; those that are not in @p to are gone */
+	static void move_custom_midi_bindings (std::map<int32_t,int32_t> const & to);
 	static void clear_custom_midi_bindings ();
 	static int  save_custom_midi_bindings (std::string const & path);
 	static int  load_custom_midi_bindings (XMLNode const &);
@@ -1107,6 +1161,10 @@ class LIBARDOUR_API TriggerBox : public Processor, public std::enable_shared_fro
 	static void init ();
 	static void static_init (Session&);
 	static void begin_process_cycle ();
+	/** Artesa: a scene was launched. ::run() can be called several times while it is the active
+	 * one (latency pre-roll), and must launch its clip only once: twice is a stop for Toggle */
+	static void new_cue () { ++_cue_serial; }
+	static uint32_t _cue_serial;
 
 	static TriggerBoxThread* worker;
 
@@ -1156,12 +1214,16 @@ class LIBARDOUR_API TriggerBox : public Processor, public std::enable_shared_fro
 	std::atomic<int32_t>     _active_slots;
 	bool                     _locate_armed;
 	bool                     _cancel_locate_armed;
+	uint32_t                 _cue_seen;         /* Artesa: the last launch of a scene that was served */
+	samplepos_t              _legato_at;        /* Artesa: when a scene's legato clip comes in */
+	samplepos_t              _cycle_end_sample; /* Artesa: where the last ::run_cycle() with a clip ended */
+	Temporal::Beats          _cycle_end_beats;  /* and which beat that was at the time */
 	bool                     _fast_forwarding;
 	RecordState              _record_state;
 
 	PBD::PCGRand _pcg;
 
-	void maybe_capture (BufferSet& bufs, samplepos_t start_sample, samplepos_t end_sample, double speed, pframes_t nframes);
+	void maybe_capture (BufferSet& bufs, samplepos_t start_sample, samplepos_t end_sample, double speed, pframes_t nframes, pframes_t offset);
 	void set_armed (SlotArmInfo*);
 	void do_finish_recording (bool rolling, bool complete);
 	void compute_capture_limit (SlotArmInfo&, samplepos_t now);

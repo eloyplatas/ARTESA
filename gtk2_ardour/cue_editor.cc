@@ -62,6 +62,7 @@ CueEditor::CueEditor (std::string const & name, bool with_transport)
 	, zoom_in_allocate (false)
 	, timebar_height (std::max (13., ceil (17. * UIConfiguration::instance().get_ui_scale())))
 	, n_timebars (0)
+	, _history_of (0)
 	, data_capture_duration (0)
 	, _scroll_drag (false)
 	, ruler_shift (0)
@@ -80,6 +81,7 @@ CueEditor::CueEditor (std::string const & name, bool with_transport)
 
 CueEditor::~CueEditor ()
 {
+	forget_histories ();
 	delete own_bindings;
 }
 
@@ -1490,6 +1492,8 @@ CueEditor::set_region (std::shared_ptr<Region> r)
 		return;
 	}
 
+	show_history_of (_region);
+
 
 	std::shared_ptr<TempoMap> tmap = _region->tempo_map();
 
@@ -1516,6 +1520,47 @@ CueEditor::set_region (std::shared_ptr<Region> r)
 	_update_connection = Timers::super_rapid_connect (sigc::mem_fun (*this, &CueEditor::maybe_update));
 }
 
+/** Artesa: what was done to a clip can be undone when it is selected again, and is not mixed
+ * with what was done to others */
+void
+CueEditor::show_history_of (std::shared_ptr<Region> const & r)
+{
+	const PBD::ID id (r ? r->id () : PBD::ID (0));
+
+	if (id == _history_of) {
+		return;
+	}
+
+	if (_history_of != PBD::ID (0) && (_history.undo_depth () || _history.redo_depth ())) {
+		std::unique_ptr<PBD::UndoHistory>& h (_other_histories[_history_of]);
+		if (h) {
+			h->clear ();
+		}
+		h.reset (new PBD::UndoHistory);
+		h->exchange (_history);
+	}
+	_history.clear ();
+	_history_of = id;
+
+	auto h = _other_histories.find (id);
+	if (h != _other_histories.end ()) {
+		_history.exchange (*h->second);
+		_other_histories.erase (h);
+	}
+}
+
+void
+CueEditor::forget_histories ()
+{
+	_history.clear ();
+	_history_of = PBD::ID (0);
+
+	for (auto & h : _other_histories) {
+		h.second->clear ();
+	}
+	_other_histories.clear ();
+}
+
 void
 CueEditor::unset_region ()
 {
@@ -1523,7 +1568,7 @@ CueEditor::unset_region ()
 		end_local_tempo_map ();
 	}
 
-	_history.clear ();
+	show_history_of (nullptr);
 	_update_connection.disconnect();
 	region_connections.drop_connections ();
 	rec_blink_connection.disconnect ();
@@ -1713,6 +1758,7 @@ CueEditor::session_going_away ()
 	EditingContext::session_going_away ();
 	unset_region ();
 	unset_trigger ();
+	forget_histories ();
 }
 
 void
