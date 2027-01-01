@@ -35,6 +35,7 @@
 #include "ardour/process_thread.h"
 #include "ardour/session.h"
 #include "ardour/track.h"
+#include "ardour/triggerbox.h"
 #include "ardour/transport_fsm.h"
 
 #include "pbd/i18n.h"
@@ -218,6 +219,17 @@ Session::start_audio_export (samplepos_t position, bool realtime, bool region_ex
 				}
 			}
 		}
+
+		if (!region_export) {
+			/* Artesa: and the clips of the Cue page. Or what waited where the playhead was would
+			 * be in the export, and not what the cues before this position have launched */
+			for (auto const& r : *rl) {
+				if (std::shared_ptr<TriggerBox> tb = r->triggerbox ()) {
+					tb->non_realtime_locate (position);
+				}
+			}
+		}
+
 		pt->drop_buffers ();
 		delete pt;
 	}

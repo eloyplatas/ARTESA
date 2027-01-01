@@ -1436,6 +1436,8 @@ public:
 	PBD::TimingStats dsp_stats[NTT];
 
 	int32_t first_cue_within (samplepos_t s, samplepos_t e, bool& was_recorded);
+	/** Artesa: the position of the next recorded cue after @p s and before @p e, or -1 */
+	samplepos_t next_cue_time (samplepos_t s, samplepos_t e) const;
 	void trigger_cue_row (int32_t);
 	CueEvents const & cue_events() const { return _cue_events; }
 

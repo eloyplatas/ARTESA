@@ -1749,6 +1749,19 @@ Session::first_cue_within (samplepos_t s, samplepos_t e, bool& was_recorded)
 	return -1;
 }
 
+samplepos_t
+Session::next_cue_time (samplepos_t s, samplepos_t e) const
+{
+	if (!(config.get_cue_behavior() & FollowCues) || TriggerBox::cue_recording ()) {
+		return -1;
+	}
+
+	CueEventTimeComparator cmp;
+	CueEvents::const_iterator si = lower_bound (_cue_events.begin(), _cue_events.end(), s + 1, cmp);
+
+	return (si != _cue_events.end() && si->time < e) ? si->time : -1;
+}
+
 void
 Session::cue_marker_change (Location* /* ignored */)
 {

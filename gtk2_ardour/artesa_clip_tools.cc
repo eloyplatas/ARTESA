@@ -252,10 +252,18 @@ warp_to_grid (std::shared_ptr<AudioRegion> r, double beats, WarpParams const& p,
 	samplecnt_t const          fade = std::min<samplecnt_t> (64, sr / 1000);
 
 	for (size_t k = 0; k + 1 < src.size (); ++k) {
-		samplecnt_t const ilen = src[k + 1] - src[k];
-		samplecnt_t const olen = dst[k + 1] - dst[k];
+		samplecnt_t const ilen_all = src[k + 1] - src[k];
+		samplecnt_t const olen_all = dst[k + 1] - dst[k];
+		/* the attack itself (and the little before it) is copied as it is:
+		 * stretched, it would come early and smeared. Only what follows
+		 * changes its length, with a short crossfade between both */
+		samplecnt_t const keep = std::min<samplecnt_t> (sr / 100, std::min (ilen_all, olen_all) / 2);
+		samplecnt_t const xf   = keep / 5;
+		samplecnt_t const from = src[k] + keep - xf; /* the stretched part begins here */
+		samplecnt_t const ilen = ilen_all - keep + xf;
+		samplecnt_t const olen = olen_all - keep + xf;
 		std::vector<std::vector<float> > piece (nch);
-		if (ilen == olen) {
+		if (ilen_all == olen_all) {
 			for (uint32_t c = 0; c < nch; ++c) {
 				piece[c].assign (in[c].begin () + src[k], in[c].begin () + src[k + 1]);
 			}
@@ -269,7 +277,7 @@ warp_to_grid (std::shared_ptr<AudioRegion> r, double beats, WarpParams const& p,
 			for (samplecnt_t pos = 0; pos < ilen; pos += block) {
 				size_t const cnt = std::min<samplecnt_t> (block, ilen - pos);
 				for (uint32_t c = 0; c < nch; ++c) {
-					iptr[c] = in[c].data () + src[k] + pos;
+					iptr[c] = in[c].data () + from + pos;
 				}
 				rb.study (iptr.data (), cnt, pos + (samplecnt_t)cnt >= ilen);
 			}
@@ -289,19 +297,29 @@ warp_to_grid (std::shared_ptr<AudioRegion> r, double beats, WarpParams const& p,
 			for (samplecnt_t pos = 0; pos < ilen; pos += block) {
 				size_t const cnt = std::min<samplecnt_t> (block, ilen - pos);
 				for (uint32_t c = 0; c < nch; ++c) {
-					iptr[c] = in[c].data () + src[k] + pos;
+					iptr[c] = in[c].data () + from + pos;
 				}
 				rb.process (iptr.data (), cnt, pos + (samplecnt_t)cnt >= ilen);
 				drain ();
 			}
 			drain ();
+			for (uint32_t c = 0; c < nch; ++c) {
+				piece[c].resize (olen, 0.f);
+				std::vector<float> whole (in[c].begin () + src[k], in[c].begin () + src[k] + keep);
+				for (samplecnt_t i = 0; i < xf; ++i) {
+					float const g = (i + 0.5f) / xf;
+					whole[keep - xf + i] = whole[keep - xf + i] * (1.f - g) + piece[c][i] * g;
+				}
+				whole.insert (whole.end (), piece[c].begin () + xf, piece[c].end ());
+				piece[c].swap (whole);
+			}
 		}
 		/* exact length, a short fade at the end against clicks at the joins */
 		for (uint32_t c = 0; c < nch; ++c) {
-			piece[c].resize (olen, 0.f);
+			piece[c].resize (olen_all, 0.f);
 			if (k + 2 < src.size ()) {
-				for (samplecnt_t i = 0; i < fade && i < olen; ++i) {
-					piece[c][olen - 1 - i] *= (float)i / fade;
+				for (samplecnt_t i = 0; i < fade && i < olen_all; ++i) {
+					piece[c][olen_all - 1 - i] *= (float)i / fade;
 				}
 			}
 			std::copy (piece[c].begin (), piece[c].end (), out[c].begin () + dst[k]);

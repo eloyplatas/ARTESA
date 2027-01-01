@@ -158,8 +158,18 @@ Además de lo que trae Ardour, la página Cue de Artesa tiene:
     siguen el tempo aunque cambie a mitad de la vuelta, y un sonido sostenido da la vuelta sin corte. Con sonidos
     sostenidos, mejor *Mixed* o *Smooth* que *Crisp*.
   - *Sin chasquidos* al lanzar, cambiar o parar un clip en mitad de un sonido.
-  - *Casillas:* lo que se vacía se recupera con clic derecho → *Bring Back* (hasta cerrar la sesión); un fichero que
+  - *Casillas:* lo que se vacía **o se reemplaza** (con otro fichero, un arrastre, un *bounce* o un *warp*) se recupera
+    con sus ajustes: clic derecho → *Bring Back* (hasta cerrar la sesión; guarda el último). Un fichero o un clip que
     no vale para la pista se rechaza con un aviso; uno estéreo en una pista mono se mezcla.
+  - *Cabezal y exportación:* ir a cualquier punto suena igual que haber tocado desde el principio (qué clip, en qué
+    vuelta y qué viene después), y exportar un trozo da lo mismo que ese trozo de la exportación entera, esté donde
+    esté el cabezal. Un clip estirado puede variar un milisegundo hasta su siguiente vuelta.
+  - *Marcadores Cue y escenas:* un marcador actúa en su muestra exacta, también justo en el compás en que un loop da la
+    vuelta. *Gate* y *Repeat* lanzados por una escena suenan las veces que dice *Follow Count* (nadie los va a soltar);
+    lanzar otra vez la misma escena no corta la cuenta.
+  - *Más del lanzamiento:* pulsar otra vez un *Toggle* que espera lo anula; un clip en su parte de silencio cede a tiempo al
+    siguiente; *Retrigger* sigue sonando hasta que le toca; *Repeat* de 1/4 dura una negra también en 7/8; lo que se carga
+    sobre un *Gate* o un *Repeat* sostenidos entra en la vuelta siguiente.
   - *La ventana cabe en una pantalla de 1366 píxeles:* las letras de las escenas se desplazan con las pistas, y el
     editor del clip ya no la hace crecer. *Rec Cues*, *Rec Clips* y *Play Cues* se ven de serie.
 
@@ -173,7 +183,8 @@ Además de lo que trae Ardour, la página Cue de Artesa tiene:
   comprobando cada ataque en la forma de onda) y lleva cada uno a la línea de rejilla más cercana
   (1/8, 1/16 o 1/32, según el número de pulsos del clip), con una fuerza de 0 a 100 %. Corta el clip
   en cada ataque y estira cada trozo por separado con Rubber Band (motor R3), como el modo *Beats* de
-  Live, así que cada golpe empieza justo en su sitio y el clip conserva su longitud. Escribe un
+  Live, así que cada golpe empieza justo en su sitio y el clip conserva su longitud. Los primeros 8 ms de cada ataque se
+  copian tal cual, sin estirar. Escribe un
   fichero nuevo; *Unwarp* (en el mismo menú) devuelve el original mientras Artesa siga abierto.
 - **Cuantizar clips MIDI, con swing:** clic derecho en un clip MIDI → *Quantize and Swing…*. Rejilla
   de 1/4 a 1/32 (también tresillos), fuerza de 0 a 100 % y swing de 50 % (recto) a 75 %, como en una

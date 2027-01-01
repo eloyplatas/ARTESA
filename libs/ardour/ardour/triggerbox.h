@@ -350,6 +350,19 @@ class LIBARDOUR_API Trigger : public PBD::Stateful {
 	/* assumes that this is currently playing but does not enforce it */
 	bool cue_launched() const { return _cue_launched; }
 
+	/** Artesa: launched by a scene, a cue or the clip before it. Nobody will let go of it, so Gate and
+	 * Repeat play as often as they are told to, like the others */
+	void launched_by_scene () { _cue_launched = true; _unattended = true; }
+	void set_unattended () { _unattended = true; }
+	bool unattended () const { return _unattended; }
+	bool held () const { return (launch_style () == Gate || launch_style () == Repeat) && !_unattended; }
+
+	/** Artesa: it was about to stop because another one was going to start, and now it is not */
+	void cancel_switch ();
+
+	/** Artesa: where the pass ends that compute_end() was called for */
+	Temporal::Beats pass_end () const { return last_end (); }
+
 	virtual bool probably_oneshot () const = 0;
 
 	void process_state_requests (BufferSet& bufs, pframes_t dest_offset);
@@ -506,6 +519,7 @@ class LIBARDOUR_API Trigger : public PBD::Stateful {
 	bool                      _switching; /* Artesa: goes on until the next clip can start */
 	bool                      _late_start;
 	Temporal::Beats           _late_origin;
+	bool                      _unattended; ///< Artesa: see held()
 	bool                      _sounds_already; ///< Artesa: see no_declick()
 	bool                      _scene_switch;
 	gain_t                    _pending_velocity_gain;
@@ -548,7 +562,8 @@ class LIBARDOUR_API Trigger : public PBD::Stateful {
 
 	void when_stopped_during_run (BufferSet& bufs, pframes_t dest_offset);
 	/* Artesa: the piece that Repeat plays over and over; false if it plays the whole clip */
-	bool repeat_extent (Temporal::BBT_Offset&) const;
+	/** Artesa: how long a pass of Repeat is that starts there. Without bars, it is in quarters, as the grid is */
+	bool repeat_extent (Temporal::TempoMap::SharedPtr const &, Temporal::BBT_Argument const &, Temporal::Beats&) const;
 	/* Artesa: where the last pass ended, for the next one to start exactly there */
 	virtual Temporal::Beats last_end () const = 0;
 	/** does it last a number of beats, whatever the tempo? */
@@ -1118,6 +1133,7 @@ class LIBARDOUR_API TriggerBox : public Processor, public std::enable_shared_fro
 
 	/* Artesa: clear a slot, and have the clip back. GUI thread. Until the session is closed */
 	void clear_slot (uint32_t slot);
+	void remember_clip (uint32_t slot);
 	void restore_slot (uint32_t slot);
 	/** name of the clip that restore_slot() would bring back, empty if there is none */
 	std::string cleared_clip (uint32_t slot) const;
@@ -1126,6 +1142,9 @@ class LIBARDOUR_API TriggerBox : public Processor, public std::enable_shared_fro
 	bool locate_armed () const { return _locate_armed; }
 
 	samplecnt_t capture_latency () const;
+
+	/** Artesa: process thread: if this slot is the next one to play, it is not any more */
+	bool cancel_next (uint32_t slot);
 
 
 	DataType data_type() const { return _data_type; }
@@ -1263,6 +1282,7 @@ class LIBARDOUR_API TriggerBox : public Processor, public std::enable_shared_fro
 	std::atomic<int32_t>     _active_slots;
 	bool                     _locate_armed;
 	bool                     _cancel_locate_armed;
+	std::atomic<int32_t>     _ffwd_next; ///< Artesa: slot that waits for its time behind the one that plays where we located to; -1: none
 	uint32_t                 _cue_seen;         /* Artesa: the last launch of a scene that was served */
 	samplepos_t              _legato_at;        /* Artesa: when a scene's legato clip comes in */
 	samplepos_t              _cycle_end_sample; /* Artesa: where the last ::run_cycle() with a clip ended */

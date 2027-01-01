@@ -266,6 +266,7 @@ Trigger::Trigger (uint32_t n, TriggerBox& b)
 	, _switching (false)
 	, _natural_length (0)
 	, _late_start (false)
+	, _unattended (false)
 	, _sounds_already (false)
 	, _scene_switch (false)
 	, _pending_velocity_gain (1.0)
@@ -985,7 +986,7 @@ Trigger::startup_from_ffwd (BufferSet& bufs, uint32_t loop_cnt)
 {
 	_startup (bufs, 0, _quantization);
 	_loop_cnt = loop_cnt;
-	_cue_launched = true;
+	launched_by_scene ();
 	/* if we just fast-forwarded, any pending stop request is irrelevant */
 	_requests.stop = false;
 }
@@ -1000,6 +1001,7 @@ Trigger::_startup (BufferSet& bufs, pframes_t dest_offset, Temporal::BBT_Offset 
 	_explicitly_stopped = false;
 	_stop_pending = false;
 	_switching = false;
+	_scene_switch = false;
 	_retrigger_pending = false;
 	_late_start = false;
 
@@ -1166,7 +1168,7 @@ Trigger::start_from (BufferSet& bufs, pframes_t dest_offset, Temporal::Beats con
 bool
 Trigger::goes_round () const
 {
-	return launch_style () == Repeat || launch_style () == Gate ||
+	return held () ||
 		(_follow_action0.val().type == FollowAction::Again && _follow_action_probability == 0) ||
 		((_follow_action0.val().type != FollowAction::None || !will_not_follow ()) && _loop_cnt < _follow_count);
 }
@@ -1198,6 +1200,7 @@ Trigger::begin_stop (bool explicit_stop)
 		if (starts_at_once ()) {
 			/* a loop, between two passes: stop on the bar, as usual */
 			_stop_pending = true;
+			_explicitly_stopped = true; /* see TriggerBox::run_cycle() */
 		} else {
 			shutdown_from_fwd ();
 		}
@@ -1210,6 +1213,19 @@ Trigger::begin_stop (bool explicit_stop)
 	_state = WaitingToStop;
 	_explicitly_stopped = explicit_stop;
 	DEBUG_TRACE (DEBUG::Triggers, string_compose ("%1 begin_stop() explicit %2 requested state %3\n", index(), _explicitly_stopped, enum_2_string (_state)));
+	send_property_change (ARDOUR::Properties::running);
+}
+
+void
+Trigger::cancel_switch ()
+{
+	if (_state != WaitingToSwitch && !(_state == WaitingToStop && !_explicitly_stopped)) {
+		return;
+	}
+	_state              = Running;
+	_switching          = false;
+	_explicitly_stopped = false;
+	_scene_switch       = false;
 	send_property_change (ARDOUR::Properties::running);
 }
 
@@ -1265,6 +1281,17 @@ Trigger::process_state_requests (BufferSet& bufs, pframes_t dest_offset)
 
 		DEBUG_TRACE (DEBUG::Triggers, string_compose ("%1 handling bang with state = %2\n", index(), enum_2_string (_state)));
 
+		if (launch_style() == Toggle && _box.active_scene() < 0) {
+			/* Artesa: pressed again before it starts: not any more */
+			if (_state == WaitingToStart && !starts_at_once ()) {
+				shutdown (bufs, dest_offset);
+				continue;
+			}
+			if (_state == Stopped && _box.cancel_next (index())) {
+				continue;
+			}
+		}
+
 		switch (_state) {
 		case Running:
 			switch (launch_style()) {
@@ -1297,9 +1324,19 @@ Trigger::process_state_requests (BufferSet& bufs, pframes_t dest_offset)
 			DEBUG_TRACE (DEBUG::Triggers, string_compose ("%1 %2 stopped => %3\n", index(), enum_2_string (Stopped), enum_2_string (WaitingToStart)));
 			_box.queue_explict (index());
 			_cue_launched = (_box.active_scene() >= 0);
+			_unattended   = _cue_launched;
 			break;
 
 		case WaitingToStart:
+			if (starts_at_once ()) {
+				/* Artesa: it plays, and is between two passes right now: as in Running */
+				if (launch_style() == ReTrigger) {
+					_loop_cnt = 0;
+				} else if (launch_style() == Toggle || (launch_style() != OneShot && _box.active_scene() < 0)) {
+					stop_quantized ();
+				}
+			}
+			break;
 		case WaitingToStop:
 		case WaitingToSwitch:
 		case WaitingForRetrigger:
@@ -1581,6 +1618,9 @@ Trigger::maybe_compute_next_transition (samplepos_t start_sample, Temporal::Beat
 			_explicitly_stopped = true;
 		} else if (_switching) {
 			_state = WaitingToSwitch;
+			_explicitly_stopped = true;
+		} else if (_retrigger_pending) {
+			_state = WaitingForRetrigger;
 		}
 		(void) compute_end (tmap, transition_bbt, transition_samples, elen_ignored);
 		send_property_change (ARDOUR::Properties::running);
@@ -1630,6 +1670,24 @@ Trigger::when_stopped_during_run (BufferSet& bufs, pframes_t dest_offset)
 
 		cut_notes (bufs, dest_offset);
 		const bool now = _state == Stopping || abs ((last_end () - stop_beats).to_ticks ()) <= 2;
+
+		if (!now && goes_round ()) {
+			/* go on until then, as when another one waits */
+			Temporal::TempoMap::SharedPtr tmap (Temporal::TempoMap::use());
+			const Temporal::Beats end (last_end ());
+			Temporal::BBT_Argument t_bbt;
+			Temporal::Beats t_beats;
+			samplepos_t t_samples;
+
+			if (compute_quantized_transition (tmap->sample_at (end), end, std::numeric_limits<Temporal::Beats>::max(),
+			                                  t_bbt, t_beats, t_samples, tmap, _quantization) && (t_beats - end).to_ticks () > 2) {
+				_start_quantization = Temporal::BBT_Offset (-1, 0, 0);
+				_state = WaitingToStart;
+				retrigger ();
+				return;
+			}
+		}
+
 		_start_quantization = now ? Temporal::BBT_Offset (-1, 0, 0) : _quantization;
 		_retrigger_pending = false;
 		_loop_cnt = 0;
@@ -1652,6 +1710,7 @@ Trigger::when_stopped_during_run (BufferSet& bufs, pframes_t dest_offset)
 		if (compute_quantized_transition (tmap->sample_at (now), now, std::numeric_limits<Temporal::Beats>::max(),
 		                                  t_bbt, t_beats, t_samples, tmap, _nxt_quantization) && (t_beats - now).to_ticks () > 2) {
 			cut_notes (bufs, dest_offset);
+			_explicitly_stopped = false; /* that is for a stop. Once it has begun, it is set again */
 			_start_quantization = Temporal::BBT_Offset (-1, 0, 0);
 			_state = WaitingToStart;
 			retrigger ();
@@ -1664,7 +1723,12 @@ Trigger::when_stopped_during_run (BufferSet& bufs, pframes_t dest_offset)
 		DEBUG_TRACE (DEBUG::Triggers, string_compose ("%1 stopped by scene switch\n", index()));
 		shutdown (bufs, dest_offset);
 
-	} else if ((_state == Stopped) && !_explicitly_stopped && (launch_style() == Trigger::Gate || launch_style() == Trigger::Repeat)) {
+	} else if ((_state == Stopped) && !_explicitly_stopped && held () && replacement_ready ()) {
+
+		/* Artesa: another file was loaded here: TriggerBox::handle_stopped_trigger() goes on with that */
+		shutdown (bufs, dest_offset);
+
+	} else if ((_state == Stopped) && !_explicitly_stopped && held ()) {
 
 		/* Artesa: go round at once, through the usual start, which computes
 		 * where this pass ends */
@@ -1674,7 +1738,7 @@ Trigger::when_stopped_during_run (BufferSet& bufs, pframes_t dest_offset)
 		retrigger ();
 		DEBUG_TRACE (DEBUG::Triggers, string_compose ("%1 was stopped, repeat/gate ret\n", index()));
 
-	} else if ((_state == Stopped) && _explicitly_stopped && (launch_style() == Trigger::Gate || launch_style() == Trigger::Repeat)) {
+	} else if ((_state == Stopped) && _explicitly_stopped && held ()) {
 
 		/* released, and this pass is over */
 		shutdown (bufs, dest_offset);
@@ -1687,7 +1751,7 @@ Trigger::when_stopped_during_run (BufferSet& bufs, pframes_t dest_offset)
 			 * time for that came. Do not begin another one */
 			shutdown (bufs, dest_offset);
 
-		} else if ((launch_style() != Repeat) && (launch_style() != Gate) && (_loop_cnt >= _follow_count)) {
+		} else if (!held () && (_loop_cnt >= _follow_count)) {
 
 			/* have played the specified number of times, we're done */
 
@@ -1728,10 +1792,15 @@ Trigger::when_stopped_during_run (BufferSet& bufs, pframes_t dest_offset)
 }
 
 bool
-Trigger::repeat_extent (Temporal::BBT_Offset& q) const
+Trigger::repeat_extent (Temporal::TempoMap::SharedPtr const & tmap, Temporal::BBT_Argument const & from, Temporal::Beats& extent) const
 {
-	q = _quantization;
-	return launch_style() == Repeat && !(q < Temporal::BBT_Offset (0, 0, 0)) && q != Temporal::BBT_Offset ();
+	const Temporal::BBT_Offset q (_quantization);
+
+	if (launch_style() != Repeat || q < Temporal::BBT_Offset (0, 0, 0) || q == Temporal::BBT_Offset ()) {
+		return false;
+	}
+	extent = q.bars ? tmap->bbtwalk_to_quarters (from, q) : Temporal::Beats (q.beats, q.ticks);
+	return true;
 }
 
 template<typename TriggerType>
@@ -1931,11 +2000,11 @@ AudioTrigger::set_segment_tempo (double t)
 
 	if (_segment_tempo != t) {
 
-		_segment_tempo = t;
-
-		/*beatcnt is a derived property from segment tempo and the file's length*/
+		/*beatcnt is a derived property from segment tempo and the file's length.
+		 * Artesa: first, because what was just recorded may play while this is found out */
 		const double seconds = (double) data_length()  / _box.session().sample_rate();
-		set_beatcnt (_segment_tempo * (seconds/60.0));
+		set_beatcnt (t * (seconds/60.0));
+		_segment_tempo = t;
 
 		send_property_change (ARDOUR::Properties::tempo_meter);
 		_box.session().set_dirty();
@@ -2132,13 +2201,15 @@ AudioTrigger::compute_end (Temporal::TempoMap::SharedPtr const & tmap, Temporal:
 	   or _beatcnt
 	*/
 
-	Temporal::BBT_Offset piece;
-	const bool repeating = repeat_extent (piece);
-	const Temporal::BBT_Offset beat_length = repeating ? piece : internal_use_follow_length() ? _follow_length : Temporal::BBT_Offset (0, bc.get_beats(), bc.get_ticks());
+	Temporal::Beats piece;
+	const bool repeating = repeat_extent (tmap, transition_bba, piece);
+	const Temporal::BBT_Offset beat_length = internal_use_follow_length() ? _follow_length : Temporal::BBT_Offset (0, bc.get_beats(), bc.get_ticks());
 	/* Artesa: a length in beats is counted in quarters, and not in whatever a beat
 	 * is in the meter there */
 	const Temporal::Beats transition_q = tmap->quarters_at (transition_bba);
-	if (!repeating && !internal_use_follow_length()) {
+	if (repeating) {
+		_end_beats = transition_q + piece;
+	} else if (!internal_use_follow_length()) {
 		_end_beats = transition_q + bc;
 	} else {
 		_end_beats = tmap->quarters_at (tmap->bbt_walk (transition_bba, beat_length));
@@ -2239,6 +2310,10 @@ AudioTrigger::set_region_in_worker_thread_internal (std::shared_ptr<Region> r, b
 
 	if (!r) {
 		data.reset ();
+		/* Artesa: or what is recorded here next would last as long as the old one, at first */
+		_segment_tempo = 0;
+		_estimated_tempo = 0;
+		_beatcnt = 0;
 		send_property_change (TriggerBox::all_trigger_props ()); /* with the region come its settings */
 		return 0;
 	}
@@ -2436,6 +2511,10 @@ AudioTrigger::captured (SlotArmInfo& ai)
 	   this finishes playing.
 	*/
 	set_length (timecnt_t (data_length()));
+
+	/* Artesa: it has no tempo until the region is there; not that of what was here before */
+	_segment_tempo = 0;
+	_beatcnt = 0;
 
 	/* adopt the previously allocated stretcher, with a ratio of 1.0 (no stretch) */
 
@@ -2877,7 +2956,7 @@ AudioTrigger::audio_run (BufferSet& bufs, samplepos_t start_sample, samplepos_t 
 
 	/* Artesa: after the end comes the start, also if it is about to be stopped there: with silence, the
 	 * stretcher hears something new, and the end suffers */
-	const bool round = do_stretch && (launch_style () == Repeat || launch_style () == Gate || (_follow_action0.val().type == FollowAction::Again && _follow_action_probability == 0) || _loop_cnt + 1 < _follow_count) &&
+	const bool round = do_stretch && (held () || (_follow_action0.val().type == FollowAction::Again && _follow_action_probability == 0) || _loop_cnt + 1 < _follow_count) &&
 		std::abs (_natural_length - final_process_index) <= 2 * close_enough;
 
 	float const ** in = (float const **)alloca (nchans * sizeof (float*));
@@ -3078,7 +3157,7 @@ AudioTrigger::audio_run (BufferSet& bufs, samplepos_t start_sample, samplepos_t 
 		                                              index(), remaining_frames_for_run, remaining_frames_till_final, to_fill, final_process_index, process_index, transition_samples));
 
 		if (in_process_context && to_fill && !_pass_stretch && _pass_by_beats && read_index == last_readable_sample && read_index > 0 &&
-		    remaining_frames_till_final <= close_enough) {
+		    final_process_index - last_readable_sample <= close_enough) {
 			/* Artesa: the beats last some samples more than the clip. Do not fall to zero for that */
 			for (uint32_t chn = 0; chn < bufs.count().n_audio(); ++chn) {
 				const Sample last = audio_data (chn % data.n_channels())[read_index - 1] * velocity_level () * _gain;
@@ -3094,14 +3173,17 @@ AudioTrigger::audio_run (BufferSet& bufs, samplepos_t start_sample, samplepos_t 
 			process_index += to_fill;
 			covered_frames += to_fill;
 
-			if (process_index < final_process_index) {
+			if (process_index < final_process_index && _state != Stopping) {
 				/* more playout to be done */
 				return covered_frames;
 			}
 		}
 
-		_state = Stopped;
-		_loop_cnt++;
+		if (process_index >= final_process_index) {
+			_state = Stopped;
+			_loop_cnt++;
+		} /* Artesa: if not, its time to stop came in this silence. It would have gone on until
+		   * the next bar, and the clip that waits with it */
 		DEBUG_TRACE (DEBUG::Triggers, string_compose ("%1 playout finished, LC now %4\n", index(), _loop_cnt));
 	}
 
@@ -3606,11 +3688,8 @@ MIDITrigger::compute_end (Temporal::TempoMap::SharedPtr const & tmap, Temporal::
 
 	DEBUG_TRACE (DEBUG::Triggers, string_compose ("%1 ends: TB %2 FL %3 EBFL %4 DL %5 EBDL %6 tbbt %7 fl %8\n",
 	                                              index(), transition_beats, _follow_length, end_by_follow_length, data_length, end_by_data_length, transition_bbt, _follow_length));
-	Temporal::BBT_Offset q;
-
-	if (repeat_extent (q)) {
-		final_beat = tmap->quarters_at (tmap->bbt_walk (transition_bba, q));
-		effective_length = tmap->bbtwalk_to_quarters (transition_bba, q);
+	if (repeat_extent (tmap, transition_bba, effective_length)) {
+		final_beat = tmap->quarters_at (transition_bba) + effective_length;
 	} else if (internal_use_follow_length()) {
 		final_beat = end_by_follow_length;
 		effective_length = tmap->bbtwalk_to_quarters (transition_bba, _follow_length);
@@ -4614,6 +4693,7 @@ TriggerBox::TriggerBox (Session& s, DataType dt)
 	, _active_slots (0)
 	, _locate_armed (false)
 	, _cancel_locate_armed (false)
+	, _ffwd_next (-1)
 	, _cue_seen (_cue_serial)
 	, _legato_at (-1)
 	, _cycle_end_sample (-1)
@@ -5361,209 +5441,239 @@ TriggerBox::fast_forward (CueEvents const & cues, samplepos_t transport_position
 		return;
 	}
 
-	if (cues.empty() || (cues.front().time > transport_position)) {
+	_ffwd_next = -1;
+
+	if (cues.empty() || (cues.front().time >= transport_position)) {
 		DEBUG_TRACE (DEBUG::Triggers, string_compose ("%1: nothing to be done, cp = %2\n", order(), _currently_playing));
 		fast_forward_nothing_to_do ();
 		return;
 	}
-
-	CueEvents::const_reverse_iterator c = cues.rbegin ();
-	samplepos_t pos = c->time;
-	TriggerPtr trig;
-	Temporal::BBT_Argument start_bbt;
-	samplepos_t start_samples;
-	Temporal::Beats effective_length;
-	bool will_start;
-	uint32_t cnt = 0;
 
 	using namespace Temporal;
 	TempoMap::SharedPtr tmap (TempoMap::use());
 
 	PBD::Unwinder<bool> uw (_fast_forwarding, true);
 
-	/* Walk backwards through cues to find the first one that is either a
-	 * stop-all cue or references a non-cue-isolated trigger, and is
-	 * positioned before transport_position
-	 */
+	/* Artesa: go through all that the cues before this position do, in the order in which they do
+	 * it, as ::run_cycle() would. What sounds here can come from several of them: one clip goes on
+	 * until the next one can start, and another follows that one. */
 
-	while (c != cues.rend()) {
+	TriggerPtr cur;             /* plays */
+	Beats      cur_at;          /* the current pass began here */
+	uint32_t   cnt = 0;         /* passes before that one */
+	TriggerPtr next;            /* waits for its quantization */
+	Beats      next_at;
+	bool       stopping = false;
+	Beats      stop_at;
 
-		if (c->time <= transport_position) {
+	const Beats target = tmap->quarters_at_sample (transport_position);
+	const Beats eps    = Beats::ticks (2);
 
-			if (c->cue == CueRecord::stop_all) {
-				DEBUG_TRACE (DEBUG::Triggers, string_compose ("Found stop-all cues at %1\n", c->time));
-				break;
+	auto grid = [&] (TriggerPtr t, samplepos_t from, BBT_Offset const & q) {
+		samplepos_t  s;
+		bool         will_start;
+		BBT_Argument bbt = t->compute_start (tmap, from, from + 600 * _session.sample_rate(), q, s, will_start);
+		return will_start ? tmap->quarters_at (bbt) : tmap->quarters_at_sample (from);
+	};
+
+	auto advance = [&] (Beats const & until) {
+
+		while (true) {
+
+			if (!cur) {
+				if (!next || next_at >= until) {
+					return;
+				}
+				cur      = next;
+				cur_at   = next_at;
+				cnt      = 0;
+				stopping = false;
+				next.reset ();
+				continue;
 			}
 
-			if (!all_triggers[c->cue]->cue_isolated()) {
-				DEBUG_TRACE (DEBUG::Triggers, string_compose ("Found first non-CI cue for %1 at %2\n", c->cue, c->time));
-				break;
+			Beats length;
+			(void) cur->compute_end (tmap, tmap->bbt_at (cur_at), tmap->sample_at (cur_at), length);
+			const Beats end = cur->pass_end ();
+
+			if (end <= cur_at) {
+				cur.reset ();
+				continue;
 			}
-		}
 
-		++c;
-	}
+			if (next && next_at <= end + eps) {
+				if (next_at >= until) {
+					return;
+				}
+				if (!next->legato ()) {
+					cur_at = next_at;
+				} /* otherwise it goes on from there, as if it had always played */
+				cur      = next;
+				cnt      = 0;
+				stopping = false;
+				next.reset ();
+				continue;
+			}
 
-	/* if we reach the rend (beginning), or the cue is a stop-all, or the
-	 * cue is precisely at the transport position, there is nothing to do
-	 */
+			if (stopping && stop_at <= end + eps) {
+				if (stop_at > until) {
+					return;
+				}
+				cur.reset ();
+				continue;
+			}
 
-
-	if (c == cues.rend() || (c->cue == CueRecord::stop_all) || (c->time == transport_position)) {
-		fast_forward_nothing_to_do ();
-		return;
-	}
-
-	trig = all_triggers[c->cue];
-	pos = c->time;
-	cnt = 0;
-
-	if (!trig->playable()) {
-		fast_forward_nothing_to_do ();
-		return;
-	}
-
-	bool again = false;
-
-	while (pos < transport_position) {
-
-		if (cnt >= trig->follow_count()) {
-
-			/* trigger has completed follow-count
-			 * iterations, and it is time to decide what to
-			 * do next.
-			 */
-
-			int dnt = determine_next_trigger (trig->index());
-			DEBUG_TRACE (DEBUG::Triggers, string_compose ("%1 selected next as %2\n",  order(), dnt));
-			if (dnt >= 0) {
-				again = (trig == all_triggers[dnt]);
-				/* new trigger, reset the counter used
-				 * to track iterations run.
-				 */
-				trig = all_triggers[dnt];
-				cnt = 0;
-			} else {
-				/* for whatever reason, there's no
-				   subsequent trigger to follow this
-				   one.
-				*/
-				fast_forward_nothing_to_do ();
+			if (end > until) {
 				return;
 			}
 
-		} else {
-			/* this trigger has not reached its follow count yet: just let it play again */
-			again = cnt > 0;
-			DEBUG_TRACE (DEBUG::Triggers, string_compose ("have not reached follow count yet, play %1 again\n", trig->index()));
+			++cnt;
+
+			if (stopping) {
+				cur.reset ();
+				continue;
+			}
+
+			const bool again = cur->will_follow () && cur->follow_action0 ().type == FollowAction::Again && cur->follow_action_probability () == 0;
+
+			if (next) {
+				/* round again until that one can start, if it is one that goes round */
+				if (next != cur && (again || next->legato () || (cur->will_follow () && cnt < cur->follow_count ()))) {
+					cur_at = end;
+				} else {
+					cur.reset ();
+				}
+				continue;
+			}
+
+			if (cnt < cur->follow_count ()) {
+				cur_at = end;
+				continue;
+			}
+
+			const int n = cur->will_follow () ? determine_next_trigger (cur->index ()) : -1;
+
+			if (n < 0) {
+				cur.reset ();
+			} else {
+				/* they come in at once */
+				cur    = all_triggers[n];
+				cur_at = end;
+				cnt    = 0;
+			}
 		}
+	};
 
-		/* determine when it starts */
+	samplepos_t last_cue = -1;
 
-		will_start = true;
+	for (auto const & c : cues) {
 
-		DEBUG_TRACE (DEBUG::Triggers, string_compose ("%1/%2 compite start give pos %3 transport position %4 ss %5 q %6\n", order(), trig->index(), pos, transport_position, start_samples, trig->quantization()));
-
-		/* we don't care when it actually starts, so we give a "far
-		 * off" time to ::compute_start(). It is entirely possible that
-		 * due to quantization, the trigger will not actually start
-		 * before the transport position, but that doesn't mean it
-		 * should not be considered as "started" and merely in the
-		 * WaitingToStart state.
-		 */
-
-		const samplepos_t far_off = transport_position + (10.0 * _session.sample_rate());
-		/* Artesa: a clip goes round at once, without waiting for its quantization */
-		start_bbt = trig->compute_start (tmap, pos, far_off, again ? BBT_Offset (-1, 0, 0) : trig->quantization(), start_samples, will_start);
-
-		if (!will_start) {
-			/* nothing to do. This suggests something very weird
-			 * about the trigger, but we don't address that here
-			 */
-			DEBUG_TRACE (DEBUG::Triggers, string_compose ("%1 will not start even far from %2\n", trig->index(), transport_position));
-			return;
-		}
-
-		/* we now consider this trigger to be running. Let's see when
-		 * it ends...
-		 */
-
-		samplepos_t trig_ends_at = trig->compute_end (tmap, start_bbt, start_samples, effective_length).samples();
-
-		if (trig_ends_at >= transport_position) {
-			/* we're done. trig now references the trigger that
-			   would have started most recently before the
-			   transport position (which could be null).
-			*/
-
-			DEBUG_TRACE (DEBUG::Triggers, string_compose ("trigger %1 ends after %2\n", trig->index(), transport_position));
+		if (c.time >= transport_position) {
+			/* that one will be found when we get there */
 			break;
-		} else {
-			DEBUG_TRACE (DEBUG::Triggers,  "trigger ends before transport pos\n");
-			cnt++;
 		}
 
-		pos = trig_ends_at;
+		if (c.time == last_cue) {
+			/* of two in the same place the first one counts, as in Session::first_cue_within() */
+			continue;
+		}
+		last_cue = c.time;
+
+		advance (tmap->quarters_at_sample (c.time));
+
+		TriggerPtr trig;
+
+		if (c.cue != CueRecord::stop_all) {
+			if (c.cue < 0 || c.cue >= (int32_t) all_triggers.size () || all_triggers[c.cue]->cue_isolated ()) {
+				continue;
+			}
+			if (all_triggers[c.cue]->playable ()) {
+				trig = all_triggers[c.cue];
+			}
+		}
+
+		const bool stop_it = !trig || (trig == cur && !next && !stopping && trig->launch_style () == Trigger::Toggle);
+
+		if (stop_it) {
+			next.reset ();
+			if (cur && !stopping) {
+				stopping = true;
+				stop_at  = grid (cur, c.time, BBT_Offset (1, 0, 0));
+			}
+		} else if (trig == cur) {
+			if (next && next_at <= tmap->quarters_at_sample (c.time) + eps) {
+				/* just when the other one was going to start */
+				next    = trig;
+				next_at = grid (trig, c.time, trig->quantization ());
+			} else if (!next && !stopping && trig->launch_style () == Trigger::ReTrigger) {
+				next    = trig;
+				next_at = grid (trig, c.time, trig->quantization ());
+			}
+		} else if (trig == next) {
+			if (trig->launch_style () == Trigger::Toggle && next_at <= tmap->quarters_at_sample (c.time) + eps) {
+				/* on and off again, right where it starts */
+				next.reset ();
+				cur.reset ();
+			}
+		} else {
+			next     = trig;
+			next_at  = grid (trig, c.time, trig->quantization ());
+			stopping = false;
+		}
 	}
 
-	if (pos >= transport_position || !trig) {
-		/* nothing to do */
-		DEBUG_TRACE (DEBUG::Triggers, string_compose ("%1: no trigger to be rolled (%2 >= %3, trigger = %4)\n", order(), pos, transport_position, trig));
+	advance (target);
+
+	if (cur && next && next_at <= target + eps && !next->legato ()) {
+		/* that one starts right here */
+		cur.reset ();
+	}
+
+	if (!cur && !next) {
+		DEBUG_TRACE (DEBUG::Triggers, string_compose ("%1: no trigger to be rolled at %2\n", order(), transport_position));
 		_currently_playing = 0;
 		fast_forward_nothing_to_do ();
 		return;
 	}
 
-	/* trig is the trigger that would start or still be running at
-	 * transport_position. We need to run it in a special mode that ensures
-	 * that
-	 *
-	 * 1) for MIDI, we know the state at transport position
-	 * 2) for audio, the stretcher is in the correct state
-	 */
+	if (cur) {
 
-	/* find the closest start (retrigger) position for this trigger */
-
-	DEBUG_TRACE (DEBUG::Triggers, string_compose ("trig %1 should be rolling at %2 ss = %3\n", trig->index(), transport_position, start_samples));
-
-	if (start_samples < transport_position) {
-		samplepos_t s = start_samples;
-		BBT_Argument ns = start_bbt;
-		Beats at = tmap->quarters_at (start_bbt);
-
-		do {
-			start_samples = s;
-			ns = tmap->bbt_at (at);
-			at += effective_length;
-			s = tmap->sample_at (at);
-		} while (effective_length > Beats () && s < transport_position);
-
-		DEBUG_TRACE (DEBUG::Triggers, string_compose ("%1: roll trigger %2 from %3 to %4 with cnt = %5\n", order(), trig->index(), start_samples, transport_position, cnt));
-
-		if (std::dynamic_pointer_cast<MIDITrigger> (trig)) {
-			std::dynamic_pointer_cast<MIDITrigger> (trig)->_transition_bbt = ns;
-		}
-
-		trig->start_and_roll_to (start_samples, transport_position, cnt);
-
-		_currently_playing = trig;
-		_locate_armed = true;
-		_cancel_locate_armed = false;
-		/* currently playing is now ready to keep running at transport position
+		/* We need to run it in a special mode that ensures that
+		 *
+		 * 1) for MIDI, we know the state at transport position
+		 * 2) for audio, the stretcher is in the correct state
 		 *
 		 * Note that a MIDITrigger will have set a flag so that when we call
 		 * ::run() again, it will dump its current MIDI state before anything
 		 * else.
 		 */
+
+		if (std::dynamic_pointer_cast<MIDITrigger> (cur)) {
+			std::dynamic_pointer_cast<MIDITrigger> (cur)->_transition_bbt = tmap->bbt_at (cur_at);
+		}
+
+		cur->start_and_roll_to (std::min (transport_position, tmap->sample_at (cur_at)), transport_position, cnt);
+
+		if (stopping) {
+			cur->begin_stop (true);
+		}
+		if (next == cur) {
+			cur->bang (); /* Retrigger */
+		} else if (next) {
+			_ffwd_next = next->index ();
+		}
+		_currently_playing = cur;
+
 	} else {
-		DEBUG_TRACE (DEBUG::Triggers, string_compose ("trig %1 will start after transport position, so just start it up for now\n", trig->index()));
+
+		DEBUG_TRACE (DEBUG::Triggers, string_compose ("trig %1 will start after transport position, so just start it up for now\n", next->index()));
 		BufferSet bufs;
-		trig->startup_from_ffwd (bufs, cnt);
-		_currently_playing = trig;
-		_locate_armed = true;
-		_cancel_locate_armed = false;
+		next->startup_from_ffwd (bufs, 0);
+		_currently_playing = next;
 	}
 
+	_locate_armed = true;
+	_cancel_locate_armed = false;
 	_stop_all = false;
 
 	return;
@@ -5858,6 +5968,27 @@ TriggerBox::peek_next_trigger ()
 	return TriggerPtr();
 }
 
+bool
+TriggerBox::cancel_next (uint32_t slot)
+{
+	RingBuffer<uint32_t>::rw_vector rwv;
+	explicit_queue.get_read_vector (&rwv);
+
+	if (rwv.len[0] == 0 || *(rwv.buf[0]) != slot) {
+		return false;
+	}
+
+	explicit_queue.reset ();
+	_legato_at = -1;
+
+	if (_currently_playing) {
+		_currently_playing->cancel_switch ();
+	}
+
+	send_property_change (ARDOUR::Properties::queued);
+	return true;
+}
+
 TriggerPtr
 TriggerBox::get_next_trigger ()
 {
@@ -5929,8 +6060,23 @@ TriggerBox::set_from_selection (uint32_t slot, std::shared_ptr<Region> region)
 		return false;
 	}
 
+	remember_clip (slot);
 	trigger (slot)->set_region (region);
 	return true;
+}
+
+void
+TriggerBox::remember_clip (uint32_t slot)
+{
+	TriggerPtr t = trigger (slot);
+
+	if (!t || !t->the_region ()) {
+		return;
+	}
+
+	std::shared_ptr<Trigger::UIState> state (new Trigger::UIState ());
+	t->get_ui_state (*state);
+	_cleared[slot] = ClearedClip (t->the_region (), state);
 }
 
 void
@@ -5948,10 +6094,7 @@ TriggerBox::clear_slot (uint32_t slot)
 		return;
 	}
 
-	std::shared_ptr<Trigger::UIState> state (new Trigger::UIState ());
-	t->get_ui_state (*state);
-	_cleared[slot] = ClearedClip (t->the_region (), state);
-
+	remember_clip (slot);
 	t->set_region (std::shared_ptr<Region> ());
 }
 
@@ -6062,6 +6205,7 @@ TriggerBox::set_from_path (uint32_t slot, std::string const & path)
 
 		std::shared_ptr<Region> the_region (RegionFactory::create (src_list, plist2, true));
 
+		remember_clip (slot);
 		trigger (slot)->set_region (the_region);
 		return true;
 
@@ -6533,8 +6677,11 @@ TriggerBox::begin_process_cycle ()
 int
 TriggerBox::handle_stopped_trigger (BufferSet& bufs, pframes_t dest_offset)
 {
-	if (_currently_playing->will_follow()) {
-		int n = determine_next_trigger (_currently_playing->index());
+	/* Artesa: while Gate or Repeat are held, a new file goes on where the old one was */
+	const bool replaced = _currently_playing->held () && _currently_playing->replacement_ready ();
+
+	if (replaced || _currently_playing->will_follow()) {
+		int n = replaced ? (int) _currently_playing->index () : determine_next_trigger (_currently_playing->index());
 		Temporal::BBT_Offset start_quantization;
 		if (n < 0) {
 			DEBUG_TRACE (DEBUG::Triggers, string_compose ("%1 finished, no next trigger\n", _currently_playing->name()));
@@ -6555,7 +6702,12 @@ TriggerBox::handle_stopped_trigger (BufferSet& bufs, pframes_t dest_offset)
 			maybe_swap_pending (n);
 		}
 
+		const bool same = (int) _currently_playing->index() == n;
+		const bool unattended = !same || _currently_playing->unattended ();
 		_currently_playing = all_triggers[n];
+		if (unattended) {
+			_currently_playing->set_unattended ();
+		}
 		_currently_playing->startup (bufs, dest_offset, start_quantization);
 		send_property_change (Properties::currently_playing);
 	} else {
@@ -6609,8 +6761,20 @@ TriggerBox::run (BufferSet& bufs, samplepos_t start_sample, samplepos_t end_samp
 	DEBUG_TRACE (DEBUG::Triggers, string_compose ("**** Triggerbox::run(%1) from %2 to %3 nf = %4\n", order(), start_sample, end_sample, nframes));
 
 	if (!loop_loc) {
-		run_cycle (bufs, start_sample, end_sample, speed, nframes, 0);
-		note_clip_for_recording (start_sample, end_sample);
+		if (speed != 1.0 || end_sample - start_sample != (samplecnt_t) nframes || _session.next_cue_time (start_sample, end_sample) < 0) {
+			run_cycle (bufs, start_sample, end_sample, speed, nframes, 0);
+			note_clip_for_recording (start_sample, end_sample);
+			return;
+		}
+		/* Artesa: a cue takes effect where it is, and not where the buffer starts */
+		samplepos_t pos = start_sample;
+		while (pos < end_sample) {
+			const samplepos_t cue  = _session.next_cue_time (pos, end_sample);
+			const samplepos_t next = cue < 0 ? end_sample : cue;
+			run_cycle (bufs, pos, next, speed, next - pos, pos - start_sample);
+			note_clip_for_recording (pos, next);
+			pos = next;
+		}
 	} else {
 		const samplepos_t loop_start = loop_loc->start_sample ();
 		const samplepos_t loop_end   = loop_loc->end_sample ();
@@ -6626,6 +6790,13 @@ TriggerBox::run (BufferSet& bufs, samplepos_t start_sample, samplepos_t end_samp
 			}
 
 			samplecnt_t move = std::min (remain, loop_end - start_pos);
+
+			if (speed == 1.0) {
+				const samplepos_t cue = _session.next_cue_time (start_pos, start_pos + move);
+				if (cue >= 0) {
+					move = cue - start_pos;
+				}
+			}
 
 			run_cycle (bufs, start_pos, start_pos + move, speed, move, nframes - remain);
 			note_clip_for_recording (start_pos, start_pos + move);
@@ -6698,7 +6869,7 @@ TriggerBox::run_cycle (BufferSet& bufs, samplepos_t start_sample, samplepos_t en
 		if (_active_scene < (int32_t) all_triggers.size()) {
 			if (!all_triggers[_active_scene]->cue_isolated()) {
 				if (all_triggers[_active_scene]->playable()) {
-					if (_currently_playing) {
+					if (_currently_playing && _currently_playing != all_triggers[_active_scene]) {
 						_currently_playing->set_scene_switch (true);
 					}
 					all_triggers[_active_scene]->bang ();
@@ -6847,6 +7018,14 @@ TriggerBox::run_cycle (BufferSet& bufs, samplepos_t start_sample, samplepos_t en
 				tracker->flush (bufs.get_midi (0), offset, true);
 			}
 			_locate_armed = false;
+			{
+				const int32_t next = _ffwd_next.exchange (-1);
+				if (next >= 0 && next < (int32_t) all_triggers.size() && !explicit_queue.read_space ()) {
+					const uint32_t n = next;
+					all_triggers[n]->launched_by_scene ();
+					explicit_queue.write (&n, 1);
+				}
+			}
 		} else {
 			if (launched) {
 				/* Artesa: the clip that waits here goes on, and then comes the other */
@@ -6901,6 +7080,26 @@ TriggerBox::run_cycle (BufferSet& bufs, samplepos_t start_sample, samplepos_t en
 
 		pframes_t run_frames = nframes; /* Artesa: before something else has to happen */
 
+		/* Artesa: between two passes of a loop, when its bar is right now: nothing of the next
+		 * pass has sounded yet. What has to happen on this bar does not wait for the next one */
+
+		auto from_now = [&] (TriggerPtr t, Temporal::BBT_Offset const & q) -> samplecnt_t {
+			samplepos_t at;
+			bool        will_start;
+			if (q < Temporal::BBT_Offset (0, 0, 0)) {
+				return 0;
+			}
+			(void) t->compute_start (tmap, start_sample, end_sample, q, at, will_start);
+			return will_start ? std::max<samplecnt_t> (0, at - start_sample) : max_samplecnt;
+		};
+
+		if (_currently_playing->starts_at_once () && _currently_playing->explicitly_stopped () && from_now (_currently_playing, Temporal::BBT_Offset (1, 0, 0)) <= 1) {
+			_currently_playing->shutdown (bufs, dest_offset);
+			_currently_playing = 0;
+			send_property_change (Properties::currently_playing);
+			break;
+		}
+
 		 /* see if there's another trigger explicitly queued */
 
 		RingBuffer<uint32_t>::rw_vector rwv;
@@ -6940,7 +7139,25 @@ TriggerBox::run_cycle (BufferSet& bufs, samplepos_t start_sample, samplepos_t en
 					}
 				}
 
-				if (wait_for_scene && (_currently_playing->active() || _currently_playing->state() == Trigger::Stopped)) {
+				const samplecnt_t due = (_currently_playing->starts_at_once () && !nxt->legato ()) ? from_now (nxt, nxt->quantization ()) : max_samplecnt;
+
+				if (due <= 1) {
+
+					explicit_queue.increment_read_idx (1); /* consume the entry we peeked at */
+					maybe_swap_pending (n);
+					nxt = trigger (n);
+
+					_currently_playing->shutdown (bufs, dest_offset);
+					nxt->startup (bufs, dest_offset);
+					_currently_playing = nxt;
+					send_property_change (Properties::currently_playing);
+
+				} else if (due < (samplecnt_t) nframes) {
+
+					/* until there, and then it is switched */
+					run_frames = std::min<samplecnt_t> (run_frames, due);
+
+				} else if (wait_for_scene && (_currently_playing->active() || _currently_playing->state() == Trigger::Stopped)) {
 
 					/* goes on, round again if need be */
 

@@ -1056,11 +1056,13 @@ bool
 TriggerBoxUI::drag_motion (Glib::RefPtr<Gdk::DragContext> const& context, int, int y, guint time)
 {
 	bool can_drop = true;
+	bool fits = true;
 	GtkCanvas* gtkcanvas = static_cast<GtkCanvas*> (canvas ());
 	std::string target = gtkcanvas->drag_dest_find_target (context, gtkcanvas->drag_dest_get_target_list ());
 
 	if ((target == "x-ardour/region.pbdid") || (target == "x-ardour/trigger.pbdid")) {
-		can_drop = PublicEditor::instance ().pbdid_dragged_dt == _triggerbox.data_type ();
+		/* Artesa: let it be dropped, or nobody tells why it does not stay: see ::drag_data_received() */
+		fits = PublicEditor::instance ().pbdid_dragged_dt == _triggerbox.data_type ();
 	}
 
 	uint64_t n = slot_at_y (y);
@@ -1075,7 +1077,7 @@ TriggerBoxUI::drag_motion (Glib::RefPtr<Gdk::DragContext> const& context, int, i
 		GdkEventCrossing ev;
 		ev.detail = GDK_NOTIFY_ANCESTOR;
 		for (size_t i = 0; i < _slots.size (); ++i) {
-			ev.type = (i == n) ? GDK_ENTER_NOTIFY : GDK_LEAVE_NOTIFY;
+			ev.type = (i == n && fits) ? GDK_ENTER_NOTIFY : GDK_LEAVE_NOTIFY;
 			_slots[i]->name_button_event ((GdkEvent*)&ev);
 		}
 		return true;
@@ -1124,7 +1126,12 @@ TriggerBoxUI::drag_data_received (Glib::RefPtr<Gdk::DragContext> const& context,
 	if (data.get_target () == "x-ardour/trigger.pbdid") {
 		PBD::ID tid (data.get_data_as_string ());
 		std::shared_ptr<Trigger> source = _triggerbox.session().trigger_by_id (tid);
-		if (source) {
+		if (source && source->the_region () && source->the_region ()->data_type () != _triggerbox.data_type ()) {
+			context->drag_finish (false, false, time);
+			ArdourMessageDialog msg (_triggerbox.data_type () == DataType::MIDI ? _("An audio region can not be used in a slot of a MIDI track.") : _("A MIDI region can not be used in a slot of an audio track."),
+			                         false, Gtk::MESSAGE_WARNING, Gtk::BUTTONS_OK, true);
+			msg.run ();
+		} else if (source) {
 			Trigger::UIState *state = new Trigger::UIState();
 			source->get_ui_state(*state);
 			std::shared_ptr<Trigger::UIState> state_p (state);

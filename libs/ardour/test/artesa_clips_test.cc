@@ -939,6 +939,196 @@ scenes (int N)
 	}
 }
 
+/* what launches clips, and what calls that off: cues, scenes, follow actions, a second press */
+static void
+launching (int N)
+{
+	int const BAR = 96000, BEAT = 24000;
+	set_tempo (120);
+	CueBehavior const behaviour = S->config.get_cue_behavior ();
+	S->config.set_cue_behavior (FollowCues);
+	Rig a, b, m (true);
+	string const beats2 = wav ("two beats 120bpm", ramp (2 * BEAT)), bar = wav ("one bar 120bpm", ramp (BAR));
+	auto cues = [] (vector<std::pair<int, samplepos_t> > const& v) {
+		S->_cue_events.clear ();
+		for (auto const& c : v) { S->_cue_events.push_back (CueEvent (c.first, c.second)); }
+	};
+	auto sounding = [] (Rig& r) { long n = 0; for (float f : r.out[0]) { n += f != 0; } return n; };
+
+	/* --- a slot that had a stretched clip, recorded again */
+	a.load (0, wav ("slow 90bpm", ramp (2 * 128000))); settings (a[0], true);
+	a.reset (); a[0].bang (); a.run (BAR, N);
+	a.tb->clear_slot (0); a.reset ();
+	a.tb->_capture_offset = 0;
+	W = 0;
+	a.input = [&a] (int, samplepos_t p) { return (W + (p - a.pos) + 1) / 8388608.f; };
+	go (a, 50000, N);
+	{
+		long const st = arm_now (a, 0, BBT_Offset (1, 0, 0)), end = st + BAR;
+		a.input = [&a, end] (int, samplepos_t p) { return W + (p - a.pos) < end ? (W + (p - a.pos) + 1) / 8388608.f : 0.f; };
+		go (a, end + 4 * BAR, N);
+		NEED (recorded (a, 0));
+		long wrong = 0;
+		for (long k = end; k < end + 4 * BAR - N; ++k) {
+			long const ph = (k - end) % BAR;
+			wrong += ph > 100 && ph < BAR - 260 && labs (idx (a.out[0][k]) - (st + ph)) > 2;
+		}
+		check (!wrong, "recorded where there was a clip with another tempo: %ld samples wrong in 4 passes", wrong);
+		a.input = nullptr;
+	}
+
+	/* --- a cue is where it is, and not where the buffer starts */
+	a.load (1, beats2); settings (a[1]);
+	a[1].set_quantization (BBT_Offset (-1, 0, 0)); a[1].set_follow_action0 (FollowAction (FollowAction::Stop)); a[1].update_properties ();
+	long off = 0;
+	for (samplepos_t p : { 50000, 77123, 100777, 130999 }) {
+		cues ({ { 1, p } });
+		a.reset (); a.run (p + 20000, N);
+		auto const s = a.spans ();
+		off = s.empty () ? 999999 : std::max<long> (off, llabs (s[0].t - p));
+	}
+	check (off < 2, "a cue without quantization: %ld samples off", off);
+
+	/* --- launched by a scene: as often as it says, whatever its style, also if launched twice */
+	for (int style : { Trigger::OneShot, Trigger::ReTrigger, Trigger::Gate, Trigger::Toggle, Trigger::Repeat }) {
+		a[1].set_quantization (BBT_Offset (1, 0, 0)); a[1].set_launch_style ((Trigger::LaunchStyle) style); a[1].set_follow_count (3); a[1].update_properties ();
+		cues ({ { 1, BAR } });
+		a.reset (); a.run (8 * BAR, N);
+		check (llabs (sounding (a) - 6 * BEAT) < 300, "3 times, launched by a cue, style %d: sounds for %.2f beats", style, sounding (a) / (double) BEAT);
+	}
+	a[1].set_launch_style (Trigger::OneShot); a[1].update_properties ();
+	cues ({ { 1, 0 }, { 1, 20000 } });
+	a.reset (); a.run (8 * BAR, N);
+	check (llabs (sounding (a) - 6 * BEAT) < 300, "3 times, and its scene launched again while it plays: %.2f beats", sounding (a) / (double) BEAT);
+	cues ({});
+
+	/* --- the next one comes in time, also in the silence after the sound of this one */
+	cues ({});
+	a.load (2, bar); settings (a[2]);
+	a[1].set_follow_count (1); settings (a[1]); a[1].set_use_follow_length (true); a[1].set_follow_length (BBT_Offset (2, 0, 0)); a[1].update_properties ();
+	off = 0;
+	for (samplepos_t at : { BEAT, 3 * BEAT, 5 * BEAT }) {
+		for (int beats : { 1, 4 }) {
+			a[2].set_quantization (beats == 4 ? BBT_Offset (1, 0, 0) : BBT_Offset (0, 1, 0)); a[2].update_properties ();
+			a.reset (); a[1].bang (); a.run (at + 1000, N); a[2].bang (); a.run (4 * BAR, N);
+			long const due = (at / (beats * BEAT) + 1) * beats * BEAT;
+			long first = -1;
+			for (auto const& x : a.spans ()) { first = x.l == BAR && first < 0 ? x.t : first; }
+			off = std::max (off, std::abs (first - due));
+		}
+	}
+	check (off < 3, "launched in the silent part of another clip: %ld samples late", off);
+	a[1].set_use_follow_length (false);
+
+	/* --- and until then this one goes round, also if its pass ends on a bar */
+	a.reset (); m.reset ();
+	for (Rig* r : { &a, &m }) {
+		r->load (2, r == &a ? bar : mid ("onbar", { { 0, 300, 60, 0 }, { 960, 300, 61, 0 }, { 1920, 300, 62, 0 }, { 2880, 300, 63, 0 } }, 4));
+		r->load (3, r == &a ? beats2 : mid ("nextone", { { 0, 300, 70, 0 } }, 4));
+		settings ((*r)[2]); settings ((*r)[3]);
+		(*r)[3].set_quantization (BBT_Offset (4, 0, 0)); (*r)[3].update_properties ();
+		r->reset (); (*r)[2].bang (); r->run (BAR / 2, N); (*r)[3].bang (); r->run (4 * BAR - N, N);
+	}
+	{
+		int n = 0;
+		for (auto& e : m.ev) { n += (e.a & 0xf0) == 0x90 && e.c; }
+		check (n == 16 && llabs (sounding (a) - 4 * BAR + N) < 10, "a loop of one bar goes on for 4 bars, until the next one can start: %d notes, %.2f bars", n, sounding (a) / (double) BAR);
+	}
+
+	a[2].set_launch_style (Trigger::ReTrigger); a[2].set_quantization (BBT_Offset (4, 0, 0)); a[2].update_properties ();
+	a.reset (); a[2].bang (); a.run (BAR / 2, N); a[2].bang (); a.run (8 * BAR - N, N);
+	check (llabs (sounding (a) - 8 * BAR + N) < 10, "and Retrigger, until it starts again: %.2f bars", sounding (a) / (double) BAR);
+
+	/* --- a cue exactly on the bar where a loop goes round, wherever the buffer begins */
+	a.reset (); m.reset ();
+	a[1].set_follow_count (1); a[2].set_follow_count (1);
+	settings (a[1]); settings (a[2]);
+	off = 0;
+	for (samplepos_t shift : { 0, 100 }) {
+		cues ({ { 1, 0 }, { 2, 2 * BAR }, { CueRecord::stop_all, 4 * BAR } });
+		a.reset (); a.run (shift, N); a.run (6 * BAR, N);
+		auto const s = a.spans ();
+		long first = -1, last = 0;
+		for (auto const& x : s) { first = x.l == BAR && first < 0 ? x.t : first; last = std::max<long> (last, x.t + x.l); }
+		off = std::max (off, std::max (std::abs (first - 2 * BAR), std::abs (last - 4 * BAR)));
+	}
+	cues ({});
+	check (off < 3, "a cue and a stop on the bar where a loop goes round: %ld samples late", off);
+
+	/* --- a second press of Toggle */
+	settings (a[1]); a[1].set_launch_style (Trigger::Toggle); a[1].update_properties ();
+	a.reset (); a.run (BEAT, N); a[1].bang (); a.run (2 * BEAT, N); a[1].bang (); a.run (4 * BAR, N);
+	check (!sounding (a), "Toggle pressed again before it starts: silence");
+	a.load (2, bar); settings (a[2]);
+	a.reset (); a[2].bang (); a.run (BEAT, N); a[1].bang (); a.run (2 * BEAT, N); a[1].bang (); a.run (4 * BAR, N);
+	check (playing (a) == 2 && llabs (sounding (a) - 4 * BAR) < 10, "and while another one plays: that one goes on");
+
+	/* --- what is replaced can be brought back */
+	a.reset ();
+	a[2].set_name ("first"); a[2].update_properties ();
+	a.load (2, beats2);
+	check (a.tb->cleared_clip (2) == "first", "a clip that was replaced can come back: '%s'", a.tb->cleared_clip (2).c_str ());
+
+	for (int style : { Trigger::Gate, Trigger::Repeat }) {
+		a.load (2, bar); settings (a[2]); a[2].set_launch_style ((Trigger::LaunchStyle) style); a[2].update_properties ();
+		a.reset (); a[2].bang (); a.run (BEAT, N);
+		auto old = a[2].the_region ();
+		a.tb->set_from_path (2, beats2);
+		for (int i = 0; i < 200 && !a.tb->all_triggers[2]->replacement_ready (); ++i) { g_usleep (10000); }
+		a.run (BAR + BEAT, N);
+		check (a[2].the_region () != old && playing (a) == 2, "a file loaded over a clip that is held, style %d", style);
+	}
+	a.reset ();
+
+	/* --- a quarter is a quarter, also in 7/8 */
+	set_tempo (120, 7, 8);
+	a.load (2, bar); settings (a[2]);
+	a[2].set_launch_style (Trigger::Repeat); a[2].set_quantization (BBT_Offset (0, 1, 0)); a[2].update_properties ();
+	m.load (2, mid ("rep", { { 0, 300, 60, 0 }, { 480, 300, 61, 0 }, { 960, 300, 62, 0 } }, 4)); settings (m[2]);
+	m[2].set_launch_style (Trigger::Repeat); m[2].set_quantization (BBT_Offset (0, 1, 0)); m[2].update_properties ();
+	a.reset (); a[2].bang (); a.run (10 * BEAT, N);
+	m.reset (); m[2].bang (); m.run (10 * BEAT - 100, N);
+	{
+		auto const s = a.spans ();
+		int n = 0, other = 0;
+		for (auto& e : m.ev) { if ((e.a & 0xf0) == 0x90 && e.c) { n += e.b == 61; other += e.b == 62; } }
+		check (s.size () == 10 && sounds (s, 3, 3 * BEAT, 0, BEAT) && n >= 9 && !other, "Repeat each 1/4 in 7/8:%s; notes on the second eighth %d", a.str (s, 2).c_str (), n);
+	}
+	set_tempo (120);
+
+	/* --- to go to a place sounds like having played until there */
+	a.reset (); m.reset ();
+	a.load (0, bar); a.load (1, beats2); a.load (2, wav ("three beats 120bpm", ramp (3 * BEAT)));
+	b.load (0, bar); b.load (1, beats2); b.load (2, wav ("three beats, too 120bpm", ramp (3 * BEAT)));
+	for (Rig* r : { &a, &b }) {
+		for (int i = 0; i < 3; ++i) { settings ((*r)[i]); }
+		(*r)[0].set_follow_count (2); (*r)[0].set_follow_action0 (FollowAction (FollowAction::ForwardTrigger)); (*r)[0].update_properties ();
+		(*r)[1].set_quantization (BBT_Offset (2, 0, 0)); (*r)[1].update_properties ();
+		(*r)[2].set_follow_count (3); (*r)[2].set_follow_action0 (FollowAction (FollowAction::Stop)); (*r)[2].update_properties ();
+	}
+	struct { const char* what; vector<std::pair<int, samplepos_t> > c; } const ways[] = {
+		{ "one clip", { { 0, 0 } } },
+		{ "a follow action to one with another grid", { { 0, BAR } } },
+		{ "the next one waits for its grid", { { 2, 0 }, { 1, 2 * BAR + BEAT } } },
+		{ "a stop", { { 1, 0 }, { CueRecord::stop_all, 2 * BAR + BEAT }, { 2, 5 * BAR } } },
+		{ "twice the same", { { 2, 0 }, { 2, BEAT }, { 0, 4 * BAR } } } };
+	for (auto const& w : ways) {
+		cues (w.c);
+		long wrong = 0;
+		for (samplepos_t p : { 2 * BAR, 2 * BAR + 2 * BEAT, 3 * BAR, 3 * BAR + 777, 4 * BAR + BEAT, 6 * BAR }) {
+			a.reset (); a.run (p + 4 * BAR, N);
+			b.reset (); b.pos = b.out0 = p; b.speed = 0;
+			b.tb->non_realtime_locate (p); b.one (N);
+			for (auto& o : b.out) { o.clear (); }
+			b.speed = 1; b.run (p + 4 * BAR, N);
+			for (long k = 300; k < 4 * BAR; ++k) { wrong += labs (idx (a.out[0][p + k]) - idx (b.out[0][k])) > 2 && idx (a.out[0][p + k]) % BEAT > 300 && idx (b.out[0][k]) % BEAT > 300; }
+		}
+		check (!wrong, "located, against played from the start, %s: %ld samples differ", w.what, wrong);
+	}
+	cues ({});
+	S->config.set_cue_behavior (behaviour);
+}
+
 static void
 random_use (int N)
 {
@@ -1172,6 +1362,7 @@ main (int argc, char** argv)
 	char const* const only = getenv ("ONLY");
 	if (!only || !strcmp (only, "loops")) { loops (N); }
 	if (!only || !strcmp (only, "scenes")) { scenes (N); }
+	if (!only || !strcmp (only, "launching")) { launching (N); }
 	if (!only || !strcmp (only, "recording")) { recording (N); }
 	if (!only || !strcmp (only, "random")) { random_use (N); }
 
