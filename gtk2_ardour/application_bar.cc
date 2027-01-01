@@ -283,13 +283,12 @@ ApplicationBar::on_parent_changed (Gtk::Widget*)
 	_table.attach (_cuectrl_spacer, TCOL, 0, 2 , SHRINK, EXPAND|FILL, 3, 0);
 	++col;
 
-	_table.attach (_cue_rec_enable, TCOL, 0, 1 , FILL, FILL, 3, 0);
-	_table.attach (_cue_play_enable, TCOL, 1, 2 , FILL, FILL, 3, 0);
+	_table.attach (_cue_rec_enable, TCOL, 0, 1 , FILL, FILL, 1, 0);
+	_table.attach (_cue_play_enable, TCOL, 1, 2 , FILL, FILL, 1, 0);
 	++col;
-	_table.attach (_clip_rec_enable, TCOL, 0, 1 , FILL, FILL, 3, 0);
-	++col;
-
-	_table.attach (_console_selector, TCOL, 0, 1 , FILL, SHRINK, 3, vpadding);
+	/* Artesa: these two share a column. All of it has to fit on a screen of 1366 pixels */
+	_table.attach (_clip_rec_enable, TCOL, 1, 2 , FILL, FILL, 1, 0);
+	_table.attach (_console_selector, TCOL, 0, 1 , FILL, SHRINK, 1, vpadding);
 	++col;
 
 	_table.attach (_reference_button, TCOL, 0, 1 , FILL, FILL, 3, 0);

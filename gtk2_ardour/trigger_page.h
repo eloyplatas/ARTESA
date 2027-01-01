@@ -19,6 +19,7 @@
 #pragma once
 
 #include <ytkmm/box.h>
+#include <ytkmm/layout.h>
 
 #include "ardour/session_handle.h"
 
@@ -128,6 +129,19 @@ private:
 	TriggerRegionList         _trigger_region_list;
 	TriggerRouteList          _trigger_route_list;
 	Gtk::HBox                  hpacker;
+
+	/* Artesa: nothing on this page may need more space than the screen has. The scenes go up and
+	 * down with the tracks, and the properties and the editor of a clip can be scrolled */
+	Gtk::Layout         _cue_layout;
+	Gtk::ScrolledWindow _bottom_scroller;
+	sigc::connection    _show_slot_connection;
+	sigc::connection    _align_connection;
+
+	void cue_area_size_request (Gtk::Requisition*);
+	void bottom_size_request (Gtk::Requisition*);
+	void align_cue_area ();
+	bool cue_area_scroll (GdkEventScroll*);
+	bool show_selected_slot ();
 
 	CueBoxWidget       _cue_box;
 	FittedCanvasWidget _master_widget;

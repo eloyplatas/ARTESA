@@ -384,6 +384,264 @@ memory () /* MB */
 }
 
 /* scenes, cues, and what happens to the clips when something else changes */
+/* --- recording, and going round without a seam. W is the time on the wall: in a transport loop the
+ * position goes back, and what is played does not */
+
+static long W;
+
+static void
+go (Rig& r, long until, int N, Location* l = 0, vector<Ev> const& live = vector<Ev> ())
+{
+	while (W < until) {
+		int const n = std::min<long> (N, until - W);
+		r.midi_in.clear ();
+		for (auto e : live) {
+			if (e.t >= W && e.t < W + n) {
+				e.t += r.pos - W;
+				r.midi_in.push_back (e);
+			}
+		}
+		r.one (n);
+		W += n;
+		if (l && r.pos >= l->end_sample ()) {
+			r.pos -= l->end_sample () - l->start_sample ();
+		}
+	}
+	r.midi_in.clear ();
+}
+
+/* arm it; returns when the recording will start */
+static long
+arm_now (Rig& r, int slot, BBT_Offset const& d)
+{
+	S->_transport_sample = r.pos;
+	arm (r, slot, d);
+	return W + r.tb->_the_arm_info.start_samples - r.pos;
+}
+
+static float
+largest_step (Rig& r, long t)
+{
+	float m = 0;
+	for (long k = t - 300; k < t + 300; ++k) {
+		m = std::max (m, fabsf (r.out[0][k] - r.out[0][k - 1]));
+	}
+	return m;
+}
+
+static vector<vector<float>>
+tone (double cycles, long len)
+{
+	vector<vector<float>> x (2, vector<float> (len));
+	for (long k = 0; k < len; ++k) {
+		x[0][k] = x[1][k] = .5 * cos (2 * M_PI * cycles * k / len + .3);
+	}
+	return x;
+}
+
+static void
+recording (int N)
+{
+	int const BAR = 96000, BEAT = 24000;
+	set_tempo (120);
+	Rig a, m (true);
+	int slot = 0;
+
+	float const longest = Config->get_max_audio_clip_duration ();
+	Config->set_max_audio_clip_duration (60);
+
+	auto live = [&a] (int, samplepos_t p) { return (W + (p - a.pos) + 1) / 8388608.f; };
+
+	for (int lat : { 0, 1100, 3000 }) {
+		for (int ll : { 0, 1, 3 }) { /* bars of the transport loop */
+			Location l (*S, timepos_t ((samplepos_t) 0), timepos_t ((samplepos_t) std::max (1, ll) * BAR), "Loop", Location::IsAutoLoop);
+			Location* lp = ll ? &l : 0;
+			for (Rig* r : { &a, &m }) {
+				r->tb->_capture_offset = lat;
+				r->tb->_playback_offset = 0;
+				r->tr->set_align_choice (UseExistingMaterial, true);
+				r->reset ();
+				r->tb->_loop_location = lp;
+			}
+			W = 0; a.input = live;
+			go (a, 50000, N, lp);
+			long const st = arm_now (a, slot, BBT_Offset (2, 0, 0)), end = st + 2 * BAR;
+			a.input = [&a, live, end, lat] (int c, samplepos_t p) { return W + (p - a.pos) < end + lat ? live (c, p) : 0.f; };
+			go (a, end + 5 * BAR, N, lp);
+			NEED (recorded (a, slot));
+			long wrong = 0;
+			for (long k = end; k < end + 5 * BAR - N; ++k) {
+				long const ph = (k - end) % (2 * BAR);
+				float const x = a.out[0][k] - (k < end + lat ? (k + 1) / 8388608.f : 0.f);
+				wrong += ph > 100 && ph < 2 * BAR - 260 && labs (idx (x) - (st + lat + ph)) > 2;
+			}
+			check (!wrong && a.a (slot).data_length () == 2 * BAR, "2 bars with a latency of %d, in a transport loop of %d: %ld samples wrong in the next 5 bars", lat, ll, wrong);
+
+			/* notes 4 ms before the beat */
+			vector<Ev> notes;
+			for (int b = -4; b < 9; ++b) {
+				notes.push_back ({ st + lat + b * BEAT - 200, 0x90, 60 + b, 100 });
+				notes.push_back ({ st + lat + b * BEAT + 9000, 0x80, 60 + b, 0 });
+			}
+			W = 0;
+			go (m, 50000, N, lp, notes);
+			arm_now (m, slot, BBT_Offset (2, 0, 0));
+			go (m, end + lat, N, lp, notes);
+			go (m, end + 5 * BAR, N, lp);
+			NEED (recorded (m, slot));
+			int first = 0;
+			for (auto& e : m.ev) {
+				first += (e.a & 0xf0) == 0x90 && e.c && e.b == 60;
+			}
+			check (first == 4, "MIDI, the same: the first note sounds %d times (1 live, 3 passes)", first);
+			++slot;
+		}
+	}
+	for (Rig* r : { &a, &m }) {
+		r->tb->_loop_location = 0;
+		r->tb->_capture_offset = 0;
+	}
+
+	/* the playhead moves */
+	a.reset (); W = 0; a.input = live;
+	go (a, 50000, N);
+	arm_now (a, slot, Trigger::until_stopped ());
+	a.pos += 9 * BAR + 777;
+	go (a, W + 2000, N);
+	long const st = W + a.tb->_the_arm_info.start_samples - a.pos;
+	go (a, st + 3 * BAR + BEAT, N);
+	a[slot].disarm ();
+	go (a, st + 6 * BAR, N);
+	check (recorded (a, slot) && a.a (slot).data_length () == 4 * BAR, "moved in the count-in, until stopped: %.3f bars", a.a (slot).data_length () / (double) BAR);
+	++slot;
+
+	/* a sound that is held: recorded, stretched, launched, switched and stopped */
+	a.input = [] (int, samplepos_t p) { return (float) (.5 * sin (2 * M_PI * 1000.37 * p / SR)); };
+	a.reset (); W = 0;
+	go (a, 50000, N);
+	long const e = arm_now (a, slot, BBT_Offset (1, 0, 0)) + BAR;
+	go (a, e, N);
+	a.input = nullptr;
+	go (a, e + 3 * BAR + 1000, N);
+	check (largest_step (a, e + BAR) < .09 && largest_step (a, e + 2 * BAR) < .09, "a held sound, recorded: steps of %.3f at the seams", largest_step (a, e + BAR));
+
+	a.load (30, wav ("h1 120bpm", tone (400, BAR)));
+	a.load (31, wav ("h2 120bpm", tone (523, BAR)));
+	for (double bpm : { 120., 97., 131. }) {
+		set_tempo (bpm);
+		long const bar = lrint (240. * SR / bpm);
+		settings (a[30], true); settings (a[31], true);
+		a.reset ();
+		a.run (1000, N); a[30].bang ();
+		a.run (4 * bar + 5000, N); a[31].bang ();
+		a.run (6 * bar + 5000, N); a.tb->stop_all_quantized ();
+		a.run (8 * bar, N);
+		float w = 0;
+		for (int b = 1; b < 8; ++b) {
+			w = std::max (w, largest_step (a, b * bar));
+		}
+		check (w < .05, "held sounds at %.0f bpm: launched, looped, switched and stopped with steps of %.3f", bpm, w);
+	}
+	set_tempo (120);
+
+	/* all of it, also if it lasts a whole number of blocks of the stretcher */
+	{
+		long const L = 96 * 1024;
+		a.load (30, wav ("whole", tone (2000, L)));
+		a.a (30).set_segment_tempo (4 * 60. * SR / L);
+		settings (a[30], true);
+		a[30].set_follow_action0 (FollowAction (FollowAction::Stop));
+		a[30].update_properties ();
+		set_tempo (100); a.reset (); a[30].bang (); a.run (2 * 115200, N);
+		long last = 0;
+		for (long k = 0; k < (long) a.out[0].size (); ++k) {
+			last = fabsf (a.out[0][k]) > .1 ? k : last;
+		}
+		check (labs (last - 115200) < 300, "a stretched clip ends %.1f ms before its end", (115200 - last) * 1000. / SR);
+		set_tempo (120);
+	}
+
+	/* slots: cleared and brought back, things that do not belong there, channels */
+	a[30].set_name ("mine"); a[30].set_gain (.5); a[30].update_properties ();
+	a.reset (); a.tb->clear_slot (30);
+	check (!a[30].playable () && a.tb->cleared_clip (30) == "mine", "cleared: %s", a.tb->cleared_clip (30).c_str ());
+	a.tb->restore_slot (30); a.wait (30, std::shared_ptr<Region> ());
+	check (a[30].playable () && a[30].name () == "mine" && a[30].gain () == .5f && a.tb->cleared_clip (30).empty (), "and back: %s, gain %.2f", a[30].name ().c_str (), a[30].gain ());
+	std::shared_ptr<Region> const had = a[30].the_region ();
+	check (!a.tb->set_from_path (30, mid ("no", { { 0, 100, 60, 0 } }, 4)) && !a.tb->set_from_selection (30, m[0].the_region ()), "MIDI is refused in an audio slot");
+	g_usleep (100000); a.quiet ();
+	check (a[30].the_region () == had, "and the slot keeps what it had");
+	{
+		Rig one (false, 1);
+		vector<vector<float>> x (2, vector<float> (BAR));
+		for (int k = 0; k < BAR; ++k) { x[0][k] = .2; x[1][k] = .6; }
+		one.load (0, wav ("two 120bpm", x)); settings (one[0]);
+		one.reset (); one[0].bang (); one.run (BAR, N);
+		check (fabsf (one.out[0][50000] - .4f) < .01, "a stereo file on a mono track is mixed: %.2f", one.out[0][50000]);
+	}
+
+	/* the right follow action, without a left one */
+	a.load (31, wav ("r2 120bpm", ramp (BAR)));
+	a.load (30, wav ("r1 120bpm", ramp (BAR)));
+	settings (a[30]); settings (a[31]);
+	a[30].set_follow_action0 (FollowAction (FollowAction::None)); a[30].set_follow_action1 (FollowAction (FollowAction::ForwardTrigger)); a[30].set_follow_action_probability (100); a[30].update_properties ();
+	a.reset (); a[30].bang (); a.run (BAR + 5000, N);
+	check (playing (a) == 31, "None to the left and 100 %% to the right: %d plays (31)", playing (a));
+
+	/* launched, and cleared before it starts */
+	m.load (30, mid ("e1", { { 0, 400, 60, 0 } }, 4)); m.load (31, mid ("e2", { { 0, 400, 61, 0 } }, 4));
+	settings (m[30]); settings (m[31]);
+	m.reset (); m[30].bang (); m.run (BAR + 5000, N);
+	m[31].bang (); m.one (N); m[31].set_region (nullptr); m.run (4 * BAR + 5000, N);
+	m[30].bang (); m.run (7 * BAR, N);
+	check (playing (m) == 30, "the next one still starts after a clip was launched and then cleared: %d (30)", playing (m));
+
+	/* cleared while it is being written */
+	set_tempo (480);
+	a.input = [] (int, samplepos_t) { return .1f; };
+	int left = 0;
+	std::mt19937 g (1);
+	for (int i = 0; i < 40; ++i) {
+		a.reset (); a[31].set_region (nullptr); a.run (512, N);
+		S->_transport_sample = a.pos; arm (a, 31, BBT_Offset (1 + g () % 4, 0, 0));
+		for (int k = 0; k < 9000 && a.tb->_arm_info.load (); ++k) { a.one (N); }
+		for (int k = g () % 3; k; --k) { a.one (N); }
+		g_usleep (g () % 2000);
+		a.tb->clear_slot (31);
+		for (int k = 0; k < 500 && (a[31].playable () || a[31].the_region ()); ++k) { a.one (N); g_usleep (1000); }
+		left += a[31].playable () || a[31].the_region ();
+	}
+	check (!left, "40 recordings cleared at once: %d still there", left);
+	a.input = nullptr;
+	Config->set_max_audio_clip_duration (longest);
+	set_tempo (120);
+
+	/* a tempo that changes: while recording, and under a clip. Last: the points stay in the map */
+	auto point = [] (double bpm, int bar) { auto tm = TempoMap::write_copy (); tm->set_tempo (Tempo (bpm, 4), BBT_Argument (bar, 1, 0)); TempoMap::update (tm); TempoMap::fetch (); };
+	{
+		vector<vector<float>> x (2, vector<float> (16 * BAR));
+		for (int b = 0; b < 64; ++b) { for (int k = 0; k < 400; ++k) { x[0][b * BEAT + k] = x[1][b * BEAT + k] = .8 * exp (-k / 60.) * (k % 2 ? 1 : -1); } }
+		a.load (30, wav ("clicks 120bpm", x));
+		settings (a[30], true);
+	}
+	point (80, 4);
+	a.reset (); a[30].bang (); a.run (TempoMap::use ()->sample_at (Beats (33, 0)), N);
+	double w = 0;
+	for (int b = 0; b < 32; ++b) {
+		long const c = TempoMap::use ()->sample_at (Beats (b, 0));
+		float pk = 0; long f = 0;
+		for (long k = std::max (0L, c - 4000); k < c + 4000; ++k) { pk = std::max (pk, fabsf (a.out[0][k])); }
+		for (long k = std::max (0L, c - 4000); k < c + 4000; ++k) { if (fabsf (a.out[0][k]) > .5 * pk) { f = k; break; } }
+		w = std::max (w, fabs (f - c) * 1000. / SR);
+	}
+	check (w < 4, "120 -> 80 bpm under a clip: its beats are at most %.1f ms off", w);
+	a.load (31, wav ("gone 120bpm", ramp (BAR))); a[31].set_region (nullptr); a.one (N);
+	a.reset (); W = 0; go (a, 50000, N);
+	long const s2 = arm_now (a, 31, BBT_Offset (2, 0, 0));
+	go (a, s2 + 6 * BAR, N);
+	check (recorded (a, 31) && fabs (a.a (31)._beatcnt - 8) < .01, "recorded through a tempo change: %.3f beats", a.a (31)._beatcnt);
+}
+
 static void
 scenes (int N)
 {
@@ -911,9 +1169,11 @@ main (int argc, char** argv)
 		check (c >= 9 && fabs (w) < 1, "MIDI, recorded with latency: %d passes, at most %.2f ms off", c, w);
 	}
 
-	loops (N);
-	scenes (N);
-	random_use (N);
+	char const* const only = getenv ("ONLY");
+	if (!only || !strcmp (only, "loops")) { loops (N); }
+	if (!only || !strcmp (only, "scenes")) { scenes (N); }
+	if (!only || !strcmp (only, "recording")) { recording (N); }
+	if (!only || !strcmp (only, "random")) { random_use (N); }
 
 	/* --- controllers */
 	E->set_session (S);

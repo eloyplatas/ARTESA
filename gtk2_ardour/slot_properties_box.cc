@@ -677,9 +677,11 @@ SlotPropertyTable::on_trigger_changed (PropertyChange const& pc)
 
 	if (pc.contains (Properties::follow_action0)) {
 		_follow_left.set_text (follow_action_to_string (trigr->follow_action0 (), true));
+	}
 
-		/* set widget sensitivity based on 'left' follow action */
-		bool follow_widgets_sensitive = trigr->follow_action0 ().type != FollowAction::None;
+	if (pc.contains (Properties::follow_action0) || pc.contains (Properties::follow_action1)) {
+		/* Artesa: the right one works without the left one, too */
+		bool follow_widgets_sensitive = trigr->follow_action0 ().type != FollowAction::None || trigr->follow_action1 ().type != FollowAction::None;
 		if (follow_widgets_sensitive) {
 			_follow_right.set_sensitive(true);
 			_follow_count_spinner.set_sensitive(true);

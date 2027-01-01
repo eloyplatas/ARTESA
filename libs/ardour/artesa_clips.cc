@@ -511,7 +511,7 @@ place_clip (Session& s, Playlist& pl, Trigger* trig, ClipRecord const& cr, sampl
 	BBT_Offset   q = trig->quantization ();
 	if (trig->launch_style () == Trigger::Repeat && !(q < BBT_Offset (0, 0, 0)) && q != BBT_Offset ()) {
 		pass = tmap->bbtwalk_to_quarters (tmap->bbt_at (b0), q);
-	} else if (trig->use_follow_length () && trig->follow_action0 ().type != FollowAction::None) {
+	} else if (trig->internal_use_follow_length ()) {
 		pass = tmap->bbtwalk_to_quarters (tmap->bbt_at (b0), trig->follow_length ());
 	}
 

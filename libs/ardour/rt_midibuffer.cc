@@ -567,6 +567,46 @@ RTMidiBufferBase<TimeType,DistanceType>::convert (RTMidiBufferBase<Temporal::Bea
 
 
 
+template<class TimeType, class DistanceType>
+void
+RTMidiBufferBase<TimeType,DistanceType>::hold_notes_over (TimeType start)
+{
+	size_t first = 0;
+	while (first < _size && _data[first].timestamp < start) {
+		++first;
+	}
+
+	size_t pos = first; /* where the ones we move go: before all that comes later, in order */
+
+	for (size_t n = first; n-- > 0; ) {
+		uint32_t sz;
+		uint8_t const * b = bytes (_data[n], sz);
+		if (sz != 3 || (b[0] & 0xf0) != MIDI_CMD_NOTE_ON || b[2] == 0) {
+			continue;
+		}
+		const uint8_t chn  = b[0] & 0xf;
+		const uint8_t note = b[1];
+
+		bool belongs = true; /* not released at all */
+		for (size_t i = n + 1; i < _size; ++i) {
+			uint8_t const * o = bytes (_data[i], sz);
+			if (sz == 3 && (o[0] & 0xf) == chn && o[1] == note && ((o[0] & 0xf0) == MIDI_CMD_NOTE_OFF || (o[0] & 0xf0) == MIDI_CMD_NOTE_ON)) {
+				belongs = !(_data[i].timestamp < start) && !(_data[i].timestamp - start < start - _data[n].timestamp);
+				break;
+			}
+		}
+		if (!belongs) {
+			continue;
+		}
+		Item it (_data[n]);
+		it.timestamp = start;
+		for (size_t i = n; i + 1 < pos; ++i) {
+			_data[i] = _data[i+1];
+		}
+		_data[--pos] = it;
+	}
+}
+
 // Explicit instantiation
 namespace ARDOUR {
 template class RTMidiBufferBase<samplepos_t,samplecnt_t>;

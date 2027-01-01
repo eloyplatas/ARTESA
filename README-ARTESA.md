@@ -150,6 +150,18 @@ Además de lo que trae Ardour, la página Cue de Artesa tiene:
     lanzarla con el transporte parado y latencia.
   - *Pistas:* los pads aprendidos por MIDI van con su pista, y los clips de una pista duplicada son suyos.
   - *Rec Clips* pone en el arreglo lo que sonó, aunque la casilla haya cambiado, y sigue los cambios de tempo.
+  - *Grabar en una casilla:* funciona con el bucle del transporte en marcha; la primera vuelta suena entera
+    también con latencia; una nota tocada un pelo antes del compás entra en el compás; el final se funde con lo
+    que sonaba justo antes del principio, así que un sonido sostenido no tiene costura; si cambia el tempo
+    mientras se graba, el clip conserva sus compases.
+  - *Estirado:* un clip que ya va al tempo de la sesión suena tal cual, sin pasar por el estirador; los demás
+    siguen el tempo aunque cambie a mitad de la vuelta, y un sonido sostenido da la vuelta sin corte. Con sonidos
+    sostenidos, mejor *Mixed* o *Smooth* que *Crisp*.
+  - *Sin chasquidos* al lanzar, cambiar o parar un clip en mitad de un sonido.
+  - *Casillas:* lo que se vacía se recupera con clic derecho → *Bring Back* (hasta cerrar la sesión); un fichero que
+    no vale para la pista se rechaza con un aviso; uno estéreo en una pista mono se mezcla.
+  - *La ventana cabe en una pantalla de 1366 píxeles:* las letras de las escenas se desplazan con las pistas, y el
+    editor del clip ya no la hace crecer. *Rec Cues*, *Rec Clips* y *Play Cues* se ven de serie.
 
   Se prueba con
   `libs/ardour/test/artesa_clips_test.sh`, que mide el motor muestra a muestra con búferes de 64, 256 y 1024.

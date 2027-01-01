@@ -1599,12 +1599,12 @@ CueEditor::set_from_rsu (RegionUISettings& rsu)
 
 	/* XXXX play selection */
 
+	/* Artesa: the length to record is a property of the slot, not of what was in it */
+
 	set_grid_type (rsu.grid_type);
-	set_recording_length (rsu.recording_length);
 	set_snap_mode (rsu.snap_mode);
 	set_zoom_focus (rsu.zoom_focus);
 	reposition_and_zoom (rsu.x_origin.samples(), rsu.samples_per_pixel);
-	set_recording_length (rsu.recording_length);
 	set_draw_length (rsu.draw_length);
 	set_draw_velocity (rsu.draw_velocity);
 	set_draw_channel (rsu.channel);

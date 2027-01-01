@@ -119,6 +119,7 @@ private:
 class TriggerBoxUI : public ArdourCanvas::Rectangle
 {
 public:
+	ARDOUR::TriggerBox const & triggerbox () const { return _triggerbox; }
 	TriggerBoxUI (ArdourCanvas::Item* parent, TriggerStrip&, ARDOUR::TriggerBox&);
 	~TriggerBoxUI ();
 

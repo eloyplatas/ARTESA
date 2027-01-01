@@ -313,6 +313,7 @@ class LIBARDOUR_API Trigger : public PBD::Stateful {
 
 	/** Artesa: if this was just recorded, when the recording ended. Only once. */
 	bool take_late_start (Temporal::Beats& origin);
+	bool sounds_already () const { return _sounds_already; }
 
 	/** Artesa: what the velocity of the launch does to the level */
 	gain_t velocity_level () const { return 1.f - _velocity_effect + _velocity_effect * _velocity_gain; }
@@ -341,6 +342,9 @@ class LIBARDOUR_API Trigger : public PBD::Stateful {
 	/* because follow actions involve probability is it easier to code the will-not-follow case */
 
 	bool will_not_follow() const;
+
+	/** Artesa: does a pass last for the follow length, and not for the length of the clip? */
+	bool internal_use_follow_length() const;
 	bool will_follow() const { return !will_not_follow(); }
 
 	/* assumes that this is currently playing but does not enforce it */
@@ -502,6 +506,7 @@ class LIBARDOUR_API Trigger : public PBD::Stateful {
 	bool                      _switching; /* Artesa: goes on until the next clip can start */
 	bool                      _late_start;
 	Temporal::Beats           _late_origin;
+	bool                      _sounds_already; ///< Artesa: see no_declick()
 	bool                      _scene_switch;
 	gain_t                    _pending_velocity_gain;
 	gain_t                    _velocity_gain;
@@ -553,11 +558,16 @@ class LIBARDOUR_API Trigger : public PBD::Stateful {
 	bool goes_round () const;
 	bool place_at (Temporal::Beats const & origin, samplepos_t now);
 	virtual void skip_to (samplepos_t now, Temporal::Beats const & now_beats) = 0;
+
+  public:
+	/** Artesa: what sounded until now was already this clip: see TriggerBox::play_ahead() */
+	virtual void no_declick () {}
+
+  protected:
 	void set_region_internal (std::shared_ptr<Region>);
 	virtual void retrigger();
 	virtual void _startup (BufferSet&, pframes_t dest_offset, Temporal::BBT_Offset const &);
 
-	bool internal_use_follow_length() const;
 	void send_property_change (PBD::PropertyChange pc);
 
 	virtual void _arm (Temporal::BBT_Offset const &);
@@ -692,6 +702,8 @@ class LIBARDOUR_API AudioTrigger : public Trigger {
 	bool pass_in_beats () const { return _pass_by_beats; }
 	void loop_wrapped (samplecnt_t, Temporal::Beats const &);
 	void skip_to (samplepos_t now, Temporal::Beats const & now_beats);
+	void no_declick () { _declick = 0; }
+
 	PendingSwap* pending_factory() const;
 	int load_pending_data (PendingSwap&);
 
@@ -706,6 +718,12 @@ class LIBARDOUR_API AudioTrigger : public Trigger {
 	bool            _pass_stretch;    ///< does this pass go through the stretcher?
 	bool            _pass_by_beats;   ///< does its end depend on the tempo?
 	samplecnt_t     _declick;         ///< what is left of the fade after starting in the middle
+	double          _stretched;       ///< Artesa: where in this pass what the stretcher got so far ends
+	samplecnt_t _fed_from;            ///< where in the data the stretcher began, since it was reset
+	bool   _carry;                    ///< the next pass goes on with what the stretcher has
+	bool   flows_round () const;
+	bool   tempo_is_ours (double bpm) const;
+	double next_ratio (Temporal::TempoMap const &, samplepos_t pass_start, samplecnt_t n, double nominal);
 
 	void set_beatcnt (double);
 
@@ -864,6 +882,12 @@ class LIBARDOUR_API TriggerBoxThread
 
 	/** Artesa: @p box is being destroyed: finish what is being done for it, and forget the rest */
 	void forget (TriggerBox& box);
+
+	/** Artesa: a clip that was just recorded is about to be cleared. Its data can not go while it is
+	 * written to a file. This drops the request to do so, and keeps the worker from starting one until
+	 * release_recording(). With @p wait false, it returns false if it would have to wait */
+	bool hold_recording (Trigger&, bool wait);
+	void release_recording (bool held);
 	/** while a request for a box is being served: has the box gone in the meantime? */
 	bool box_gone () const { return !_current_box; }
 	/** the recorded clips are on the timeline: nobody needs the triggers that were replaced any more */
@@ -978,6 +1002,14 @@ struct SlotArmInfo {
 	 * @p len. Returns false if there is nothing left (stopped during the count-in) */
 	bool extent (samplecnt_t total, samplecnt_t latency, samplecnt_t& front, samplecnt_t& len) const;
 
+	/** ... and the same in beats: @p first since we started to capture, and then @p len */
+	void extent_in_beats (samplecnt_t latency, Temporal::Beats& first, Temporal::Beats& len) const;
+
+	/** the transport went back (a loop): all positions are so much less now */
+	void moved_back (samplecnt_t samples, Temporal::Beats const & beats);
+	/** the same position is at another beat now: the tempo before it was changed */
+	void beats_moved (Temporal::Beats const & beats);
+
 	Trigger* slot;
 	Temporal::BBT_Offset duration;  /* as asked for; zero: until stopped */
 	samplecnt_t extra;              /* captured after the end, to make up for latency */
@@ -992,6 +1024,10 @@ struct SlotArmInfo {
 	Temporal::Beats end_beats;
 	samplepos_t end_samples;
 	samplecnt_t captured;
+	samplepos_t next_sample;        /* where the next cycle has to start; -1: unknown */
+	Temporal::Beats next_beats;
+	bool off_grid;                  /* the end is not where it was asked for any more */
+	bool played_ahead;              /* it sounds already: TriggerBox::play_ahead() */
 	MidiNoteTracker tracker;
 	RTMidiBufferBeats* midi_buf;
 	AudioTrigger::AudioData audio_buf;
@@ -1076,8 +1112,21 @@ class LIBARDOUR_API TriggerBox : public Processor, public std::enable_shared_fro
 	void deep_sources (std::set<std::shared_ptr<Source>>&);
 	void used_regions (std::set<std::shared_ptr<Region>>&);
 
-	void set_from_path (uint32_t slot, std::string const & path);
-	void set_from_selection (uint32_t slot, std::shared_ptr<Region>);
+	/* Artesa: these return false if that can not be used here (and nothing changes) */
+	bool set_from_path (uint32_t slot, std::string const & path);
+	bool set_from_selection (uint32_t slot, std::shared_ptr<Region>);
+
+	/* Artesa: clear a slot, and have the clip back. GUI thread. Until the session is closed */
+	void clear_slot (uint32_t slot);
+	void restore_slot (uint32_t slot);
+	/** name of the clip that restore_slot() would bring back, empty if there is none */
+	std::string cleared_clip (uint32_t slot) const;
+
+	/** Artesa: a clip waits for the transport to go on, because of a cue before this position */
+	bool locate_armed () const { return _locate_armed; }
+
+	samplecnt_t capture_latency () const;
+
 
 	DataType data_type() const { return _data_type; }
 
@@ -1227,6 +1276,10 @@ class LIBARDOUR_API TriggerBox : public Processor, public std::enable_shared_fro
 	void set_armed (SlotArmInfo*);
 	void do_finish_recording (bool rolling, bool complete);
 	void compute_capture_limit (SlotArmInfo&, samplepos_t now);
+
+	/** Artesa: with latency, the end of a recording arrives after the time to begin to
+	 * loop it. Do not wait for that: play the start from what is being recorded */
+	void play_ahead (SlotArmInfo&, BufferSet&, samplepos_t start_sample, samplepos_t end_sample, pframes_t offset);
 	void do_stop_all_quantized ();
 
 	/* These four are accessed (read/write) only from process() context */
@@ -1282,6 +1335,9 @@ class LIBARDOUR_API TriggerBox : public Processor, public std::enable_shared_fro
 	PBD::ScopedConnection stop_all_connection;
 	std::atomic<SlotArmInfo*> _arm_info;
 	SlotArmInfo _the_arm_info;
+
+	typedef std::pair<std::shared_ptr<Region>, std::shared_ptr<Trigger::UIState> > ClearedClip;
+	std::map<uint32_t, ClearedClip> _cleared;
 
 	/** A buffer that we use to put newly-arrived MIDI data in for
 	 * the GUI to read (so that it can update itself).

@@ -129,7 +129,19 @@ TriggerPage::TriggerPage ()
 	target_table.push_back (Gtk::TargetEntry ("application/x-rootwin-drop"));
 	_no_strips.drag_dest_set (target_table, DEST_DEFAULT_ALL, Gdk::ACTION_COPY);
 
-	_strip_group_box.pack_start (_cue_area_frame, false, false);
+	_cue_layout.put (_cue_area_frame, 0, 0);
+	_cue_layout.add_events (Gdk::SCROLL_MASK);
+	_cue_layout.signal_scroll_event ().connect (sigc::mem_fun (*this, &TriggerPage::cue_area_scroll));
+	_cue_area_frame.signal_size_request ().connect (sigc::mem_fun (*this, &TriggerPage::cue_area_size_request));
+	_strip_scroller.get_vadjustment ()->signal_value_changed ().connect (sigc::mem_fun (*this, &TriggerPage::align_cue_area));
+
+	_strip_packer.signal_size_allocate ().connect ([this] (Gtk::Allocation&) {
+		/* not from here: this is in the middle of a layout */
+		_align_connection.disconnect ();
+		_align_connection = Glib::signal_timeout ().connect ([this] () { align_cue_area (); return false; }, 20);
+	});
+
+	_strip_group_box.pack_start (_cue_layout, false, false);
 	_strip_group_box.pack_start (_strip_scroller, true, true);
 
 	/* sidebar */
@@ -189,7 +201,16 @@ TriggerPage::TriggerPage ()
 	/* Top-level Layout */
 	content_app_bar.add (_application_bar);
 	content_main.add (_strip_group_box);
-	content_att_bottom.add (hpacker);
+	_bottom_scroller.set_policy (Gtk::POLICY_AUTOMATIC, Gtk::POLICY_AUTOMATIC);
+	_bottom_scroller.set_shadow_type (Gtk::SHADOW_NONE);
+	_bottom_scroller.add (hpacker);
+	if (Gtk::Viewport* vp = dynamic_cast<Gtk::Viewport*> (_bottom_scroller.get_child ())) {
+		vp->set_shadow_type (Gtk::SHADOW_NONE);
+		vp->show ();
+	}
+	_bottom_scroller.signal_size_request ().connect (sigc::mem_fun (*this, &TriggerPage::bottom_size_request));
+	_bottom_scroller.show ();
+	content_att_bottom.add (_bottom_scroller);
 	content_att_right.add (_sidebar_vbox);
 
 	/* Show all */
@@ -197,6 +218,7 @@ TriggerPage::TriggerPage ()
 	_strip_scroller.show ();
 	_strip_packer.show ();
 	_cue_area_frame.show_all ();
+	_cue_layout.show ();
 	_trigger_clip_picker.show ();
 	_no_strips.show ();
 	_sidebar_vbox.show_all ();
@@ -215,6 +237,8 @@ TriggerPage::TriggerPage ()
 
 TriggerPage::~TriggerPage ()
 {
+	_show_slot_connection.disconnect ();
+	_align_connection.disconnect ();
 	delete _midi_editor;
 	delete _audio_editor;
 }
@@ -475,7 +499,7 @@ TriggerPage::clear_selected_slot ()
 		return;
 	}
 	TriggerPtr trigger = ts.front ()->trigger ();
-	trigger->set_region (std::shared_ptr<Region>());
+	trigger->box ().clear_slot (trigger->index ());
 }
 
 void
@@ -547,6 +571,85 @@ TriggerPage::trigger_arm_changed (Trigger const * trigger)
 }
 
 void
+TriggerPage::cue_area_size_request (Gtk::Requisition* r)
+{
+	_cue_layout.set_size_request (r->width, -1);
+	_cue_layout.set_size (r->width, r->height);
+}
+
+void
+TriggerPage::align_cue_area ()
+{
+	/* the first scene is where the first slot of the tracks is, whatever there is above */
+
+	int off = 0;
+
+	for (auto & strip : _strips) {
+		int x, slots, scenes, packer;
+		if (strip->triggerbox_widget ().get_mapped () && _cue_box.get_mapped () &&
+		    strip->triggerbox_widget ().translate_coordinates (_strip_group_box, 0, 0, x, slots) &&
+		    _strip_packer.translate_coordinates (_strip_group_box, 0, 0, x, packer) &&
+		    _cue_box.translate_coordinates (_cue_area_frame, 0, 0, x, scenes)) {
+			off = (slots - packer) - scenes;
+			if (Gtk::Widget* vp = _strip_scroller.get_child ()) {
+				/* the frame of the scroller */
+				int top;
+				if (vp->translate_coordinates (_strip_group_box, 0, 0, x, top)) {
+					off += top;
+				}
+			}
+			break;
+		}
+	}
+
+	_cue_layout.move (_cue_area_frame, 0, off - (int) rint (_strip_scroller.get_vadjustment ()->get_value ()));
+}
+
+bool
+TriggerPage::cue_area_scroll (GdkEventScroll* ev)
+{
+	Gtk::Adjustment* adj = _strip_scroller.get_vadjustment ();
+	const double     top = std::max (adj->get_lower (), adj->get_upper () - adj->get_page_size ());
+	const double     d   = ev->direction == GDK_SCROLL_UP ? -1 : ev->direction == GDK_SCROLL_DOWN ? 1 : 0;
+
+	adj->set_value (std::max (adj->get_lower (), std::min (top, adj->get_value () + d * adj->get_step_increment ())));
+	return true;
+}
+
+void
+TriggerPage::bottom_size_request (Gtk::Requisition* r)
+{
+	/* as high as it has to be, but leave space for the slots */
+	const int wanted = hpacker.size_request ().height;
+	r->height        = std::max (r->height, std::min (wanted, Gdk::Screen::get_default ()->get_height () * 2 / 5));
+}
+
+bool
+TriggerPage::show_selected_slot ()
+{
+	/* the editor appears, and what was selected can be below the edge now */
+
+	Selection& selection (Editor::instance ().get_selection ());
+	if (selection.triggers.empty ()) {
+		return false;
+	}
+
+	TriggerReference ref = selection.triggers.front ()->trigger_reference ();
+
+	for (auto & strip : _strips) {
+		TriggerBoxWidget& tbw (strip->triggerbox_widget ());
+		int x, y;
+		if (!tbw.ui () || !ref.box () || &tbw.ui ()->triggerbox () != ref.box ().get () || !tbw.translate_coordinates (_strip_packer, 0, 0, x, y)) {
+			continue;
+		}
+		const double h = tbw.get_height () / (double) TriggerBox::default_triggers_per_box;
+		_strip_scroller.get_vadjustment ()->clamp_page (y + h * ref.slot (), y + h * (ref.slot () + 1));
+		break;
+	}
+	return false;
+}
+
+void
 TriggerPage::hide_all ()
 {
 	_audio_trig_box.hide ();
@@ -608,6 +711,8 @@ TriggerPage::selection_changed ()
 
 	if (_show_bottom_pane) {
 		Tabbable::showhide_att_bottom (true);
+		_show_slot_connection.disconnect ();
+		_show_slot_connection = Glib::signal_timeout ().connect (sigc::mem_fun (*this, &TriggerPage::show_selected_slot), 60);
 	}
 }
 

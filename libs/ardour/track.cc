@@ -1408,7 +1408,11 @@ Track::time_domain_changed ()
 void
 Track::reorder_triggerbox_for_recording ()
 {
-	if (Config->get_monitoring_model() != SoftwareMonitoring) {
+	/* Artesa: the process thread gets here, too, and it is the one that applies a pending change.
+	 * Waiting for that, as ::reorder_processors() does, would be for ever. And there is no need to:
+	 * where the triggerbox goes is decided when the change is applied */
+
+	if (Config->get_monitoring_model() != SoftwareMonitoring && !_pending_process_reorder.load ()) {
 		PBD::RWLock::ReaderLock lm (_processor_lock);
 		ProcessorList new_order (_processors);
 		lm.release ();

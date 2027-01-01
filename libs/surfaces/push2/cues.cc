@@ -341,8 +341,8 @@ CueLayout::button_up ()
 void
 CueLayout::button_octave_up ()
 {
-	if (scene_base > 8) {
-		scene_base -= 8;
+	if (scene_base > 0) {
+		scene_base -= std::min<uint32_t> (8, scene_base);
 		viewport_changed ();
 	}
 }
@@ -350,14 +350,21 @@ CueLayout::button_octave_up ()
 void
 CueLayout::button_down ()
 {
-	scene_base++;
-	viewport_changed ();
+	/* Artesa: the last 8 are as far as it goes */
+	if (scene_base + 8 < (uint32_t) TriggerBox::default_triggers_per_box) {
+		scene_base++;
+		viewport_changed ();
+	}
 }
 
 void
 CueLayout::button_octave_down ()
 {
-	scene_base++;
+	const uint32_t last = TriggerBox::default_triggers_per_box - 8;
+	if (scene_base < last) {
+		scene_base = std::min (last, scene_base + 8);
+		viewport_changed ();
+	}
 }
 
 void
@@ -430,12 +437,14 @@ CueLayout::viewport_changed ()
 
 			if (tb) {
 				tb->PropertyChanged.connect (_route_connections, invalidator (*this), std::bind (&CueLayout::triggerbox_property_change, this, _1, n), &_p2);
+				/* Artesa: a clip was loaded, recorded or cleared: there is another trigger in that slot */
+				tb->TriggerSwapped.connect (_route_connections, invalidator (*this), std::bind (&CueLayout::trigger_swapped, this, _1, n), &_p2);
 			}
 
 			for (int y = 0; y < 8; ++y) {
 				std::shared_ptr<Push2::Pad> pad = _p2.pad_by_xy (n, y);
 				if (tb && tb->active()) {
-					TriggerPtr tp = tb->trigger (y);
+					TriggerPtr tp = tb->trigger (y + scene_base);
 					if (tp && tp->playable()) {
 						/* trigger in slot */
 						pad->set_color (color);
@@ -681,6 +690,36 @@ CueLayout::route_property_change (PropertyChange const& what_changed, uint32_t w
 }
 
 void
+CueLayout::trigger_swapped (uint32_t slot, uint32_t col)
+{
+	/* only the 8 pads of this column, and not the whole layout: see ::viewport_changed() */
+
+	if (!_route[col] || slot < scene_base || slot >= scene_base + 8) {
+		return;
+	}
+
+	std::shared_ptr<TriggerBox> tb = _route[col]->triggerbox ();
+	TriggerPtr                  tp = tb ? tb->trigger (slot) : TriggerPtr ();
+
+	if (!tp) {
+		return;
+	}
+
+	const uint32_t row = slot - scene_base;
+
+	_trig_connections[col * 8 + row].disconnect ();
+	tp->PropertyChanged.connect (_trig_connections[col * 8 + row], invalidator (*this), std::bind (&CueLayout::trigger_property_change, this, _1, col, row), &_p2);
+
+	if (!visible()) {
+		return;
+	}
+
+	std::shared_ptr<Push2::Pad> pad = _p2.pad_by_xy (col, row);
+	set_pad_color_from_trigger_state (col, pad, tp);
+	_p2.write (pad->state_msg());
+}
+
+void
 CueLayout::trigger_property_change (PropertyChange const& what_changed, uint32_t col, uint32_t row)
 {
 	assert (_route[col]);
@@ -695,7 +734,7 @@ CueLayout::trigger_property_change (PropertyChange const& what_changed, uint32_t
 		std::shared_ptr<TriggerBox> tb = _route[col]->triggerbox ();
 		assert (tb);
 
-		trig = tb->trigger (row);
+		trig = tb->trigger (row + scene_base);
 		assert (trig);
 
 		std::shared_ptr<Push2::Pad> pad = _p2.pad_by_xy (col, row);
@@ -740,7 +779,7 @@ CueLayout::triggerbox_property_change (PropertyChange const& what_changed, uint3
 			std::shared_ptr<Push2::Pad> pad = _p2.pad_by_xy (col, y);
 			assert (pad);
 
-			TriggerPtr trig = tb->trigger (y);
+			TriggerPtr trig = tb->trigger (y + scene_base);
 			assert (trig);
 
 			set_pad_color_from_trigger_state (col, pad, trig);

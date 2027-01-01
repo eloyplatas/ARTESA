@@ -339,7 +339,7 @@ CueBoxUI::clear_all_triggers (uint64_t idx)
 		return;
 	}
 	for (TriggerList::iterator t = tl.begin(); t != tl.end(); ++t) {
-		(*t)->set_region(std::shared_ptr<Region>());
+		(*t)->box ().clear_slot ((*t)->index ());
 	}
 }
 

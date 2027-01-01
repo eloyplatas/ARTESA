@@ -440,7 +440,7 @@ cues_clear (pt::ptree const& a, std::ostringstream& out, string& err)
 	if (!slot_arg (a, r, box, t, err)) {
 		return false;
 	}
-	t->set_region (std::shared_ptr<Region> ());
+	t->box ().clear_slot (t->index ());
 	out << "{\"cleared\":true}";
 	return true;
 }

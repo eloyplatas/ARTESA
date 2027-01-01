@@ -113,6 +113,10 @@ class LIBARDOUR_API RTMidiBufferBase : public Evoral::EventSink<TimeType>
 
 	void track_state (TimeType when, MidiStateTracker& mst) const;
 
+	/** Artesa: notes that start before @p start, but belong after it (most of the note is there), will
+	 * start at it: who plays a loop begins a few ms before the bar, or it sounds like that */
+	void hold_notes_over (TimeType start);
+
   private:
 	friend struct WriteProtectRender;
 	/* any cousin of ours is a friend */

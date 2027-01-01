@@ -53,6 +53,8 @@ public:
 
 	/** Artesa: ask before clearing several clips, since that cannot be undone */
 	static bool confirm_clear (int n_clips);
+	/** Artesa: one slot each, from @p slot on. Tells which ones are of no use there */
+	static void load_files (ARDOUR::TriggerBox&, uint32_t slot, std::vector<std::string> const & paths);
 	virtual void on_trigger_changed (PBD::PropertyChange const& ) = 0;
 
 	static std::string follow_action_to_string (ARDOUR::FollowAction const &, bool with_targets=false);

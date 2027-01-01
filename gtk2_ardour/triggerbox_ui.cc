@@ -44,6 +44,7 @@
 
 #include "gtkmm2ext/utils.h"
 
+#include "ardour_message.h"
 #include "ardour_ui.h"
 #include "gui_thread.h"
 #include "keyboard.h"
@@ -1108,8 +1109,12 @@ TriggerBoxUI::drag_data_received (Glib::RefPtr<Gdk::DragContext> const& context,
 		PBD::ID                   rid (data.get_data_as_string ());
 		std::shared_ptr<Region> region = RegionFactory::region_by_id (rid);
 		if (region) {
-			_triggerbox.set_from_selection (n, region);
 			context->drag_finish (true, false, time);
+			if (!_triggerbox.set_from_selection (n, region)) {
+				ArdourMessageDialog msg (_triggerbox.data_type () == DataType::MIDI ? _("An audio region can not be used in a slot of a MIDI track.") : _("A MIDI region can not be used in a slot of an audio track."),
+				                         false, Gtk::MESSAGE_WARNING, Gtk::BUTTONS_OK, true);
+				msg.run ();
+			}
 		} else {
 			context->drag_finish (false, false, time);
 		}
@@ -1134,14 +1139,12 @@ TriggerBoxUI::drag_data_received (Glib::RefPtr<Gdk::DragContext> const& context,
 
 	std::vector<std::string> paths;
 	if (ARDOUR_UI_UTILS::convert_drop_to_paths (paths, data)) {
-		for (std::vector<std::string>::iterator s = paths.begin (); s != paths.end (); ++s) {
-			/* this will do nothing if n is too large */
-			_triggerbox.set_from_path (n, *s);
-			/* Artesa: the clip takes the patches of the auditioner itself, when it loads. What is in the slot now is the clip to be replaced */
-			++n;
-		}
+		/* Artesa: the clip takes the patches of the auditioner itself, when it loads. What is in the slot now is the clip to be replaced */
+		context->drag_finish (true, false, time);
+		TriggerUI::load_files (_triggerbox, n, paths);
+		return;
 	}
-	context->drag_finish (true, false, time);
+	context->drag_finish (false, false, time);
 }
 
 TriggerEntry*

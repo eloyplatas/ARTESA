@@ -1756,6 +1756,11 @@ Session::cue_marker_change (Location* /* ignored */)
 	queue_event (ev);
 	/* Artesa */
 	ArtesaClips::sync_cue_tempos (*this);
+
+	if (!loading () && transport_stopped () && !actively_recording () && !synced_to_engine () && (config.get_cue_behavior () & FollowCues)) {
+		/* the clips that wait for the transport here are those of the markers there were before */
+		request_locate (transport_sample (), true, MustStop);
+	}
 }
 
 void

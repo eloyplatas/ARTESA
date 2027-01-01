@@ -244,9 +244,28 @@ TriggerUI::sample_chosen (int response)
 	std::list<std::string> paths = _file_chooser->get_filenames ();
 
 	/* Artesa: one slot each */
-	uint32_t slot = trigger()->index();
-	for (std::list<std::string>::iterator s = paths.begin (); s != paths.end (); ++s) {
-		trigger()->box().set_from_path (slot++, *s);
+	load_files (trigger()->box(), trigger()->index(), std::vector<std::string> (paths.begin (), paths.end ()));
+}
+
+void
+TriggerUI::load_files (TriggerBox& box, uint32_t slot, std::vector<std::string> const & paths)
+{
+	/* Artesa: one slot each, without a hole for one that is not of use here, and say so */
+
+	std::string refused;
+
+	for (auto const & p : paths) {
+		if (box.set_from_path (slot, p)) {
+			++slot;
+		} else {
+			refused += "\n" + Glib::path_get_basename (p);
+		}
+	}
+
+	if (!refused.empty ()) {
+		ArdourMessageDialog msg (string_compose (box.data_type () == DataType::MIDI ? _("These can not be loaded into a slot of a MIDI track:\n%1") : _("These can not be loaded into a slot of an audio track:\n%1"), refused),
+		                         false, Gtk::MESSAGE_WARNING, Gtk::BUTTONS_OK, true);
+		msg.run ();
 	}
 }
 
@@ -416,6 +435,15 @@ TriggerUI::context_menu ()
 	items.push_back (SeparatorElem());
 	items.push_back (MenuElem (_("Color..."), sigc::bind (sigc::mem_fun (*this, &TriggerUI::choose_color), (Gtk::Window*)NULL)));
 	items.push_back (MenuElem (_("Clear"), sigc::mem_fun (*this, &TriggerUI::clear_trigger)));
+
+	if (trigger ()) {
+		/* Artesa: nothing is lost by clearing a slot */
+		const std::string cleared = trigger ()->box ().cleared_clip (trigger ()->index ());
+		if (!cleared.empty ()) {
+			items.push_back (MenuElem (string_compose (_("Bring Back \"%1\""), cleared), [this] () { trigger ()->box ().restore_slot (trigger ()->index ()); }));
+		}
+	}
+
 	items.push_back (SeparatorElem());
 	items.push_back (MenuElem (_("MIDI Learn"), sigc::mem_fun (*this, &TriggerUI::trigger_midi_learn)));
 	items.push_back (MenuElem (_("MIDI un-Learn"), sigc::mem_fun (*this, &TriggerUI::trigger_midi_unlearn)));
@@ -654,7 +682,7 @@ TriggerUI::toggle_trigger_isolated ()
 void
 TriggerUI::clear_trigger ()
 {
-	trigger()->set_region (std::shared_ptr<Region>());
+	trigger()->box ().clear_slot (trigger()->index ());
 }
 
 bool
@@ -663,7 +691,7 @@ TriggerUI::confirm_clear (int n_clips)
 	if (n_clips == 0) {
 		return false;
 	}
-	ArdourMessageDialog msg (string_compose (P_("Clear %1 clip? This cannot be undone.", "Clear %1 clips? This cannot be undone.", n_clips), n_clips),
+	ArdourMessageDialog msg (string_compose (P_("Clear %1 clip? The menu of its slot can bring it back, until the session is closed.", "Clear %1 clips? The menu of each slot can bring its clip back, until the session is closed.", n_clips), n_clips),
 	                         false, Gtk::MESSAGE_QUESTION, Gtk::BUTTONS_NONE, true);
 	msg.add_button (Gtk::Stock::CANCEL, Gtk::RESPONSE_CANCEL);
 	msg.add_button (_("Clear"), Gtk::RESPONSE_OK);

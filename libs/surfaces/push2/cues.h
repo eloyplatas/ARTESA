@@ -109,6 +109,7 @@ class CueLayout : public Push2Layout
 	void routes_added ();
 	void route_property_change (PBD::PropertyChange const& what_changed, uint32_t which);
 	void triggerbox_property_change (PBD::PropertyChange const& what_changed, uint32_t which);
+	void trigger_swapped (uint32_t row, uint32_t col);
 	void trigger_property_change (PBD::PropertyChange const& what_changed, uint32_t col, uint32_t row);
 
 	ArdourCanvas::Arc* _progress[8];
